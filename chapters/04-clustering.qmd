@@ -1,7 +1,394 @@
 # Clustering documents and topics {#sec-clustering}
 
-::: {.callout-important}
-## Not written yet
+```{r}
+#| label: setup
+#| include: false
+# The text refers to topics by their words, not their numbers, so it stays
+# correct if the topics are renumbered.
+```
 
-This chapter is planned. It will cover: Hellinger distance and hierarchical clustering with Ward's method. Documents are clustered on their topic mixtures. Topics are clustered on the similarity of their words, on how often they appear together, or on a weighted combination of the two, giving families of topics.
+Twenty topics and five thousand documents are too many to hold in your head
+one at a time. This chapter groups them. Clustering documents finds the kinds
+of awards the SBIR program makes, each defined by a typical mix of topics.
+Clustering topics finds families of related topics, which give a coarser view
+of the corpus and, in @sec-metadata, a way to add up spending across related
+research areas.
+
+Both use the same two tools. **Hellinger distance** measures how different two
+probability distributions are, and suits topic models because everything a
+topic model produces is a probability distribution. **Ward's method** builds a
+hierarchy of clusters by repeatedly merging the two groups whose merger adds
+the least spread.
+
+## The model
+
+The same three steps as chapter 3, plus the topic labels written there:
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+library(ggdendro)
+library(patchwork)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+source("R/sbir-labels.R")
+```
+
+```{r}
+#| label: fit
+sbir <- load_sbir()
+
+dtm <- sbir_dtm(sbir)
+
+set.seed(1983)
+
+model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  verbose = FALSE
+)
+
+topic_labels <- label_topics(model)
+```
+
+## Hellinger distance
+
+Hellinger distance compares two probability distributions $p$ and $q$ over
+the same outcomes. Take the square root of every probability, then measure
+the ordinary straight-line distance between the two vectors of square roots,
+scaled to run from 0, for identical distributions, to 1, for distributions
+with nothing in common:
+
+$$
+H(p, q) = \frac{1}{\sqrt 2}
+\sqrt{\sum_i \left(\sqrt{p_i} - \sqrt{q_i}\right)^2}
+$$
+
+The square roots matter. They shrink the differences between large
+probabilities and stretch the differences between small ones, so that a topic
+going from 0.1% to 1% of a document counts for more than a topic going from
+50% to 51%. That matches how we read topic mixtures: the appearance of a topic
+is news, a small change in a dominant one is not.
+
+In R, Hellinger distance is `dist()` applied to the square roots, divided by
+$\sqrt 2$.
+
+::: {.callout-note collapse="true"}
+## Why Ward's method is valid here
+
+Ward's method merges the pair of clusters that least increases the total
+within-cluster sum of squares. That criterion is defined for Euclidean
+distances: it assumes the points live in a space where squared distances add
+up the way they do on a map. Applied to an arbitrary dissimilarity, such as
+one minus a correlation, Ward's method still runs, but its merges no longer
+mean what they claim to [@murtagh2014ward].
+
+Hellinger distance *is* Euclidean distance, on the square roots of the
+probabilities, scaled by a constant. So Ward's method on Hellinger distances
+is exactly Ward's method on points $\sqrt{\boldsymbol\theta_d}$, and its
+merges mean what they should. In R, use `hclust(method = "ward.D2")`, which
+implements Ward's criterion for distances given unsquared, as `dist()` gives
+them.
 :::
+
+## Clustering documents
+
+Each award's row of `theta` is a distribution over the 20 topics. The
+Hellinger distance between two rows says how different the two awards' topic
+mixtures are. Clustering all 5,000 awards takes a second or two:
+
+```{r}
+#| label: doc-clusters
+document_distance <- dist(sqrt(model$theta)) / sqrt(2)
+
+document_tree <- hclust(document_distance, method = "ward.D2")
+```
+
+`hclust()` builds the whole hierarchy, from 5,000 clusters of one award each
+down to a single cluster of all of them. Where to cut it is a choice. One
+guide is the height of each merge: the cost of joining two clusters into one.
+Merges near the top of the tree that are much costlier than those below them
+join groups that are genuinely different.
+
+```{r}
+#| label: fig-merge-heights
+#| fig-cap: "The height of the last 30 merges in the document clustering. The number of clusters is what remains before each merge."
+#| fig-alt: >
+#|   A line falling steeply from two clusters to about ten, then declining
+#|   gradually, with another clear drop between 19 and 20 clusters, after
+#|   which it is nearly flat.
+tibble(
+  clusters = 2:31,
+  height = rev(document_tree$height)[1:30]
+) |>
+  ggplot(aes(clusters, height)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  labs(x = "Number of clusters", y = "Merge height") +
+  theme_guide()
+```
+
+There is no sharp elbow. The steep part of the curve ends at around ten
+clusters, it declines gradually after that, and there is one more clear step
+between 19 and 20. Anything from 10 to 19 is defensible. We cut the tree into
+12, which keeps the clusters few enough to read.
+
+```{r}
+#| label: doc-cut
+document_clusters <- tibble(
+  award_id = rownames(model$theta),
+  cluster = cutree(document_tree, k = 12)
+)
+
+count(document_clusters, cluster)
+```
+
+What makes each cluster? Its average topic mixture:
+
+```{r}
+#| label: fig-cluster-profiles
+#| fig-height: 7
+#| fig-cap: "The average topic mixture of the awards in each of 12 document clusters."
+#| fig-alt: >
+#|   A heatmap with 12 clusters as columns and 20 topic labels as rows. Most
+#|   clusters have one or two bright cells, a dominant topic or a pair of
+#|   topics: drugs; cell biology with drugs; medical devices with diagnostics;
+#|   health care with neuroscience; energy; materials; lasers with RF; RF with
+#|   engineering; machine learning; Air Force missions with software; sensors
+#|   with space; and water and carbon with markets.
+cluster_profiles <- tidy(model, matrix = "theta") |>
+  rename(award_id = document) |>
+  left_join(document_clusters, by = "award_id") |>
+  group_by(cluster, topic) |>
+  summarise(theta = mean(theta), .groups = "drop") |>
+  left_join(topic_labels, by = "topic")
+
+cluster_profiles |>
+  ggplot(aes(factor(cluster), fct_rev(label), fill = theta)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  labs(x = "Document cluster", y = NULL, fill = "Average\nshare") +
+  theme_guide()
+```
+
+Most clusters are built around one topic or a pair. The pairs are the
+interesting part: they are the combinations of research that awards actually
+make, such as medical devices with diagnostics, or Air Force missions with
+software. And which agencies fund each kind of award?
+
+```{r}
+#| label: fig-cluster-agencies
+#| fig-height: 5
+#| fig-cap: "The share of each document cluster's awards made by each agency. Agencies with fewer awards are grouped as Other."
+#| fig-alt: >
+#|   A heatmap with 12 clusters as columns and six agency groups as rows.
+#|   Health and Human Services makes most of the awards in the four
+#|   biomedical clusters. Defense makes most of the awards in the clusters
+#|   built on Air Force missions, RF, materials, machine learning, and
+#|   sensors. The cluster built on water, carbon, and markets is the most
+#|   mixed, with Energy, Agriculture, and others.
+top_agencies <- names(sort(table(sbir$agency), decreasing = TRUE))[1:5]
+
+document_clusters |>
+  left_join(select(sbir, award_id, agency), by = "award_id") |>
+  mutate(agency = if_else(agency %in% top_agencies, agency, "Other")) |>
+  count(cluster, agency) |>
+  complete(cluster, agency, fill = list(n = 0)) |>
+  group_by(cluster) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  ggplot(aes(factor(cluster), agency, fill = share)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  scale_y_discrete(labels = scales::label_wrap(25)) +
+  labs(x = "Document cluster", y = NULL, fill = "Share of\ncluster") +
+  theme_guide()
+```
+
+Document clusters are a different view of chapter 1's question. Chapter 1
+asked what each agency funds, starting from agencies; clustering starts from
+the awards and lets the kinds of awards emerge, then asks who funds them.
+
+## Clustering topics
+
+Topics can be similar in two different ways.
+
+- **They use the same words.** Two topics whose `beta` rows put probability on
+  the same words are *linguistically* similar. The Hellinger distance between
+  their rows of `beta` measures this.
+- **They appear in the same documents.** Two topics that tend to show up
+  together in the same awards *co-occur*, whatever their words. To measure
+  this, turn each topic into a distribution over documents: of all the words
+  the topic accounts for, what share falls in each document? The Hellinger
+  distance between two topics' distributions over documents measures how
+  differently they are spread across the corpus.
+
+```{r}
+#| label: topic-distances
+word_distance <- as.matrix(dist(sqrt(model$beta))) / sqrt(2)
+
+# Each topic's distribution over documents: theta weighted by document length,
+# then normalized so that each topic's shares sum to one
+words_per_doc <- Matrix::rowSums(dtm)[rownames(model$theta)]
+
+topic_over_docs <- t(model$theta * words_per_doc)
+topic_over_docs <- topic_over_docs / rowSums(topic_over_docs)
+
+document_distance_topics <- as.matrix(dist(sqrt(topic_over_docs))) / sqrt(2)
+```
+
+The two measures agree broadly, and it is the places they disagree that are
+informative. A weighted combination lets us use both. To keep Ward's method
+valid, we combine them as squares:
+
+$$
+D = \sqrt{w \, H_\text{words}^2 + (1 - w) \, H_\text{documents}^2}
+$$
+
+::: {.callout-note collapse="true"}
+## Why combine squared distances?
+
+A weighted sum of two Euclidean distances is not, in general, a Euclidean
+distance, so Ward's method on it would lose its meaning. A weighted sum of
+*squared* Euclidean distances is: $D$ above is exactly the Euclidean distance
+between topics represented by one long vector, their square-root word
+probabilities scaled by $\sqrt{w/2}$ followed by their square-root document
+probabilities scaled by $\sqrt{(1-w)/2}$.
+:::
+
+With $w = 1$ the clustering uses only words; with $w = 0$, only
+co-occurrence:
+
+```{r}
+#| label: topic-trees
+cluster_topics <- function(w) {
+  combined <- sqrt(w * word_distance^2 + (1 - w) * document_distance_topics^2)
+  hclust(as.dist(combined), method = "ward.D2")
+}
+
+plot_tree <- function(tree, title) {
+  dendro <- dendro_data(tree)
+
+  dendro$labels$label <- topic_labels$label[as.numeric(as.character(dendro$labels$label))]
+
+  ggplot() +
+    geom_segment(
+      data = segment(dendro),
+      aes(x = x, y = y, xend = xend, yend = yend),
+      color = "gray40"
+    ) +
+    geom_text(
+      data = dendro$labels,
+      aes(x = x, y = 0, label = label),
+      hjust = 0, nudge_y = 0.01, size = 3
+    ) +
+    coord_flip() +
+    scale_y_reverse(expand = expansion(mult = c(0.05, 0.9))) +
+    labs(title = title, x = NULL, y = NULL) +
+    theme_void(base_size = 11) +
+    theme(plot.title = element_text(face = "bold"))
+}
+```
+
+```{r}
+#| label: fig-topic-trees
+#| fig-height: 7
+#| fig-cap: "Topics clustered by the words they use (left) and by the documents they appear in (right)."
+#| fig-alt: >
+#|   Two dendrograms of the 20 topics side by side. Both group the five
+#|   biomedical topics together and group training with health care. By words,
+#|   Air Force missions joins space and aircraft, and machine learning joins
+#|   sensors and software. By co-occurrence, Air Force missions joins machine
+#|   learning and software, and engineering and testing joins space and
+#|   aircraft.
+plot_tree(cluster_topics(1), "By words") +
+  plot_tree(cluster_topics(0), "By co-occurrence")
+```
+
+Both trees agree on the big picture: the five biomedical topics belong
+together, and so do training and health care. They disagree in instructive
+places. By its words, Air Force missions belongs with space and aircraft:
+they all talk about missions, flight, and vehicles. By where it appears, it
+belongs with machine learning and software: Air Force awards are very often
+about data and software, whatever their vocabulary. Neither view is wrong.
+The words view groups topics by *what they are about*, the co-occurrence view
+by *how the work is actually combined*.
+
+For a single grouping we weight the two equally, $w = 0.5$, and cut the tree
+into six families. As with topics, the family names are written by hand and
+keyed to a term from one member topic, in `R/sbir-labels.R`:
+
+```{r}
+#| label: families
+topic_tree <- cluster_topics(0.5)
+
+topic_families <- tibble(
+  topic = as.numeric(topic_tree$labels),
+  cluster = cutree(topic_tree, k = 6)
+) |>
+  name_families(model, clusters = _) |>
+  left_join(topic_labels, by = "topic")
+
+topic_families |>
+  group_by(family) |>
+  summarise(topics = paste(label, collapse = "; ")) |>
+  print(width = Inf)
+```
+
+## The families across agencies
+
+Each family's share of an award is the sum of its topics' shares. With six
+families instead of twenty topics, the agency comparison from chapter 1
+becomes much easier to read:
+
+```{r}
+#| label: fig-family-agencies
+#| fig-height: 5
+#| fig-cap: "The average share of an award devoted to each family of topics, for the five agencies with the most awards."
+#| fig-alt: >
+#|   A grouped bar chart with five agencies, each with six bars, one per
+#|   family. Health and Human Services is dominated by biomedicine. Defense is
+#|   led by software, AI, and defense operations, then sensing and
+#|   electronics. Energy is led by energy, materials, and environment, then
+#|   sensing and electronics. NASA is led by aerospace and engineering. The
+#|   National Science Foundation is the most evenly spread.
+tidy(model, matrix = "theta") |>
+  rename(award_id = document) |>
+  left_join(select(topic_families, topic, family), by = "topic") |>
+  group_by(award_id, family) |>
+  summarise(theta = sum(theta), .groups = "drop") |>
+  left_join(select(sbir, award_id, agency), by = "award_id") |>
+  filter(agency %in% top_agencies) |>
+  group_by(agency, family) |>
+  summarise(share = mean(theta), .groups = "drop") |>
+  ggplot(aes(share, family, fill = family)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~ agency, ncol = 5, labeller = label_wrap_gen(20)) +
+  scale_fill_manual(values = okabe_ito) +
+  scale_x_continuous(labels = scales::label_percent(), breaks = c(0, 0.3, 0.6)) +
+  labs(x = "Average share of an award", y = NULL) +
+  theme_guide(base_size = 10)
+```
+
+## Summary
+
+- **Hellinger distance** compares probability distributions, which is what
+  rows of `theta` and `beta` are. It is Euclidean distance on square roots, so
+  it works with Ward's method and anything else built for Euclidean space.
+- **Document clusters** group awards by their mix of topics. Their profiles
+  show which topics travel together in practice.
+- **Topic clusters** depend on what "similar" means: shared words, shared
+  documents, or a weighted mix. Combine squared distances to keep Ward's
+  method valid.
+- **Families** of topics give a coarser, more readable view of the corpus,
+  which @sec-metadata uses to estimate spending.
+
+All of this rests on a model whose fitting we have not yet examined. The next
+chapter looks at how the sampler works and how to tell whether it has done its
+job.

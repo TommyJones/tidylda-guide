@@ -1,0 +1,158 @@
+# Chapter 4 - Clustering documents and topics
+# Generated from chapters/04-clustering.qmd by scripts/purl-chapters.R. Do not edit by hand.
+# Run from the root of the guide's repository.
+
+# The text refers to topics by their words, not their numbers, so it stays
+# correct if the topics are renumbered.
+
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+library(ggdendro)
+library(patchwork)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+source("R/sbir-labels.R")
+
+sbir <- load_sbir()
+
+dtm <- sbir_dtm(sbir)
+
+set.seed(1983)
+
+model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  verbose = FALSE
+)
+
+topic_labels <- label_topics(model)
+
+document_distance <- dist(sqrt(model$theta)) / sqrt(2)
+
+document_tree <- hclust(document_distance, method = "ward.D2")
+
+tibble(
+  clusters = 2:31,
+  height = rev(document_tree$height)[1:30]
+) |>
+  ggplot(aes(clusters, height)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  labs(x = "Number of clusters", y = "Merge height") +
+  theme_guide()
+
+document_clusters <- tibble(
+  award_id = rownames(model$theta),
+  cluster = cutree(document_tree, k = 12)
+)
+
+count(document_clusters, cluster)
+
+cluster_profiles <- tidy(model, matrix = "theta") |>
+  rename(award_id = document) |>
+  left_join(document_clusters, by = "award_id") |>
+  group_by(cluster, topic) |>
+  summarise(theta = mean(theta), .groups = "drop") |>
+  left_join(topic_labels, by = "topic")
+
+cluster_profiles |>
+  ggplot(aes(factor(cluster), fct_rev(label), fill = theta)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  labs(x = "Document cluster", y = NULL, fill = "Average\nshare") +
+  theme_guide()
+
+top_agencies <- names(sort(table(sbir$agency), decreasing = TRUE))[1:5]
+
+document_clusters |>
+  left_join(select(sbir, award_id, agency), by = "award_id") |>
+  mutate(agency = if_else(agency %in% top_agencies, agency, "Other")) |>
+  count(cluster, agency) |>
+  complete(cluster, agency, fill = list(n = 0)) |>
+  group_by(cluster) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  ggplot(aes(factor(cluster), agency, fill = share)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  scale_y_discrete(labels = scales::label_wrap(25)) +
+  labs(x = "Document cluster", y = NULL, fill = "Share of\ncluster") +
+  theme_guide()
+
+word_distance <- as.matrix(dist(sqrt(model$beta))) / sqrt(2)
+
+# Each topic's distribution over documents: theta weighted by document length,
+# then normalized so that each topic's shares sum to one
+words_per_doc <- Matrix::rowSums(dtm)[rownames(model$theta)]
+
+topic_over_docs <- t(model$theta * words_per_doc)
+topic_over_docs <- topic_over_docs / rowSums(topic_over_docs)
+
+document_distance_topics <- as.matrix(dist(sqrt(topic_over_docs))) / sqrt(2)
+
+cluster_topics <- function(w) {
+  combined <- sqrt(w * word_distance^2 + (1 - w) * document_distance_topics^2)
+  hclust(as.dist(combined), method = "ward.D2")
+}
+
+plot_tree <- function(tree, title) {
+  dendro <- dendro_data(tree)
+
+  dendro$labels$label <- topic_labels$label[as.numeric(as.character(dendro$labels$label))]
+
+  ggplot() +
+    geom_segment(
+      data = segment(dendro),
+      aes(x = x, y = y, xend = xend, yend = yend),
+      color = "gray40"
+    ) +
+    geom_text(
+      data = dendro$labels,
+      aes(x = x, y = 0, label = label),
+      hjust = 0, nudge_y = 0.01, size = 3
+    ) +
+    coord_flip() +
+    scale_y_reverse(expand = expansion(mult = c(0.05, 0.9))) +
+    labs(title = title, x = NULL, y = NULL) +
+    theme_void(base_size = 11) +
+    theme(plot.title = element_text(face = "bold"))
+}
+
+plot_tree(cluster_topics(1), "By words") +
+  plot_tree(cluster_topics(0), "By co-occurrence")
+
+topic_tree <- cluster_topics(0.5)
+
+topic_families <- tibble(
+  topic = as.numeric(topic_tree$labels),
+  cluster = cutree(topic_tree, k = 6)
+) |>
+  name_families(model, clusters = _) |>
+  left_join(topic_labels, by = "topic")
+
+topic_families |>
+  group_by(family) |>
+  summarise(topics = paste(label, collapse = "; ")) |>
+  print(width = Inf)
+
+tidy(model, matrix = "theta") |>
+  rename(award_id = document) |>
+  left_join(select(topic_families, topic, family), by = "topic") |>
+  group_by(award_id, family) |>
+  summarise(theta = sum(theta), .groups = "drop") |>
+  left_join(select(sbir, award_id, agency), by = "award_id") |>
+  filter(agency %in% top_agencies) |>
+  group_by(agency, family) |>
+  summarise(share = mean(theta), .groups = "drop") |>
+  ggplot(aes(share, family, fill = family)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~ agency, ncol = 5, labeller = label_wrap_gen(20)) +
+  scale_fill_manual(values = okabe_ito) +
+  scale_x_continuous(labels = scales::label_percent(), breaks = c(0, 0.3, 0.6)) +
+  labs(x = "Average share of an award", y = NULL) +
+  theme_guide(base_size = 10)
