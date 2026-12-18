@@ -53,3 +53,8 @@ theme_guide <- function(base_size = 12) {
       plot.title.position = "plot"
     )
 }
+
+# Percent labels for log scales, without padding zeros: 0.001%, 0.1%, 1%
+label_log_percent <- function(x) {
+  paste0(format(x * 100, scientific = FALSE, drop0trailing = TRUE, trim = TRUE), "%")
+}

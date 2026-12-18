@@ -80,7 +80,7 @@ includes the prior estimation used in later chapters:
 ```r
 install.packages("remotes")
 remotes::install_github("TommyJones/tidylda")
-install.packages(c("tidyverse", "tidytext"))
+install.packages(c("tidyverse", "tidytext", "tok"))
 ```
 
 Then clone the guide's repository and open it as an RStudio project, so the

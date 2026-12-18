@@ -16,7 +16,7 @@ Clone the repository and open `tidylda-guide.Rproj`, so that relative paths
 resolve from the repository root. Install the packages:
 
 ```r
-install.packages(c("remotes", "tidyverse", "tidytext"))
+install.packages(c("remotes", "tidyverse", "tidytext", "tok"))
 remotes::install_github("TommyJones/tidylda")
 ```
 

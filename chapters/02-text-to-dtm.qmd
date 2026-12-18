@@ -1,7 +1,657 @@
 # From text to a document-term matrix {#sec-text-to-dtm}
 
-::: {.callout-important}
-## Not written yet
+```{r}
+#| label: setup
+#| include: false
+# As in chapter 1, the text refers to topics by their words, not their
+# numbers, so it stays correct if the topics are renumbered.
+```
 
-This chapter is planned. It will cover: Tokenizing, stop words (including the boilerplate chapter 1 found), bigrams, pruning the vocabulary, corpus statistics and Zipf's law, and the document-term matrix formats tidylda accepts. It ends with a short look at subword tokenization: the GPT-2 tokenizer, through the `tok` package, as one alternative to word tokens.
+@sec-whole-game turned abstracts into a document-term matrix in fifteen lines
+and four decisions: split the text into words, drop a standard list of stop
+words, drop anything containing a digit, and drop words used in fewer than
+five awards. The model showed the consequences. Two of its twenty topics were
+not research areas at all, but the language of the proposals themselves, and
+one of them took up almost a third of every NSF abstract.
+
+The document-term matrix is the only thing a topic model sees. Every term left
+in it competes for a place in some topic, and every term taken out is gone for
+good. This chapter repeats chapter 1's analysis, but builds the matrix
+deliberately: it looks at the corpus first, removes boilerplate at the level
+where it lives, keeps the numbers that carry meaning, adds two-word phrases,
+and prunes the vocabulary with an eye on what is lost. Then it fits the model
+both ways and compares. It ends with a different way to tokenize altogether:
+the subword vocabularies used by large language models.
+
+## The packages and the data
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+
+source("R/helpers.R")
+
+sbir <- load_sbir()
+```
+
+## Look before you model
+
+Start with the raw words, before removing anything. `unnest_tokens()`
+lowercases the text, strips punctuation, and splits it into words:
+
+```{r}
+#| label: raw-words
+raw_words <- sbir |>
+  mutate(text = paste(award_title, abstract)) |>
+  unnest_tokens(output = word, input = text)
+
+doc_lengths <- count(raw_words, award_id)
+
+summary(doc_lengths$n)
+```
+
+An award's title and abstract run about `r median(doc_lengths$n)` words, and
+none is shorter than `r min(doc_lengths$n)`. That is plenty. Topic models
+struggle with very short documents, such as social media posts or titles
+alone, because a handful of words is weak evidence about a document's mixture
+of topics.
+
+How often each word is used follows a pattern found in nearly every body of
+text, called **Zipf's law**: the most common word is used about twice as often
+as the second, three times as often as the third, and so on. On a log-log plot
+of frequency against rank, that pattern is close to a straight line with a
+slope of −1.
+
+```{r}
+#| label: fig-zipf
+#| fig-cap: "Word frequency against frequency rank, on log scales. The dashed line has slope −1, the shape Zipf's law predicts."
+#| fig-alt: >
+#|   A line falling from upper left to lower right on log-log axes, close to a
+#|   dashed reference line of slope minus one. The most frequent word makes up
+#|   a few percent of all words; tens of thousands of words are used only once
+#|   or twice.
+word_freq <- raw_words |>
+  count(word, sort = TRUE) |>
+  mutate(rank = row_number(), frequency = n / sum(n))
+
+word_freq |>
+  ggplot(aes(rank, frequency)) +
+  geom_abline(
+    intercept = log10(word_freq$frequency[1]), slope = -1,
+    linetype = 2, color = "gray50"
+  ) +
+  geom_line(color = okabe_ito[5], linewidth = 1) +
+  scale_x_log10(labels = scales::label_comma()) +
+  scale_y_log10(labels = label_log_percent) +
+  labs(x = "Rank", y = "Share of all words") +
+  theme_guide()
+```
+
+Two consequences matter for topic models. At the top of the curve, a few
+words such as *the*, *of*, and *and* make up a large share of the text and say
+almost nothing about what a document is about. At the bottom, a very long
+tail of words appears once or twice. These are the two ends we will trim: stop
+words from the top, rare words from the bottom.
+
+## Boilerplate lives in phrases
+
+Chapter 1's boilerplate topics came from template language: sentences many
+applicants write the same way, because the agency asks for them. Single words
+hide this, since *broader* or *merit* could appear anywhere. Two-word phrases,
+called **bigrams**, expose it. Count each bigram once per award, keep those
+without a stop word, and look at the most widespread:
+
+```{r}
+#| label: bigrams-raw
+sbir |>
+  mutate(text = paste(award_title, abstract)) |>
+  unnest_tokens(output = bigram, input = text, token = "ngrams", n = 2) |>
+  filter(!is.na(bigram)) |>
+  distinct(award_id, bigram) |>
+  separate_wider_delim(bigram, " ", names = c("word1", "word2"), cols_remove = FALSE) |>
+  filter(!word1 %in% stop_words$word, !word2 %in% stop_words$word) |>
+  count(bigram, sort = TRUE) |>
+  print(n = 20)
+```
+
+Among useful phrases like *machine learning* and *air force* sits a run of
+bigrams that appear in exactly the same number of awards: *award reflects*,
+*nsf's statutory*, *statutory mission*, *deemed worthy*, *review criteria*.
+Identical counts across a run of phrases are the fingerprint of a single
+sentence repeated word for word. Here it is the sentence that ends nearly
+every NSF abstract. Others are opening formulas: "The broader
+impact/commercial potential of this Small Business Innovation Research (SBIR)
+Phase I project…" for NSF, and "Project Summary/Abstract" for many NIH
+awards.
+
+Template sentences are best removed as sentences, before the text is split
+into words. Removing their words one at a time would also remove *broader*,
+*mission*, and *review* everywhere else they appear. A short list of regular
+expressions does it:
+
+```{r}
+#| label: boilerplate
+boilerplate <- c(
+  "This award reflects NSF.s statutory mission.*?review criteria\\.?",
+  "The broader impacts?( ?/ ?commercial potential)? of this",
+  "The intellectual merit of this (project|proposal)",
+  "Small Business (Innovation Research|Technology Transfer)( \\((SBIR|STTR)\\))?",
+  "Project Summary( ?/ ?Abstract)?",
+  "Project Narrative"
+)
+
+sbir_text <- sbir |>
+  mutate(
+    text = paste(award_title, abstract),
+    text = str_remove_all(
+      text,
+      regex(paste(boilerplate, collapse = "|"), ignore_case = TRUE)
+    )
+  ) |>
+  select(award_id, text)
+
+# How many awards still contain NSF's closing sentence?
+sum(str_detect(sbir_text$text, "statutory mission"))
+```
+
+Finding these takes looking, and each corpus has its own. The bigram table is
+the quickest place to look. Reading a few dozen documents from each source is
+the most reliable.
+
+## Stop words: general and corpus-specific
+
+tidytext's `stop_words` combines three standard lists of common English words.
+Removing them shrinks the data a great deal and changes the topics little:
+very common words end up spread thinly across every topic, and removing them
+after the model is fit has much the same effect as removing them before
+[@schofield2017stops]. Chapter 1 removed them, and so do we.
+
+Standard lists cannot know about a corpus's own filler. In these abstracts,
+the words that describe the *proposal* rather than the *research*, such as
+*phase*, *project*, *develop*, and *technology*, appear in a large share of
+awards:
+
+```{r}
+#| label: fig-doc-freq
+#| fig-height: 6
+#| fig-cap: "The 25 words, after removing standard stop words, that appear in the most awards."
+#| fig-alt: >
+#|   A horizontal bar chart of the 25 words that appear in the largest share
+#|   of awards. "Phase" leads, in more than half of all awards, followed by
+#|   system, develop, based, technology, development, project, and ii, each in
+#|   roughly a third to two fifths of awards. Much of the list describes
+#|   proposals rather than research topics.
+raw_words |>
+  anti_join(stop_words, by = "word") |>
+  distinct(award_id, word) |>
+  count(word, sort = TRUE) |>
+  slice_head(n = 25) |>
+  mutate(share = n / nrow(sbir), word = fct_reorder(word, share)) |>
+  ggplot(aes(share, word)) +
+  geom_col(fill = okabe_ito[5]) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Share of awards using the word", y = NULL) +
+  theme_guide()
+```
+
+We add a short list of proposal language to the standard stop words. It is
+written out by hand, on purpose: a rule such as "drop every word in more than
+30% of awards" would also drop *data* and *system*, which carry meaning here.
+
+```{r}
+#| label: stop-words
+proposal_words <- c(
+  "phase", "ii", "sbir", "sttr", "project", "proposed", "propose", "proposes",
+  "develop", "developed", "developing", "development", "technology",
+  "technologies", "commercial", "commercialization", "potential",
+  "feasibility", "prototype", "effort", "innovative", "innovation", "aim",
+  "aims", "award", "broader", "impact", "impacts", "merit"
+)
+
+sbir_stop_words <- bind_rows(
+  stop_words,
+  tibble(word = proposal_words, lexicon = "sbir")
+)
+```
+
+One thing we do *not* do is stem or lemmatize words, reducing *cells* to
+*cell* or *developing* to *develop*. It seems tidy, but it rarely improves a
+topic model, and it can merge words with different meanings
+[@schofield2016stemmers]. A topic will usually put *cell* and *cells* together
+on its own, as chapter 1's did.
+
+## Numbers that carry meaning
+
+Chapter 1 dropped every token containing a digit. That threw away the bare
+numbers, which we want gone, but also terms like *3d*, *co2*, and *5g*, which
+are some of the most specific in the corpus:
+
+```{r}
+#| label: alphanumeric
+raw_words |>
+  filter(str_detect(word, "[0-9]"), str_detect(word, "[a-z]")) |>
+  anti_join(stop_words, by = "word") |>
+  distinct(award_id, word) |>
+  count(word, sort = TRUE) |>
+  slice_head(n = 10)
+```
+
+This time we drop only tokens made entirely of digits and punctuation.
+
+## Phrases as terms
+
+The bigram table also turned up phrases that mean more than their words:
+*machine learning*, *air force*, *additive manufacturing*, *clinical trials*.
+We can add bigrams to the vocabulary alongside single words. A bigram is kept
+only if neither of its words is a stop word or a bare number:
+
+```{r}
+#| label: terms
+is_number <- function(x) str_detect(x, "^[0-9.,]+$")
+
+unigrams <- sbir_text |>
+  unnest_tokens(output = term, input = text) |>
+  anti_join(sbir_stop_words, by = c("term" = "word")) |>
+  filter(!is_number(term))
+
+bigrams <- sbir_text |>
+  unnest_tokens(output = term, input = text, token = "ngrams", n = 2) |>
+  filter(!is.na(term)) |>
+  separate_wider_delim(term, " ", names = c("word1", "word2"), cols_remove = FALSE) |>
+  filter(
+    !word1 %in% sbir_stop_words$word, !word2 %in% sbir_stop_words$word,
+    !is_number(word1), !is_number(word2)
+  ) |>
+  select(award_id, term)
+
+term_counts <- bind_rows(unigrams, bigrams) |>
+  count(award_id, term)
+```
+
+A document that mentions *machine learning* now counts *machine*, *learning*,
+and *machine learning*. That double counting is common practice and does
+little harm. The bigram gives the model a sharper clue than either word alone.
+
+## Pruning the vocabulary
+
+Last, the long tail. How much of the vocabulary, and how much of the text,
+survives different minimum document counts? For single words:
+
+```{r}
+#| label: pruning
+term_docs <- term_counts |>
+  group_by(term) |>
+  summarise(n_docs = n(), n_tokens = sum(n))
+
+word_docs <- filter(term_docs, !str_detect(term, " "))
+
+pruning <- tibble(min_docs = c(1, 2, 3, 5, 10, 20)) |>
+  mutate(
+    vocabulary = map_int(min_docs, \(m) sum(word_docs$n_docs >= m)),
+    share_of_text = map_dbl(
+      min_docs,
+      \(m) sum(word_docs$n_tokens[word_docs$n_docs >= m]) / sum(word_docs$n_tokens)
+    )
+  )
+
+pruning
+```
+
+This is Zipf's law at work. Requiring a word to appear in at least five awards
+cuts the vocabulary to
+`r scales::percent(pruning$vocabulary[pruning$min_docs == 5] / pruning$vocabulary[1])`
+of its full size while keeping
+`r scales::percent(pruning$share_of_text[pruning$min_docs == 5])` of the
+text. A word used in only one or two documents tells the model almost nothing
+about which words go together, so little is lost. Bigrams are rarer by nature,
+and far more of them occur only once, so we hold them to a higher bar. We keep
+single words used in at least 5 awards and bigrams used in at least 10:
+
+```{r}
+#| label: dtm
+vocabulary <- term_docs |>
+  filter(n_docs >= if_else(str_detect(term, " "), 10, 5))
+
+dtm <- term_counts |>
+  semi_join(vocabulary, by = "term") |>
+  cast_sparse(award_id, term, n)
+
+dim(dtm)
+
+# How many of the terms are bigrams?
+sum(str_detect(colnames(dtm), " "))
+```
+
+::: {.callout-tip}
+## Other document-term matrix formats
+
+tidylda prefers a sparse `dgCMatrix` from the Matrix package, which is what
+`cast_sparse()` makes, but it accepts the other common formats too: a
+quanteda `dfm` (`cast_dfm()`), a tm `DocumentTermMatrix` (`cast_dtm()`), a
+slam `simple_triplet_matrix`, or an ordinary R matrix. If your text arrives
+already processed by another package, pass its matrix straight to
+`tidylda()`.
 :::
+
+## Fitting it both ways
+
+To see what the deliberate matrix bought, we fit the same model, with the same
+settings and seed, to both matrices. First, chapter 1's matrix, rebuilt:
+
+```{r}
+#| label: dtm-basic
+dtm_basic <- raw_words |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]")) |>
+  count(award_id, word) |>
+  add_count(word, name = "n_docs") |>
+  filter(n_docs >= 5) |>
+  cast_sparse(award_id, word, n)
+```
+
+Then one function that fits a model the way chapter 1 did, applied to each:
+
+```{r}
+#| label: fit
+fit_model <- function(data) {
+  set.seed(1983)
+  tidylda(
+    data = data,
+    k = 20,
+    iterations = 1000,
+    burnin = 800,
+    calc_r2 = TRUE,
+    verbose = FALSE
+  )
+}
+
+model_basic <- fit_model(dtm_basic)
+
+model <- fit_model(dtm)
+```
+
+```{r}
+#| label: find-topics
+#| include: false
+# The topic in model m with the most probability on the given terms
+topic_of <- function(m, ...) {
+  tidy(m, matrix = "beta") |>
+    filter(token %in% c(...)) |>
+    group_by(topic) |>
+    summarise(p = sum(beta)) |>
+    slice_max(p, n = 1) |>
+    pull(topic)
+}
+
+# A topic's first few top terms, in italics, for the text
+top_words <- function(m, topic, n = 4) {
+  m$summary$top_terms[m$summary$topic == topic] |>
+    str_remove(", \\.\\.\\.$") |>
+    str_split_1(", ") |>
+    head(n) |>
+    paste0("*", x = _, "*") |>
+    paste(collapse = ", ")
+}
+```
+
+The new model's topics:
+
+```{r}
+#| label: fig-top-terms
+#| fig-height: 10
+#| fig-cap: "The eight most probable terms in each topic of the model fit to the deliberate document-term matrix."
+#| fig-alt: >
+#|   A grid of 20 horizontal bar charts of each topic's eight most probable
+#|   terms. The topics are research areas and applications, such as drugs and
+#|   clinical studies, Air Force missions, machine learning, materials and
+#|   manufacturing, space missions, and health care. Bigrams such as "air
+#|   force" appear among the top terms. No topic is made of proposal language
+#|   like "phase" or "sbir".
+top_terms <- tidy(model, matrix = "beta") |>
+  group_by(topic) |>
+  slice_max(beta, n = 8, with_ties = FALSE) |>
+  ungroup()
+
+top_terms |>
+  mutate(token = reorder_within(token, beta, topic)) |>
+  ggplot(aes(beta, token)) +
+  geom_col(fill = okabe_ito[5]) +
+  facet_wrap(~ topic, scales = "free_y", ncol = 4) +
+  scale_y_reordered() +
+  labs(x = "P(term | topic)", y = NULL) +
+  theme_guide(base_size = 9)
+```
+
+The two proposal-language topics are gone. Chapter 1's matrix produced a
+topic led by `r top_words(model_basic, topic_of(model_basic, "ii"))` and
+another led by `r top_words(model_basic, topic_of(model_basic, "broader"))`.
+In the new model, the nearest thing to either is a topic led by
+`r top_words(model, topic_of(model, "market"))`: the language applicants use to
+describe their market, which is a real part of what these awards are about.
+*Air force* now appears as a term in its own right, in topic
+`r topic_of(model, "air force")`.
+
+Has anything been lost? A topic model has no single score that settles it,
+and @sec-fitting looks at diagnostics in detail. But two summaries the model
+reports make a reasonable check here:
+
+```{r}
+#| label: compare
+tibble(
+  matrix = c("chapter 1", "this chapter"),
+  terms = c(ncol(dtm_basic), ncol(dtm)),
+  mean_coherence = c(
+    mean(model_basic$summary$coherence),
+    mean(model$summary$coherence)
+  ),
+  r2 = c(model_basic$r2, model$r2)
+)
+```
+
+Both are a little lower for the new model. The comparison is rough, because
+each is computed against the model's own matrix, and the two matrices contain
+different terms. The drop in R-squared, the share of the word counts the model
+explains, is the expected one: the boilerplate we removed was the easiest text
+in the corpus to explain, the same sentence in hundreds of documents, and the
+old model got credit for it. Explaining boilerplate well is not what we want
+from the model. Coherence is nearly unchanged, and no topic is spent on
+proposal language.
+
+## The finding, again
+
+With topics that are all about research, chapter 1's question gets a cleaner
+answer.
+
+```{r}
+#| label: fig-agency-topics
+#| fig-height: 7
+#| fig-cap: "The average share of an award's language devoted to each topic, for the five agencies with the most awards, using the deliberate document-term matrix."
+#| fig-alt: >
+#|   A heatmap with five agencies as columns and 20 topics as rows. Health and
+#|   Human Services is concentrated in drugs and clinical studies, patients and
+#|   devices, and health care. Energy is concentrated in lasers and optics and
+#|   in water and carbon. NASA is concentrated in space and in materials.
+#|   Defense is spread across many topics, led by the Air Force topic. The
+#|   National Science Foundation has no single dominant topic.
+topic_labels <- top_terms |>
+  group_by(topic) |>
+  summarise(label = paste(token[1:3], collapse = " · ")) |>
+  mutate(label = paste0(topic, ": ", label))
+
+top_agencies <- names(sort(table(sbir$agency), decreasing = TRUE))[1:5]
+
+agency_topics <- tidy(model, matrix = "theta") |>
+  rename(award_id = document) |>
+  left_join(select(sbir, award_id, agency), by = "award_id") |>
+  filter(agency %in% top_agencies) |>
+  group_by(agency, topic) |>
+  summarise(prevalence = mean(theta), .groups = "drop") |>
+  left_join(topic_labels, by = "topic")
+
+agency_topics |>
+  ggplot(aes(agency, fct_rev(factor(label, levels = topic_labels$label)),
+             fill = prevalence)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  scale_x_discrete(labels = scales::label_wrap(15), position = "top") +
+  labs(x = NULL, y = NULL, fill = "Average share\nof an award") +
+  theme_guide(base_size = 10)
+```
+
+```{r}
+#| label: nsf
+#| include: false
+nsf_top <- agency_topics |>
+  filter(agency == "National Science Foundation") |>
+  slice_max(prevalence, n = 1)
+```
+
+NSF's profile changes the most. In chapter 1 a single boilerplate topic took
+almost a third of its average award. Now its largest topic, led by
+`r top_words(model, nsf_top$topic, 3)`, takes
+`r scales::percent(nsf_top$prevalence)`, and the rest of its profile spreads
+across research areas, as we would expect of an agency that funds all of
+science and engineering.
+
+## Another way to tokenize: subword vocabularies
+
+Everything so far treats a word as the unit of text, as topic modeling has
+since its beginnings. Large language models do something different. Their
+tokenizers split text into **subwords** from a fixed vocabulary learned in
+advance, most often by **byte-pair encoding** (BPE): common words are single
+tokens, and rarer words are built from pieces. This is a real change from the
+tokenization topic models grew up with, and it is worth knowing how it
+behaves. The [tok](https://cran.r-project.org/package=tok) package brings
+these tokenizers to R. Here is GPT-2's:
+
+```{r}
+#| label: tok
+library(tok)
+
+gpt2 <- tokenizer$from_pretrained("gpt2")
+
+gpt2$get_vocab_size()
+
+example <- gpt2$encode(
+  "An electrolyzer for hydrogen from offshore wind, using CRISPR immunotherapy."
+)
+
+map_chr(example$ids, \(id) gpt2$decode(id))
+```
+
+::: {.callout-note}
+## Installing tok
+
+tok wraps a Rust library. On Windows and macOS, CRAN provides binaries as
+usual. On Linux, `install.packages("tok")` compiles it and needs Rust 1.77.2
+or later. If your system's Rust is older, install the prebuilt binary from
+[Posit Package Manager](https://packagemanager.posit.co) instead.
+`from_pretrained()` downloads the tokenizer from Hugging Face the first time
+it is used.
+:::
+
+Common words such as *for*, *hydrogen*, and *offshore* come out whole, with
+their leading space as part of the token. *Electrolyzer* becomes *electroly*
+plus *zer*, and *CRISPR* becomes three pieces. Every possible string can be
+written with this vocabulary, so nothing is ever out of vocabulary.
+
+The whole corpus tokenizes in about a second. Because the vocabulary is fixed,
+we can build the document-term matrix with one column for every token GPT-2
+knows, whether or not it appears in these abstracts:
+
+```{r}
+#| label: bpe-dtm
+encodings <- gpt2$encode_batch(paste(sbir$award_title, sbir$abstract))
+
+bpe_counts <- tibble(
+  award_id = sbir$award_id,
+  id = map(encodings, "ids")
+) |>
+  unnest(id) |>
+  count(award_id, id)
+
+bpe_dtm <- Matrix::sparseMatrix(
+  i = match(bpe_counts$award_id, sbir$award_id),
+  j = bpe_counts$id + 1, # token ids start at 0
+  x = bpe_counts$n,
+  dims = c(nrow(sbir), gpt2$get_vocab_size()),
+  dimnames = list(sbir$award_id, NULL)
+)
+
+dim(bpe_dtm)
+```
+
+The abstracts use `r format(sum(Matrix::colSums(bpe_dtm) > 0), big.mark = ",")`
+of GPT-2's `r format(gpt2$get_vocab_size(), big.mark = ",")` tokens. Their
+frequencies still follow Zipf's law, but the tail is shorter than for words,
+because rare words have been broken into common pieces:
+
+```{r}
+#| label: fig-zipf-bpe
+#| fig-cap: "Frequency against rank for words and for GPT-2 subword tokens in the same abstracts, on log scales."
+#| fig-alt: >
+#|   Two falling lines on log-log axes. The line for words extends past 40,000
+#|   ranks. The line for GPT-2 tokens tracks it at the top but ends before
+#|   30,000 ranks, because rare words are split into pieces that are reused.
+bpe_freq <- tibble(n = sort(Matrix::colSums(bpe_dtm), decreasing = TRUE)) |>
+  filter(n > 0) |>
+  mutate(rank = row_number(), frequency = n / sum(n))
+
+bind_rows(
+  `Words` = select(word_freq, rank, frequency),
+  `GPT-2 tokens` = select(bpe_freq, rank, frequency),
+  .id = "tokenizer"
+) |>
+  ggplot(aes(rank, frequency, color = tokenizer)) +
+  geom_line(linewidth = 1) +
+  scale_x_log10(labels = scales::label_comma()) +
+  scale_y_log10(labels = label_log_percent) +
+  scale_color_manual(values = okabe_ito[c(1, 5)]) +
+  labs(x = "Rank", y = "Share of all tokens", color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+What changes if a topic model is fit to subword tokens?
+
+- **The vocabulary is fixed.** Every matrix built with the same tokenizer has
+  the same columns, in the same order, whatever the corpus or year. That
+  matters most when models are chained or compared across time, where a
+  word-based vocabulary grows with every new batch of documents.
+  @sec-time-series comes back to this.
+- **Nothing is out of vocabulary.** New terms such as product names,
+  chemicals, and acronyms are kept as pieces rather than dropped.
+- **Tokens are not words.** A topic's top terms may include fragments such as
+  *zer* that only mean something in context, and capitalization and leading
+  spaces make *The*, *the*, and *the* with a leading space three different
+  tokens. Reading topics takes more work.
+- **The statistics change.** Pieces shared by unrelated words blur which words
+  go together, documents get longer when counted in tokens, and diagnostics
+  such as coherence and R-squared cannot be compared between word and subword
+  models.
+- **The usual decisions remain.** Punctuation and function-word tokens are
+  still there to be dealt with, and the vocabulary was learned from web text,
+  not from research abstracts.
+
+None of these make subwords better or worse in general. They make them
+different, with trade-offs that depend on the analysis.
+
+## Summary
+
+The matrix this chapter built differs from chapter 1's in four ways, each
+aimed at something chapter 1's topics revealed:
+
+| Step | Chapter 1 | This chapter |
+|---|---|---|
+| Template sentences | kept | removed as phrases, before tokenizing |
+| Stop words | standard list | standard list plus proposal language |
+| Tokens with digits | all dropped | only bare numbers dropped |
+| Phrases | none | bigrams used in at least 10 awards |
+| Rare terms | words in fewer than 5 awards dropped | same |
+
+: How the two document-term matrices were built {.striped}
+
+The result is a model whose topics are all about research. The next chapter
+takes that model and learns to read it closely.
