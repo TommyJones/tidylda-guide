@@ -544,7 +544,8 @@ div.csl-indent {
   <li><a href="#fitting-it-both-ways" id="toc-fitting-it-both-ways" class="nav-link" data-scroll-target="#fitting-it-both-ways"><span class="header-section-number">2.8</span> Fitting it both ways</a></li>
   <li><a href="#the-finding-again" id="toc-the-finding-again" class="nav-link" data-scroll-target="#the-finding-again"><span class="header-section-number">2.9</span> The finding, again</a></li>
   <li><a href="#another-way-to-tokenize-subword-vocabularies" id="toc-another-way-to-tokenize-subword-vocabularies" class="nav-link" data-scroll-target="#another-way-to-tokenize-subword-vocabularies"><span class="header-section-number">2.10</span> Another way to tokenize: subword vocabularies</a></li>
-  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">2.11</span> Summary</a></li>
+  <li><a href="#packaging-the-pipeline" id="toc-packaging-the-pipeline" class="nav-link" data-scroll-target="#packaging-the-pipeline"><span class="header-section-number">2.11</span> Packaging the pipeline</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">2.12</span> Summary</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/02-text-to-dtm.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -1075,8 +1076,19 @@ Figure&nbsp;2.5: Frequency against rank for words and for GPT-2 subword tokens i
 </ul>
 <p>None of these make subwords better or worse in general. They make them different, with trade-offs that depend on the analysis.</p>
 </section>
-<section id="summary" class="level2" data-number="2.11">
-<h2 data-number="2.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">2.11</span> Summary</h2>
+<section id="packaging-the-pipeline" class="level2" data-number="2.11">
+<h2 data-number="2.11" class="anchored" data-anchor-id="packaging-the-pipeline"><span class="header-section-number">2.11</span> Packaging the pipeline</h2>
+<p>Every later chapter starts from this matrix. Rather than repeat sixty lines of code in each, the guide’s repository packages them as one function, <code>sbir_dtm()</code>, in <a href="https://github.com/TommyJones/tidylda-guide/blob/main/R/sbir-dtm.R"><code>R/sbir-dtm.R</code></a>. It runs exactly the steps above, with the two document-count thresholds as arguments, and gives exactly the same matrix:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/sbir-dtm.R"</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">sbir_dtm</span>(sbir), dtm)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>From here on, a complete analysis begins with three lines: load the awards, build the matrix, fit the model.</p>
+</section>
+<section id="summary" class="level2" data-number="2.12">
+<h2 data-number="2.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">2.12</span> Summary</h2>
 <p>The matrix this chapter built differs from chapter 1’s in four ways, each aimed at something chapter 1’s topics revealed:</p>
 <table class="table-striped caption-top table">
 <caption>How the two document-term matrices were built</caption>
