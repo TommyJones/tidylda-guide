@@ -1,0 +1,7 @@
+# Topics and metadata {#sec-metadata}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Relating topic prevalence to agency, year, phase, and award size with regression, carrying the model's uncertainty through; and estimating the dollars spent on each topic and family of topics.
+:::

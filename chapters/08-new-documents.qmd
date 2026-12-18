@@ -1,0 +1,7 @@
+# New documents {#sec-new-documents}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Predicting the topics of documents the model has not seen, the two prediction methods, and evaluating a model on held-out data.
+:::

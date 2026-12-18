@@ -1,0 +1,7 @@
+# tLDA and the prior weight {#sec-appx-tlda}
+
+::: {.callout-important}
+## Not written yet
+
+This appendix is planned.
+:::

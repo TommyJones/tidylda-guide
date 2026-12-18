@@ -1,0 +1,7 @@
+# Clustering documents and topics {#sec-clustering}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Hellinger distance and hierarchical clustering with Ward's method. Documents are clustered on their topic mixtures. Topics are clustered on the similarity of their words, on how often they appear together, or on a weighted combination of the two, giving families of topics.
+:::

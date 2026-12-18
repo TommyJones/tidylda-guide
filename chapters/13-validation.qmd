@@ -1,0 +1,7 @@
+# Validating and reporting {#sec-validation}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Checking that topics measure what we say they measure, and reporting a topic model analysis so others can evaluate and reproduce it.
+:::

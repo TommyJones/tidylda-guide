@@ -1,0 +1,7 @@
+# Reading a topic model {#sec-reading}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: `beta` and `lambda`, labeling topics, finding exemplar documents, word-level topic assignments with `augment()`, and the uncertainty in all of it with `posterior()`.
+:::

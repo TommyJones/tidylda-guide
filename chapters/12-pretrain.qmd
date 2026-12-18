@@ -1,0 +1,7 @@
+# Pretrain on a large corpus, fine-tune on a small one {#sec-pretrain}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Fitting a model to all SBIR awards and transferring it to one agency's much smaller corpus, compared with fitting the small corpus alone.
+:::

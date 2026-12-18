@@ -1,0 +1,7 @@
+# Fitting and diagnosing {#sec-fitting}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Iterations, burn-in, and posterior averaging; checking convergence; R-squared and probabilistic coherence; threads, speed, and reproducibility.
+:::

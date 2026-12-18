@@ -1,0 +1,361 @@
+# A topic model in 50 lines {#sec-whole-game}
+
+```{r}
+#| label: setup
+#| include: false
+# The numbers quoted in this chapter's text come from this exact fit: the
+# 2026-12 SBIR snapshot, seed 1983, and the tidylda version pinned for the
+# guide. Change any of those and the topic numbers will shuffle.
+```
+
+This chapter is a complete topic model analysis, start to finish. It asks a
+real question of real data — *what kinds of research does each federal agency
+fund through the SBIR program?* — and answers it. Along the way it makes a
+dozen decisions without stopping to explain them. That is deliberate. The rest
+of the guide comes back to each one; for now the point is to see the whole
+shape of the work.
+
+Run it yourself as you read. The chapter's code, in order, is the script
+`scripts/ch01-whole-game.R` in the guide's repository.
+
+## The packages and the data
+
+We need three packages: the tidyverse for data handling and plots, tidytext
+for turning text into word counts, and tidylda for the model. `R/helpers.R`
+holds a data loader and a plot theme shared by every chapter.
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+
+source("R/helpers.R")
+```
+
+The data are 5,000 SBIR and STTR awards made between 2019 and 2023, sampled
+from the guide's snapshot of the [sbir.gov](https://www.sbir.gov) awards
+database.
+
+```{r}
+#| label: data
+sbir <- load_sbir()
+
+glimpse(sbir)
+```
+
+Each row is one award: a small business, an agency, a phase (Phase I awards
+test feasibility; Phase II awards fund development), a dollar amount, and a
+title and abstract describing the research. The abstracts are what we will
+model.
+
+## From text to a document-term matrix
+
+A topic model does not read sentences. It sees each document as a bag of word
+counts: how many times does *laser* appear in this abstract, how many times
+*vaccine*? Our first job is to build that table, called a **document-term
+matrix**, with one row per award and one column per word.
+
+`unnest_tokens()` splits text into one word per row. We drop common English
+words that carry little meaning (*the*, *of*, *and*), drop anything containing
+a digit, and count each word in each award:
+
+```{r}
+#| label: tokenize
+tidy_docs <- sbir |>
+  mutate(text = paste(award_title, abstract)) |>
+  unnest_tokens(output = word, input = text) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]")) |>
+  count(award_id, word)
+
+tidy_docs
+```
+
+Words that appear in only one or two awards cannot tell the model much about
+how words go together, and there are a great many of them. We keep words that
+appear in at least five awards, then reshape the counts into a sparse matrix:
+
+```{r}
+#| label: dtm
+vocabulary <- tidy_docs |>
+  count(word, name = "n_docs") |>
+  filter(n_docs >= 5)
+
+dtm <- tidy_docs |>
+  semi_join(vocabulary, by = "word") |>
+  cast_sparse(award_id, word, n)
+
+dim(dtm)
+```
+
+That is `r format(nrow(dtm), big.mark = ",")` awards by
+`r format(ncol(dtm), big.mark = ",")` words. Almost every cell is zero — a
+given abstract uses a tiny fraction of the vocabulary — which is why we store
+it as a sparse matrix.
+
+## Fitting the model
+
+Latent Dirichlet Allocation (LDA) assumes there is a small number of
+**topics**, each of which is a probability distribution over words: a topic
+about cancer puts high probability on *tumor*, *cancer*, and *patients*. Each
+document, in turn, is a mixture of topics: an award might be 60% about cancer,
+30% about imaging, and 10% about everything else. LDA's job is to find the
+topics and the mixtures that best explain the word counts we observed.
+
+::: {.callout-note collapse="true"}
+## The math: LDA's story of how a document is written
+
+LDA describes a document as if it were generated like this. There are $K$
+topics. Topic $k$ is a distribution $\boldsymbol\beta_k$ over the vocabulary,
+drawn from a Dirichlet distribution with parameter $\boldsymbol\eta$. Then,
+for each document $d$:
+
+1. Draw its topic proportions $\boldsymbol\theta_d \sim
+   \text{Dirichlet}(\boldsymbol\alpha)$.
+2. For each word position $n$ in the document:
+   a. draw a topic $z_{d,n} \sim \text{Categorical}(\boldsymbol\theta_d)$;
+   b. draw the word $w_{d,n} \sim \text{Categorical}(\boldsymbol\beta_{z_{d,n}})$.
+
+Fitting the model runs that story backwards: given only the words $w$, infer
+the topics $\boldsymbol\beta$ and each document's proportions
+$\boldsymbol\theta$. tidylda does this by sampling the topic assignments $z$
+with a Markov chain Monte Carlo algorithm, warpLDA [@chen2016warplda], and
+averaging over the samples. @blei2003lda is the original paper.
+:::
+
+We have to tell the model how many topics to look for. We will ask for 20;
+@sec-choosing-k is about how to choose. We also tell it how long to run the
+sampler (`iterations`) and to average its last 200 iterations
+(`burnin = 800`) to get its estimates. Setting a seed makes the result
+reproducible.
+
+```{r}
+#| label: fit
+set.seed(1983)
+
+model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  verbose = FALSE
+)
+
+model
+```
+
+Printing the model gives a summary. Each topic has a **prevalence**, the
+percentage of all the words in the corpus that it accounts for; a
+**coherence**, a measure of whether its top words tend to appear in the same
+documents; and its **top terms**. The model's R-squared, like R-squared in a
+regression, is the share of variation in the word counts the model explains.
+A value near `r round(model$r2, 2)` is typical for a topic model of a corpus
+this varied; @sec-fitting explains what it measures and what to compare it to.
+
+## What are the topics?
+
+The model's estimates come out as matrices. `tidy()` turns them into tidy
+tables we can work with directly. The matrix called `beta` holds each topic's
+distribution over words: `beta` for a topic and a word is the probability of
+that word given the topic.
+
+```{r}
+#| label: beta
+tidy(model, matrix = "beta")
+```
+
+The quickest way to see what a topic is about is to look at its most probable
+words. We keep the top eight words per topic and plot them. `reorder_within()`
+and `scale_y_reordered()`, from tidytext, sort the bars separately within
+each panel.
+
+```{r}
+#| label: fig-top-terms
+#| fig-height: 10
+#| fig-cap: "The eight most probable words in each of the 20 topics."
+#| fig-alt: >
+#|   A grid of 20 horizontal bar charts, one per topic, each showing the eight
+#|   words with the highest probability in that topic. Topics include drug
+#|   development, cancer, patients and clinical devices, machine learning,
+#|   space systems, energy, materials and manufacturing, and Air Force
+#|   training, along with topics made of proposal boilerplate such as "phase",
+#|   "ii", "project", and "sbir".
+top_terms <- tidy(model, matrix = "beta") |>
+  group_by(topic) |>
+  slice_max(beta, n = 8, with_ties = FALSE) |>
+  ungroup()
+
+top_terms |>
+  mutate(token = reorder_within(token, beta, topic)) |>
+  ggplot(aes(beta, token)) +
+  geom_col(fill = okabe_ito[5]) +
+  facet_wrap(~ topic, scales = "free_y", ncol = 4) +
+  scale_y_reordered() +
+  labs(x = "P(word | topic)", y = NULL) +
+  theme_guide(base_size = 9)
+```
+
+```{r}
+#| label: find-topics
+#| include: false
+# The text refers to topics by the words they contain rather than by number,
+# so it stays correct if a new seed or tidylda version renumbers them.
+topic_of <- function(...) {
+  tidy(model, matrix = "beta") |>
+    filter(token %in% c(...)) |>
+    group_by(topic) |>
+    summarise(p = sum(beta)) |>
+    slice_max(p, n = 1) |>
+    pull(topic)
+}
+```
+
+Most of these are recognizable research areas: drugs and cancer treatment
+(topic `r topic_of("drug")`), patients and medical devices
+(`r topic_of("patients")`), cell biology (`r topic_of("cells")`), infectious
+disease testing (`r topic_of("infection")`), machine learning
+(`r topic_of("learning")`), energy (`r topic_of("energy")`), materials and
+manufacturing (`r topic_of("manufacturing")`), and space
+(`r topic_of("nasa")`). Others are not about research at all. Topic
+`r topic_of("ii")` (*phase*, *ii*) and topic `r topic_of("broader")`
+(*project*, *phase*, *sbir*, *broader*) are made of the language of the
+proposals themselves: the words applicants use to describe their Phase I
+results and Phase II plans, and the "broader impacts" every NSF award must
+address. A topic model finds whatever structure the word counts contain, and
+boilerplate is structure. Whether to keep it, remove it, or model around it is
+one of the decisions @sec-text-to-dtm takes up.
+
+To refer to topics in plots, we label each with its three most probable words:
+
+```{r}
+#| label: labels
+topic_labels <- top_terms |>
+  group_by(topic) |>
+  summarise(label = paste(token[1:3], collapse = " · ")) |>
+  mutate(label = paste0(topic, ": ", label))
+
+topic_labels
+```
+
+## What are the documents about?
+
+The matrix called `theta` holds each document's mixture of topics: `theta`
+for a document and a topic is the share of that document's words the topic
+accounts for. Each document's `theta` values sum to one.
+
+```{r}
+#| label: theta
+theta <- tidy(model, matrix = "theta") |>
+  rename(award_id = document)
+
+theta
+```
+
+Take one award, a Department of Energy project titled "AEM Water Electrolyzer
+for Hydrogen Production from Offshore Wind":
+
+```{r}
+#| label: one-award
+theta |>
+  filter(award_id == "sbir013208") |>
+  slice_max(theta, n = 3) |>
+  left_join(topic_labels, by = "topic")
+```
+
+The model reads it as about half water, carbon, and gas — a topic of chemical
+processes, production, and waste — about a fifth energy and power,
+and a little of the cost and market language applicants use to describe
+commercial potential. That is about what the title suggests.
+
+## A finding: what does each agency fund?
+
+Because `theta` is an ordinary table keyed by award, we can join it to
+anything else we know about the awards. Averaging each topic's share across an
+agency's awards gives that agency's topic profile. We do this for the five
+agencies with the most awards:
+
+```{r}
+#| label: fig-agency-topics
+#| fig-height: 7
+#| fig-cap: "The average share of an award's language devoted to each topic, for the five agencies with the most awards."
+#| fig-alt: >
+#|   A heatmap with five agencies as columns and 20 topics as rows, colored by
+#|   the average share of an award's words in each topic. Health and Human
+#|   Services is concentrated in the drug and cancer, patient and device,
+#|   health, cell, and infection testing topics. Energy is concentrated in the
+#|   water and carbon, energy, and radiation and nuclear topics. NASA is spread
+#|   across space, materials, flight, and energy. Defense is spread across many
+#|   topics, most of all an Air Force topic, machine learning, and space. The
+#|   National Science Foundation stands out in a single topic made of the
+#|   words "project", "phase", "sbir", and "broader".
+agency_topics <- theta |>
+  left_join(select(sbir, award_id, agency), by = "award_id") |>
+  filter(agency %in% names(sort(table(sbir$agency), decreasing = TRUE))[1:5]) |>
+  group_by(agency, topic) |>
+  summarise(prevalence = mean(theta), .groups = "drop") |>
+  left_join(topic_labels, by = "topic")
+
+agency_topics |>
+  ggplot(aes(agency, fct_rev(factor(label, levels = topic_labels$label)),
+             fill = prevalence)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  scale_x_discrete(labels = scales::label_wrap(15), position = "top") +
+  labs(x = NULL, y = NULL, fill = "Average share\nof an award") +
+  theme_guide(base_size = 10)
+```
+
+```{r}
+#| label: nsf-boilerplate
+#| include: false
+nsf_topic <- topic_of("broader")
+
+nsf_share <- agency_topics |>
+  filter(agency == "National Science Foundation", topic == nsf_topic) |>
+  pull(prevalence)
+
+nsf_sentence <- sbir |>
+  filter(agency == "National Science Foundation") |>
+  summarise(share = mean(str_detect(abstract, "This award reflects NSF"))) |>
+  pull(share)
+```
+
+Each agency has a distinct signature. Health and Human Services, which
+includes the National Institutes of Health, concentrates on drugs and cancer,
+patients and medical devices, health services, cell biology, and infectious
+disease. Energy funds water and carbon, energy, and radiation and nuclear
+science. NASA spreads across space, materials, flight, and energy. Defense,
+the largest funder by far, is spread across nearly every technical topic, with
+an Air Force topic of its own on top.
+
+And the National Science Foundation spends `r scales::percent(nsf_share)` of
+its average award's language on topic `r nsf_topic`. That is not a research area. NSF asks
+every abstract to describe the project's broader impact and commercial
+potential, and `r scales::percent(nsf_sentence)` of NSF abstracts in our
+sample end with the same sentence: "This award reflects NSF's statutory
+mission and has been deemed worthy of support through evaluation using the
+Foundation's intellectual merit and broader impacts review criteria." The
+finding is real, and it is a good reminder that topics measure language, not
+intent. An analysis that wants research areas has to recognize this topic for
+what it is.
+
+## What we glossed over
+
+That was a complete analysis, and every step of it hid a decision. Here is
+where the rest of the guide picks each one up.
+
+| What we did | What we skipped | Where it is covered |
+|---|---|---|
+| Split abstracts into words, removed stop words and numbers, dropped rare words | Bigrams, custom stop words for boilerplate, other vocabularies including the subword tokens of large language models | @sec-text-to-dtm |
+| Read topics from their top words in `beta` | `lambda`, labeling topics well, finding exemplar documents, word-level assignments, uncertainty | @sec-reading |
+| Looked at topics one at a time | Grouping related topics into families, and similar documents into clusters | @sec-clustering |
+| Ran 1,000 iterations and averaged the last 200 | Whether the sampler converged, what R-squared and coherence mean, speed | @sec-fitting |
+| Asked for 20 topics with default priors | Choosing the number of topics, and estimating the priors from the data | @sec-choosing-k |
+| Averaged `theta` by agency | Regression with uncertainty, and estimating dollars spent by topic | @sec-metadata |
+| Modeled 5,000 awards | Applying the model to awards it has not seen | @sec-new-documents |
+| Fit one model, once | Updating it, following topics over forty years, seeding topics, transfer between corpora | Part III |
+| Trusted the topics | Validating them, and reporting the analysis | Part IV |
+
+: Decisions made in this chapter, and where the guide returns to them {.striped}

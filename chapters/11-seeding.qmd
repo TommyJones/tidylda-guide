@@ -1,0 +1,7 @@
+# Seeding topics with expert knowledge {#sec-seeding}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Building a prior from keyword lists so that chosen topics form around chosen ideas, and how strongly to hold them there.
+:::

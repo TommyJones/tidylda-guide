@@ -1,0 +1,7 @@
+# Scaling up {#sec-scaling}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Threads, memory, and iteration budgets for the full corpus, and how tidylda compares with other LDA software.
+:::

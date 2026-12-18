@@ -1,0 +1,7 @@
+# Choosing the number of topics and the priors {#sec-choosing-k}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Comparing models across the number of topics, what `alpha` and `eta` do, and estimating them from the data with `estimate_alpha` and `estimate_eta`.
+:::

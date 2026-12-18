@@ -1,0 +1,95 @@
+# Preface {.unnumbered}
+
+This guide teaches topic modeling in R with the
+[tidylda](https://github.com/TommyJones/tidylda) package. It is written for
+someone who knows R and the tidyverse, has seen a regression or two, and wants
+to use topic models in real research: to describe what a large body of text is
+about, how that changes over time, and how it relates to everything else we
+know about the documents.
+
+tidylda fits Latent Dirichlet Allocation (LDA) [@blei2003lda] and follows
+tidyverse conventions, so its output drops straight into `dplyr` and
+`ggplot2`. It also does several things most topic modeling software does not:
+
+- **Transfer learning (tLDA).** A fitted model can serve as the prior for a
+  new one, so a model can be updated with new documents, grown with new
+  topics, or carried forward year after year without the topics losing their
+  identity [@jones2023latent].
+- **Estimated priors.** The Dirichlet priors `alpha` and `eta` can be
+  estimated from the data rather than set by hand, following
+  @minka2000dirichlet.
+- **Uncertainty.** The posterior distributions of a document's topics and a
+  topic's words can be sampled, not just their averages.
+- **Built-in diagnostics.** R-squared for topic models [@jones2019rsquared]
+  and probabilistic coherence come with every fit.
+
+## How this guide is organized
+
+Most software documentation explains one feature at a time and saves the
+complete example for the end. This guide works the other way around.
+
+[Chapter -@sec-whole-game] is a complete analysis: raw text in, topics and a
+finding out, in about fifty lines of code. It glosses over almost every
+decision. Each later chapter runs a complete analysis again, on the same data,
+and slows down on one part of it. You can stop after any chapter and have a
+working analysis; each one you read makes it a better one.
+
+- **Part I, the whole game**, is that first analysis.
+- **Part II, doing one model well**, deepens each stage of it: preparing
+  text, reading the results, clustering documents and topics, fitting and
+  diagnosing, choosing the number of topics and the priors, relating topics to
+  metadata, and handling new documents.
+- **Part III, transfer learning**, uses tLDA to update models, follow topics
+  through time, seed topics with expert knowledge, and move what one corpus
+  teaches to another.
+- **Part IV, research practice**, covers validation, reporting, and scale.
+
+Every chapter has a matching script in the `scripts/` folder of the
+[guide's repository](https://github.com/TommyJones/tidylda-guide) that runs
+its whole analysis from raw data.
+
+The math stays out of the way. Where an equation helps, it appears in a
+collapsed note you can open or skip:
+
+::: {.callout-note collapse="true"}
+## The math: an example
+
+Notes like this one hold the equations behind a step. Nothing in the main text
+depends on reading them.
+:::
+
+## The data
+
+Every chapter uses one corpus: awards made by the U.S. Small Business
+Innovation Research (SBIR) and Small Business Technology Transfer (STTR)
+programs, published by [sbir.gov](https://www.sbir.gov/data-resources). Each
+award has a title and an abstract describing the proposed research, and
+metadata: the funding agency, the year, the phase, and the dollar amount.
+That combination — a lot of technical text, forty years of it, with money
+attached — makes it a good corpus for nearly every analysis in this guide.
+
+sbir.gov updates the file as new awards are made, so the guide uses a fixed
+snapshot covering 1983 to 2023. `scripts/00-prepare-data.R` shows exactly how
+the snapshot was made from the raw file.
+
+## Setup
+
+You will need R 4.1 or later and the development version of tidylda, which
+includes the prior estimation used in later chapters:
+
+```r
+install.packages("remotes")
+remotes::install_github("TommyJones/tidylda")
+install.packages(c("tidyverse", "tidytext"))
+```
+
+Then clone the guide's repository and open it as an RStudio project, so the
+relative paths used throughout (`data/`, `R/helpers.R`) resolve:
+
+```bash
+git clone https://github.com/TommyJones/tidylda-guide.git
+```
+
+The 5,000-award sample used in the early chapters comes with the repository.
+The full snapshot, used from Part III on, is downloaded the first time a
+chapter asks for it.

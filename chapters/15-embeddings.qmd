@@ -1,0 +1,7 @@
+# Topic models as embeddings {#sec-embeddings}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Fitting LDA to a term co-occurrence matrix to get a probabilistic word embedding.
+:::

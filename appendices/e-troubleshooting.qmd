@@ -1,0 +1,7 @@
+# Troubleshooting {#sec-appx-troubleshooting}
+
+::: {.callout-important}
+## Not written yet
+
+This appendix is planned.
+:::

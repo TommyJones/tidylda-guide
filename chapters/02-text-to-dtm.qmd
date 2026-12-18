@@ -1,0 +1,7 @@
+# From text to a document-term matrix {#sec-text-to-dtm}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: Tokenizing, stop words (including the boilerplate chapter 1 found), bigrams, pruning the vocabulary, corpus statistics and Zipf's law, and the document-term matrix formats tidylda accepts. It ends with a short look at subword tokenization: the GPT-2 tokenizer, through the `tok` package, as one alternative to word tokens.
+:::

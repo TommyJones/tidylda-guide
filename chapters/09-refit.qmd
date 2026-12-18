@@ -1,0 +1,7 @@
+# Updating a model {#sec-refit}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: `refit()`: folding new documents and new vocabulary into a model, the prior weight, and adding topics.
+:::

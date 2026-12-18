@@ -1,0 +1,69 @@
+project:
+  type: book
+  output-dir: _book
+  execute-dir: project
+
+book:
+  title: "Topic Modeling with tidylda"
+  subtitle: "A practitioner's guide to LDA, tLDA, and transfer learning in R"
+  author: "Tommy Jones"
+  date: today
+  repo-url: https://github.com/TommyJones/tidylda-guide
+  repo-actions: [edit, issue]
+  chapters:
+    - index.qmd
+    - part: "The whole game"
+      chapters:
+        - chapters/01-whole-game.qmd
+    - part: "Doing one model well"
+      chapters:
+        - chapters/02-text-to-dtm.qmd
+        - chapters/03-reading.qmd
+        - chapters/04-clustering.qmd
+        - chapters/05-fitting.qmd
+        - chapters/06-choosing-k.qmd
+        - chapters/07-metadata.qmd
+        - chapters/08-new-documents.qmd
+    - part: "Transfer learning with tLDA"
+      chapters:
+        - chapters/09-refit.qmd
+        - chapters/10-time-series.qmd
+        - chapters/11-seeding.qmd
+        - chapters/12-pretrain.qmd
+    - part: "Research practice"
+      chapters:
+        - chapters/13-validation.qmd
+        - chapters/14-scaling.qmd
+        - chapters/15-embeddings.qmd
+    - references.qmd
+  appendices:
+    - appendices/a-lda-math.qmd
+    - appendices/b-tlda.qmd
+    - appendices/c-minka.qmd
+    - appendices/d-glossary.qmd
+    - appendices/e-troubleshooting.qmd
+    - appendices/f-migrating.qmd
+
+bibliography: references.bib
+
+execute:
+  freeze: auto
+  warning: false
+  message: false
+
+knitr:
+  opts_chunk:
+    comment: "#>"
+    collapse: true
+    fig-align: center
+    out-width: "100%"
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    code-link: true
+    code-copy: true
+    fig-width: 8
+    fig-height: 5

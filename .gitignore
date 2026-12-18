@@ -1,0 +1,12 @@
+.Rproj.user
+.Rhistory
+.RData
+.quarto/
+_book/
+/data/sbir.rds
+/results/
+*_cache/
+/.luarc.json
+
+/.quarto/
+**/*.quarto_ipynb

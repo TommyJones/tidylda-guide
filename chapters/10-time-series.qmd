@@ -1,0 +1,7 @@
+# Topics over time {#sec-time-series}
+
+::: {.callout-important}
+## Not written yet
+
+This chapter is planned. It will cover: A chain of models, one per year from 1983 to 2023, each built on the last: topic drift, topic births, and the trajectories of topics' prevalence and vocabulary.
+:::

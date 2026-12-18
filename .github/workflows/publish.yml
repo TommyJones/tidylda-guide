@@ -1,0 +1,33 @@
+# Publish the book to GitHub Pages on every push to main.
+#
+# Code is not run here. Chapters are rendered locally, and their results are
+# frozen in _freeze/, which is committed. CI renders from those frozen results,
+# so it needs neither R nor the data. Re-render a chapter locally (quarto
+# render chapters/<file>.qmd) and commit _freeze/ after changing its code.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: main
+
+name: Publish book
+
+permissions:
+  contents: write
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Render and publish to GitHub Pages
+        uses: quarto-dev/quarto-actions/publish@v2
+        with:
+          target: gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
