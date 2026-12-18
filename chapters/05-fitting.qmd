@@ -1,7 +1,458 @@
 # Fitting and diagnosing {#sec-fitting}
 
-::: {.callout-important}
-## Not written yet
+Every model so far has been fitted with the same incantation:
+`iterations = 1000, burnin = 800`, one thread, seed 1983. This chapter opens
+it up. What does the sampler do with those iterations? How do you know it has
+done enough of them? How good is the result, and how much of it would change
+with a different seed?
 
-This chapter is planned. It will cover: Iterations, burn-in, and posterior averaging; checking convergence; R-squared and probabilistic coherence; threads, speed, and reproducibility.
+## The model
+
+The same three steps as before. This time we keep the fitting time, and we
+ask for the log likelihood at every tenth iteration, which is the default:
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+library(ggrepel)
+library(patchwork)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+source("R/sbir-labels.R")
+```
+
+```{r}
+#| label: fit
+sbir <- load_sbir()
+
+dtm <- sbir_dtm(sbir)
+
+set.seed(1983)
+
+fit_time <- system.time(
+  model <- tidylda(
+    data = dtm,
+    k = 20,
+    iterations = 1000,
+    burnin = 800,
+    calc_r2 = TRUE,
+    likelihood_every = 10,
+    verbose = FALSE
+  )
+)
+
+topic_labels <- label_topics(model)
+```
+
+The fit took `r round(fit_time[["elapsed"]])` seconds on one thread.
+
+## What the sampler does
+
+LDA's unknowns are not only `theta` and `beta`. Underneath them is an
+assignment of every token in the corpus to a topic: each occurrence of
+"battery" in each award is attributed to one topic or another. Given those
+assignments, estimating `theta` and `beta` is just counting. How much of each
+award is assigned to each topic? How much of each topic is each word?
+
+The sampler searches over assignments. It starts by assigning every token at
+random, then repeatedly revisits each one and proposes moving it to another
+topic. A move is more likely to be accepted if the token's document already
+leans toward the new topic and the new topic already uses that word a lot.
+Over many passes, the assignments settle into a pattern where documents
+concentrate on a few topics and topics concentrate on a few words. That
+pattern is what the topics are.
+
+One **iteration** is a pass over every token in the corpus. tidylda uses
+**warpLDA** [@chen2016warplda], which makes each pass cheap by alternating
+between a pass organized by document and a pass organized by word, and by
+using proposals that take constant time to draw no matter how many topics
+there are.
+
+::: {.callout-note collapse="true"}
+## warpLDA, and why it now samples the right posterior
+
+The classic LDA sampler, collapsed Gibbs sampling [@griffiths2004finding],
+draws each token's new topic from its exact conditional distribution given
+every other assignment. Computing that distribution costs time proportional
+to $k$ for every token in every iteration, which becomes slow for many topics
+and large corpora.
+
+warpLDA replaces the exact draw with a Metropolis-Hastings step. It proposes
+a new topic from a distribution that is cheap to sample, either in proportion
+to the document's topic counts or in proportion to the word's topic counts,
+and then accepts or rejects the proposal with a probability chosen so that
+the chain still targets the exact LDA posterior. Each iteration costs time
+roughly proportional to the number of tokens, whatever $k$ is.
+
+Getting the acceptance probability exactly right is subtle. Before December
+2026, tidylda's version of it omitted a correction for the token being moved,
+which made the chain converge to a slightly different distribution from the
+LDA posterior. Topics were fine to read, but estimated priors were biased:
+the magnitude of `eta` came out about 10% too large. The correction is in
+the current version, and on simulated corpora the sampler now agrees with an
+exact collapsed Gibbs sampler (tidylda issue
+[#85](https://github.com/TommyJones/tidylda/issues/85)). If you have results
+from an older version, refit before comparing estimated priors.
 :::
+
+## Iterations and burn-in
+
+The sampler's early iterations are dominated by the random start. Later
+iterations wander around a stable pattern. `burnin` says how many iterations
+to discard as the start. `theta` and `beta` are then *averaged* over every
+iteration after it: with `iterations = 1000` and `burnin = 800`, over the last
+200.
+
+Averaging matters. Any single iteration's assignments are one random draw,
+noisy at the level of individual tokens. Averaging 200 draws smooths that
+noise out. Without burn-in (`burnin = -1`, the default), tidylda returns
+estimates from the final iteration alone.
+
+To decide whether the start has really been left behind, look at the log
+likelihood. tidylda records two versions in `model$log_likelihood`:
+
+```{r}
+#| label: ll
+model$log_likelihood
+```
+
+`log_likelihood` is the probability of the corpus's tokens given the current
+estimates of `theta` and `beta`. `log_joint` is the probability of the tokens
+*and* their topic assignments, with `theta` and `beta` integrated out. The
+joint is the quantity the sampler is actually exploring, so it is the better
+one for judging convergence. When it stops climbing and settles into small
+fluctuations, the sampler has left its start behind.
+
+```{r}
+#| label: fig-trace
+#| fig-height: 4
+#| fig-cap: "The log joint probability every tenth iteration, for all 1,000 iterations (left) and from iteration 200 on (right). The dashed line marks the end of burn-in."
+#| fig-alt: >
+#|   Two line charts. On the left, the log joint rises steeply over the first
+#|   hundred iterations and then flattens. On the right, zoomed in from
+#|   iteration 200, it keeps rising, by about 35,000, until about iteration
+#|   650, then creeps up by a few thousand more, with fluctuations, through
+#|   the burn-in line at 800 and to 1,000.
+trace_plot <- function(from) {
+  model$log_likelihood |>
+    filter(iteration >= from) |>
+    ggplot(aes(iteration, log_joint)) +
+    geom_line(color = okabe_ito[5]) +
+    geom_vline(xintercept = 800, linetype = "dashed", color = "gray40") +
+    scale_y_continuous(labels = scales::label_comma()) +
+    labs(x = "Iteration", y = "Log joint") +
+    theme_guide()
+}
+
+trace_plot(0) + trace_plot(200)
+```
+
+The climb is steep for the first hundred iterations, then slow. The zoomed
+panel shows it still creeping upward after 650, by a few thousand on a scale
+of six million, which is about the size of the iteration-to-iteration noise.
+That is close enough to flat for this book's purposes. For a published
+analysis, it would be worth running longer and checking that the topics do
+not change.
+
+::: {.callout-tip}
+## Neither log likelihood can choose a model
+
+Both columns depend on this model's own assignments, so they diagnose one
+fit; they cannot compare two. `log_likelihood` always improves as topics are
+added, and `log_joint` depends on the priors. To choose `k`, see
+@sec-choosing-k.
+:::
+
+How much does stopping early cost? We fit the same model with a fifth of the
+iterations:
+
+```{r}
+#| label: short
+set.seed(1983)
+
+short_model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 200,
+  burnin = 150,
+  calc_r2 = TRUE,
+  verbose = FALSE
+)
+
+tibble(
+  iterations = c(200, 1000),
+  r2 = c(short_model$r2, model$r2),
+  mean_coherence = c(
+    mean(short_model$summary$coherence),
+    mean(model$summary$coherence)
+  )
+)
+```
+
+Both measures, explained in the next section, are worse for the short run.
+warpLDA's iterations are cheap, but each one does less work than a Gibbs
+iteration, so it needs more of them. A thousand is a reasonable default for a
+corpus of this size. Check the trace before trusting a run.
+
+And what does averaging buy? The same model with no burn-in uses the last
+iteration alone:
+
+```{r}
+#| label: no-burnin
+set.seed(1983)
+
+last_draw_model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 1000,
+  calc_r2 = TRUE,
+  verbose = FALSE
+)
+
+tibble(
+  burnin = c("none (last draw)", "800 (average of 200)"),
+  r2 = c(last_draw_model$r2, model$r2),
+  share_of_beta_near_zero = c(
+    mean(last_draw_model$beta < 1e-6),
+    mean(model$beta < 1e-6)
+  )
+)
+```
+
+The fit is a little worse, and more than twice as many word probabilities are
+effectively zero. A word that happened to have no tokens in a topic at the
+final iteration gets only its prior; averaged over 200 iterations, it gets
+credit for every time it was there. Always set `burnin`.
+
+## How good is the model?
+
+tidylda reports two measures of quality, one for the model as a whole and one
+per topic.
+
+### R²
+
+**R²** is the familiar coefficient of determination, generalized to many
+outcomes at once [@jones2019rsquared]. The outcome is the document-term
+matrix. The model's prediction for a document is its length times `theta`
+times `beta`: the number of times we expect each word to appear. R² is the
+share of the variation in word counts across documents that the prediction
+accounts for. `calc_r2 = TRUE` computes it:
+
+```{r}
+#| label: r2
+model$r2
+```
+
+An R² of `r round(model$r2, 3)` may look alarming if you are used to
+regression. It is typical for topic models of real text. Word counts are
+dominated by noise: whether an abstract says "battery" four times or six
+depends on the author, not the subject. What R² is good for is comparison:
+the same corpus with different preprocessing, different `k`, or different
+priors.
+
+### Probabilistic coherence
+
+**Coherence** scores a topic by whether its top words actually appear
+together in documents. tidylda uses *probabilistic coherence*. For each pair
+of a topic's top five words, it asks how much more likely the second word is
+to appear in a document that contains the first, compared to any document.
+Words that appear together more than chance score positive; unrelated words
+score zero. The score is in `model$summary`:
+
+```{r}
+#| label: summary
+model$summary
+```
+
+::: {.callout-note collapse="true"}
+## The definition
+
+Let $x_1, \dots, x_M$ be a topic's $M$ most probable words, and let
+$P(x_j)$ be the share of documents containing word $x_j$. Probabilistic
+coherence averages, over every pair $i < j$,
+
+$$
+P(x_j \mid x_i) - P(x_j),
+$$
+
+the share of documents containing $x_i$ that also contain $x_j$, minus the
+share of all documents that contain $x_j$. A value of zero is statistical
+independence. tidylda uses $M = 5$; `calc_prob_coherence()` computes it for
+other values of `m` or for a different corpus.
+
+The usual coherence measures [@mimno2011coherence] use the log of a ratio of
+co-occurrence counts. Those reward frequent words that appear together
+because they appear everywhere, such as "research" and "development".
+Subtracting the baseline $P(x_j)$ removes that.
+:::
+
+Coherence and prevalence together give a map of a model's topics:
+
+```{r}
+#| label: fig-quality
+#| fig-cap: "Each topic's coherence against its prevalence."
+#| fig-alt: >
+#|   A scatter plot of 20 labeled topics. Most have coherence between 0.1 and
+#|   0.2 and prevalence between 3% and 7%. Drugs and therapeutics and Air
+#|   Force missions have the highest coherence, near 0.3. Engineering and
+#|   testing, software and cybersecurity, space, and diagnostics have the
+#|   lowest, under 0.08.
+model$summary |>
+  left_join(topic_labels, by = "topic") |>
+  ggplot(aes(prevalence / 100, coherence, label = label)) +
+  geom_point(color = okabe_ito[5]) +
+  geom_text_repel(size = 3, seed = 1) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Prevalence", y = "Probabilistic coherence") +
+  theme_guide()
+```
+
+The least coherent topics are the broad ones we met in chapter 3. Engineering
+and testing, and software and cybersecurity, have top words such as "design",
+"system", and "data" that are spread across every kind of award. The most
+coherent are drugs and therapeutics, a tight vocabulary, and Air Force
+missions, whose top words "air", "force", and "air force" occur together by
+construction. Coherence is useful for spotting weak topics. It is not a
+substitute for reading them.
+
+## Seeds and reproducibility
+
+The sampler is random, so its result depends on the seed. Set one with
+`set.seed()` before every fit you intend to report. The same seed on the same
+data and settings gives exactly the same model, and that includes the number
+of threads:
+
+```{r}
+#| label: threads
+set.seed(1983)
+
+threaded_time <- system.time(
+  threaded_model <- tidylda(
+    data = dtm,
+    k = 20,
+    iterations = 1000,
+    burnin = 800,
+    calc_r2 = TRUE,
+    threads = 4,
+    verbose = FALSE
+  )
+)
+
+identical(threaded_model$beta, model$beta)
+
+identical(threaded_model$theta, model$theta)
+```
+
+Four threads took `r round(threaded_time[["elapsed"]])` seconds, against
+`r round(fit_time[["elapsed"]])` for one. tidylda defaults to one thread so
+that it never takes cores you did not ask for, which matters when you fit
+many models in parallel yourself. From here on, the guide uses four.
+
+A *different* seed gives a different model. How different? We fit two more,
+and for each topic in our model, find its closest topic in each of the others
+by Hellinger distance (@sec-clustering):
+
+```{r}
+#| label: seeds
+other_seeds <- map(c(1, 2), \(seed) {
+  set.seed(seed)
+
+  tidylda(
+    data = dtm,
+    k = 20,
+    iterations = 1000,
+    burnin = 800,
+    threads = 4,
+    verbose = FALSE
+  )
+})
+
+hellinger_between <- function(a, b) {
+  a <- sqrt(a)
+  b <- sqrt(b)
+  # rows of a against rows of b
+  sqrt(pmax(outer(rowSums(a^2), rowSums(b^2), "+") - 2 * a %*% t(b), 0)) / sqrt(2)
+}
+
+closest_match <- map_dfr(seq_along(other_seeds), \(i) {
+  distance <- hellinger_between(model$beta, other_seeds[[i]]$beta)
+
+  tibble(
+    topic = seq_len(nrow(distance)),
+    seed = c(1, 2)[i],
+    distance = apply(distance, 1, min)
+  )
+})
+
+# For reference: how far apart are distinct topics within one model?
+within_model <- hellinger_between(model$beta, model$beta)
+
+nearest_distinct <- min(within_model[upper.tri(within_model)])
+```
+
+```{r}
+#| label: fig-seeds
+#| fig-height: 6
+#| fig-cap: "For each topic, the Hellinger distance to its closest topic in models fitted with two other seeds. The dashed line is the distance between the two most similar distinct topics within one model."
+#| fig-alt: >
+#|   A dot plot with 20 topics as rows and two dots per row, one per seed.
+#|   Materials, cell biology, and drugs have close matches in both other
+#|   models, with distances between 0.15 and 0.28. Neuroscience, aircraft, and
+#|   engineering have their closest matches between 0.49 and 0.58 in both.
+#|   Lasers, RF, and energy match closely in one model and poorly in the
+#|   other. Every dot is to the left of the dashed line near 0.68.
+closest_match |>
+  left_join(topic_labels, by = "topic") |>
+  mutate(label = fct_reorder(label, distance)) |>
+  ggplot(aes(distance, label, color = factor(seed))) +
+  geom_vline(xintercept = nearest_distinct, linetype = "dashed", color = "gray40") +
+  geom_point(size = 2.5) +
+  scale_color_manual(values = okabe_ito[c(1, 5)]) +
+  scale_x_continuous(limits = c(0, NA)) +
+  labs(x = "Hellinger distance to closest topic", y = NULL, color = "Seed") +
+  theme_guide()
+```
+
+Every topic has a match in both other models that is closer than any two
+distinct topics in one model, so no topic is an accident of the seed. But the
+matches vary a lot. Topics with a distinctive vocabulary, such as materials,
+cell biology, and drugs, reappear nearly unchanged. Broad topics such as
+engineering and testing shift, because there are many roughly equally good
+ways to divide the generic parts of the corpus. And some topics, such as
+lasers and RF, reappear in one model but are divided differently in the
+other.
+
+This has two consequences for research. Report the seed, so others can
+reproduce your model exactly. And before drawing a conclusion from a
+particular topic, check that it survives a different seed. @sec-choosing-k
+uses stability across seeds as one criterion for choosing `k`.
+
+::: {.callout-tip collapse="true"}
+## `mh_steps`: an experimental speed control
+
+`mh_steps` sets how many Metropolis-Hastings proposals each token gets per
+iteration (default 1). Extra steps are cheaper than extra iterations, because
+the setup work of an iteration is paid once however many proposals there
+are. Whether a short run with several steps fits as well as a long run with
+one has not been established, so treat it as an experiment, check the trace,
+and compare against a default run before relying on it.
+:::
+
+## Summary
+
+| Setting or output | What it does | Guidance |
+|---|---|---|
+| `iterations` | Passes over every token | 1,000 is a reasonable start; check the trace |
+| `burnin` | Iterations discarded before averaging | Always set it; leave a margin past where the trace flattens |
+| `log_likelihood` | Convergence trace | Read `log_joint`; never compare models with it |
+| `likelihood_every` | How often the trace is recorded | Default 10; costs nothing in fit |
+| `calc_r2` | Variance in word counts explained | Low in absolute terms; useful for comparisons |
+| `summary$coherence` | Do a topic's top words co-occur? | Flags weak topics; still read them |
+| `set.seed()` | Reproducibility | Report it; check key topics across seeds |
+| `threads` | Parallel workers | Results identical at any count |
+
+We have taken `k = 20` and the default priors for granted. The next chapter
+questions both.
