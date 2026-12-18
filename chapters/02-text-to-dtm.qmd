@@ -638,6 +638,25 @@ What changes if a topic model is fit to subword tokens?
 None of these make subwords better or worse in general. They make them
 different, with trade-offs that depend on the analysis.
 
+## Packaging the pipeline
+
+Every later chapter starts from this matrix. Rather than repeat sixty lines of
+code in each, the guide's repository packages them as one function,
+`sbir_dtm()`, in
+[`R/sbir-dtm.R`](https://github.com/TommyJones/tidylda-guide/blob/main/R/sbir-dtm.R).
+It runs exactly the steps above, with the two document-count thresholds as
+arguments, and gives exactly the same matrix:
+
+```{r}
+#| label: sbir-dtm
+source("R/sbir-dtm.R")
+
+identical(sbir_dtm(sbir), dtm)
+```
+
+From here on, a complete analysis begins with three lines: load the awards,
+build the matrix, fit the model.
+
 ## Summary
 
 The matrix this chapter built differs from chapter 1's in four ways, each

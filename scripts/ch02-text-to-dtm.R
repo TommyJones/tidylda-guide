@@ -294,3 +294,7 @@ bind_rows(
   labs(x = "Rank", y = "Share of all tokens", color = NULL) +
   theme_guide() +
   theme(legend.position = "top")
+
+source("R/sbir-dtm.R")
+
+identical(sbir_dtm(sbir), dtm)
