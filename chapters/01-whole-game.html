@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>1&nbsp; A topic model in 50 lines – Topic Modeling with tidylda</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/02-text-to-dtm.html" rel="next">
+<link href="../index.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d0ae9245876894da5ac7e18953ecc5cc.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-221186ce0ca13e766372536683eaca4e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8f6686bae535215a5e99c498199808dd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-221186ce0ca13e766372536683eaca4e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+</head>
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="quarto-secondary-nav"><div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/01-whole-game.html">The whole game</a></li><li class="breadcrumb-item"><a href="../chapters/01-whole-game.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">A topic model in 50 lines</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto"><div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Topic Modeling with tidylda</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/TommyJones/tidylda-guide" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">The whole game</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-whole-game.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">A topic model in 50 lines</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Doing one model well</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-text-to-dtm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">From text to a document-term matrix</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-reading.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Reading a topic model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-clustering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Clustering documents and topics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-fitting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Fitting and diagnosing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-choosing-k.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Choosing the number of topics and the priors</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-metadata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Topics and metadata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/08-new-documents.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">New documents</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Transfer learning with tLDA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/09-refit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Updating a model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Topics over time</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/11-seeding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Seeding topics with expert knowledge</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/12-pretrain.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Pretrain on a large corpus, fine-tune on a small one</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Research practice</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/13-validation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Validating and reporting</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/14-scaling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Scaling up</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/15-embeddings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Topic models as embeddings</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">
+<li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/a-lda-math.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">LDA in equations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/b-tlda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">tLDA and the prior weight</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/c-minka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Estimating the priors</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/d-glossary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">D</span>&nbsp; <span class="chapter-title">Glossary</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/e-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">E</span>&nbsp; <span class="chapter-title">Troubleshooting</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/f-migrating.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">F</span>&nbsp; <span class="chapter-title">Coming from other packages</span></span></a>
+  </div>
+</li>
+      </ul>
+</li>
+    </ul>
+</div>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+<li><a href="#the-packages-and-the-data" id="toc-the-packages-and-the-data" class="nav-link active" data-scroll-target="#the-packages-and-the-data"><span class="header-section-number">1.1</span> The packages and the data</a></li>
+  <li><a href="#from-text-to-a-document-term-matrix" id="toc-from-text-to-a-document-term-matrix" class="nav-link" data-scroll-target="#from-text-to-a-document-term-matrix"><span class="header-section-number">1.2</span> From text to a document-term matrix</a></li>
+  <li><a href="#fitting-the-model" id="toc-fitting-the-model" class="nav-link" data-scroll-target="#fitting-the-model"><span class="header-section-number">1.3</span> Fitting the model</a></li>
+  <li><a href="#what-are-the-topics" id="toc-what-are-the-topics" class="nav-link" data-scroll-target="#what-are-the-topics"><span class="header-section-number">1.4</span> What are the topics?</a></li>
+  <li><a href="#what-are-the-documents-about" id="toc-what-are-the-documents-about" class="nav-link" data-scroll-target="#what-are-the-documents-about"><span class="header-section-number">1.5</span> What are the documents about?</a></li>
+  <li><a href="#a-finding-what-does-each-agency-fund" id="toc-a-finding-what-does-each-agency-fund" class="nav-link" data-scroll-target="#a-finding-what-does-each-agency-fund"><span class="header-section-number">1.6</span> A finding: what does each agency fund?</a></li>
+  <li><a href="#what-we-glossed-over" id="toc-what-we-glossed-over" class="nav-link" data-scroll-target="#what-we-glossed-over"><span class="header-section-number">1.7</span> What we glossed over</a></li>
+  </ul><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/01-whole-game.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/01-whole-game.html">The whole game</a></li><li class="breadcrumb-item"><a href="../chapters/01-whole-game.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">A topic model in 50 lines</span></a></li></ol></nav><div class="quarto-title">
+<h1 class="title"><span id="sec-whole-game" class="quarto-section-identifier"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">A topic model in 50 lines</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p>This chapter is a complete topic model analysis, start to finish. It asks a real question of real data — <em>what kinds of research does each federal agency fund through the SBIR program?</em> — and answers it. Along the way it makes a dozen decisions without stopping to explain them. That is deliberate. The rest of the guide comes back to each one; for now the point is to see the whole shape of the work.</p>
+<p>Run it yourself as you read. The chapter’s code, in order, is the script <code>scripts/ch01-whole-game.R</code> in the guide’s repository.</p>
+<section id="the-packages-and-the-data" class="level2" data-number="1.1"><h2 data-number="1.1" class="anchored" data-anchor-id="the-packages-and-the-data">
+<span class="header-section-number">1.1</span> The packages and the data</h2>
+<p>We need three packages: the tidyverse for data handling and plots, tidytext for turning text into word counts, and tidylda for the model. <code>R/helpers.R</code> holds a data loader and a plot theme shared by every chapter.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://juliasilge.github.io/tidytext/">tidytext</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/TommyJones/tidylda/">tidylda</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/source.html">source</a></span><span class="op">(</span><span class="st">"R/helpers.R"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The data are 5,000 SBIR and STTR awards made between 2019 and 2023, sampled from the guide’s snapshot of the <a href="https://www.sbir.gov">sbir.gov</a> awards database.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">sbir</span> <span class="op">&lt;-</span> <span class="fu">load_sbir</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">sbir</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Rows: 5,000</span></span>
+<span><span class="co">#&gt; Columns: 11</span></span>
+<span><span class="co">#&gt; $ award_id     &lt;chr&gt; "sbir000031", "sbir000032", "sbir000044", "sbir000049", "…</span></span>
+<span><span class="co">#&gt; $ company      &lt;chr&gt; "2WITECH SOLUTIONS LLC", "3 ROCKS ENGINEERING LLC", "3NEW…</span></span>
+<span><span class="co">#&gt; $ award_title  &lt;chr&gt; "Fast Field Screening of PFAS in Non-Portable Waters..", …</span></span>
+<span><span class="co">#&gt; $ abstract     &lt;chr&gt; "Project Summary/Abstract: 2Witech Solutions LLC proposes…</span></span>
+<span><span class="co">#&gt; $ agency       &lt;chr&gt; "Department of Health and Human Services", "Department of…</span></span>
+<span><span class="co">#&gt; $ branch       &lt;chr&gt; "National Institutes of Health", NA, NA, "National Instit…</span></span>
+<span><span class="co">#&gt; $ phase        &lt;chr&gt; "Phase I", "Phase I", "Phase II", "Phase II", "Phase I", …</span></span>
+<span><span class="co">#&gt; $ program      &lt;chr&gt; "SBIR", "SBIR", "SBIR", "SBIR", "SBIR", "SBIR", "SBIR", "…</span></span>
+<span><span class="co">#&gt; $ award_year   &lt;int&gt; 2023, 2023, 2023, 2023, 2023, 2023, 2023, 2023, 2023, 202…</span></span>
+<span><span class="co">#&gt; $ award_amount &lt;dbl&gt; 173075, 122402, 1149047, 928224, 99408, 296100, 74649, 20…</span></span>
+<span><span class="co">#&gt; $ state        &lt;chr&gt; "MA", "CO", "CA", "TX", "OH", "CT", "NY", "NY", "TX", "WI…</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each row is one award: a small business, an agency, a phase (Phase I awards test feasibility; Phase II awards fund development), a dollar amount, and a title and abstract describing the research. The abstracts are what we will model.</p>
+</section><section id="from-text-to-a-document-term-matrix" class="level2" data-number="1.2"><h2 data-number="1.2" class="anchored" data-anchor-id="from-text-to-a-document-term-matrix">
+<span class="header-section-number">1.2</span> From text to a document-term matrix</h2>
+<p>A topic model does not read sentences. It sees each document as a bag of word counts: how many times does <em>laser</em> appear in this abstract, how many times <em>vaccine</em>? Our first job is to build that table, called a <strong>document-term matrix</strong>, with one row per award and one column per word.</p>
+<p><code><a href="https://juliasilge.github.io/tidytext/reference/unnest_tokens.html">unnest_tokens()</a></code> splits text into one word per row. We drop common English words that carry little meaning (<em>the</em>, <em>of</em>, <em>and</em>), drop anything containing a digit, and count each word in each award:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">tidy_docs</span> <span class="op">&lt;-</span> <span class="va">sbir</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="va">award_title</span>, <span class="va">abstract</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://juliasilge.github.io/tidytext/reference/unnest_tokens.html">unnest_tokens</a></span><span class="op">(</span>output <span class="op">=</span> <span class="va">word</span>, input <span class="op">=</span> <span class="va">text</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html">anti_join</a></span><span class="op">(</span><span class="va">stop_words</span>, by <span class="op">=</span> <span class="st">"word"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://stringr.tidyverse.org/reference/str_detect.html">str_detect</a></span><span class="op">(</span><span class="va">word</span>, <span class="st">"[0-9]"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">award_id</span>, <span class="va">word</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">tidy_docs</span></span>
+<span><span class="co">#&gt; # A tibble: 546,724 × 3</span></span>
+<span><span class="co">#&gt;    award_id   word              n</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;      &lt;chr&gt;         &lt;int&gt;</span></span>
+<span><span class="co">#&gt;  1 sbir000031 abstract          1</span></span>
+<span><span class="co">#&gt;  2 sbir000031 achieve           1</span></span>
+<span><span class="co">#&gt;  3 sbir000031 achievement       1</span></span>
+<span><span class="co">#&gt;  4 sbir000031 analytics         2</span></span>
+<span><span class="co">#&gt;  5 sbir000031 andover           1</span></span>
+<span><span class="co">#&gt;  6 sbir000031 applicability     1</span></span>
+<span><span class="co">#&gt;  7 sbir000031 basis             1</span></span>
+<span><span class="co">#&gt;  8 sbir000031 business          1</span></span>
+<span><span class="co">#&gt;  9 sbir000031 capability        1</span></span>
+<span><span class="co">#&gt; 10 sbir000031 channels          1</span></span>
+<span><span class="co">#&gt; # ℹ 546,714 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Words that appear in only one or two awards cannot tell the model much about how words go together, and there are a great many of them. We keep words that appear in at least five awards, then reshape the counts into a sparse matrix:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">vocabulary</span> <span class="op">&lt;-</span> <span class="va">tidy_docs</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">word</span>, name <span class="op">=</span> <span class="st">"n_docs"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">n_docs</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">dtm</span> <span class="op">&lt;-</span> <span class="va">tidy_docs</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html">semi_join</a></span><span class="op">(</span><span class="va">vocabulary</span>, by <span class="op">=</span> <span class="st">"word"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://juliasilge.github.io/tidytext/reference/cast_sparse.html">cast_sparse</a></span><span class="op">(</span><span class="va">award_id</span>, <span class="va">word</span>, <span class="va">n</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html">dim</a></span><span class="op">(</span><span class="va">dtm</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 5000 9952</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>That is 5,000 awards by 9,952 words. Almost every cell is zero — a given abstract uses a tiny fraction of the vocabulary — which is why we store it as a sparse matrix.</p>
+</section><section id="fitting-the-model" class="level2" data-number="1.3"><h2 data-number="1.3" class="anchored" data-anchor-id="fitting-the-model">
+<span class="header-section-number">1.3</span> Fitting the model</h2>
+<p>Latent Dirichlet Allocation (LDA) assumes there is a small number of <strong>topics</strong>, each of which is a probability distribution over words: a topic about cancer puts high probability on <em>tumor</em>, <em>cancer</em>, and <em>patients</em>. Each document, in turn, is a mixture of topics: an award might be 60% about cancer, 30% about imaging, and 10% about everything else. LDA’s job is to find the topics and the mixtures that best explain the word counts we observed.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: LDA’s story of how a document is written
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>LDA describes a document as if it were generated like this. There are <span class="math inline">\(K\)</span> topics. Topic <span class="math inline">\(k\)</span> is a distribution <span class="math inline">\(\boldsymbol\beta_k\)</span> over the vocabulary, drawn from a Dirichlet distribution with parameter <span class="math inline">\(\boldsymbol\eta\)</span>. Then, for each document <span class="math inline">\(d\)</span>:</p>
+<ol type="1">
+<li>Draw its topic proportions <span class="math inline">\(\boldsymbol\theta_d \sim
+\text{Dirichlet}(\boldsymbol\alpha)\)</span>.</li>
+<li>For each word position <span class="math inline">\(n\)</span> in the document:
+<ol type="a">
+<li>draw a topic <span class="math inline">\(z_{d,n} \sim \text{Categorical}(\boldsymbol\theta_d)\)</span>;</li>
+<li>draw the word <span class="math inline">\(w_{d,n} \sim \text{Categorical}(\boldsymbol\beta_{z_{d,n}})\)</span>.</li>
+</ol>
+</li>
+</ol>
+<p>Fitting the model runs that story backwards: given only the words <span class="math inline">\(w\)</span>, infer the topics <span class="math inline">\(\boldsymbol\beta\)</span> and each document’s proportions <span class="math inline">\(\boldsymbol\theta\)</span>. tidylda does this by sampling the topic assignments <span class="math inline">\(z\)</span> with a Markov chain Monte Carlo algorithm, warpLDA <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span>, and averaging over the samples. <span class="citation" data-cites="blei2003lda">Blei et al. (<a href="../references.html#ref-blei2003lda" role="doc-biblioref">2003</a>)</span> is the original paper.</p>
+</div>
+</div>
+</div>
+<p>We have to tell the model how many topics to look for. We will ask for 20; <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> is about how to choose. We also tell it how long to run the sampler (<code>iterations</code>) and to average its last 200 iterations (<code>burnin = 800</code>) to get its estimates. Setting a seed makes the result reproducible.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">1983</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/tidylda/man/tidylda.html">tidylda</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">dtm</span>,</span>
+<span>  k <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>  iterations <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>  burnin <span class="op">=</span> <span class="fl">800</span>,</span>
+<span>  calc_r2 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">model</span></span>
+<span><span class="co">#&gt; A Latent Dirichlet Allocation Model of  20 topics,  5000  documents, and  9952  tokens:</span></span>
+<span><span class="co">#&gt; tidylda(data = dtm, k = 20, iterations = 1000, burnin = 800, </span></span>
+<span><span class="co">#&gt;     calc_r2 = TRUE, verbose = FALSE)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; The model's R-squared is  0.0931 </span></span>
+<span><span class="co">#&gt; The  5  most prevalent topics are:</span></span>
+<span><span class="co">#&gt; # A tibble: 20 × 4</span></span>
+<span><span class="co">#&gt;   topic prevalence coherence top_terms                                      </span></span>
+<span><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                          </span></span>
+<span><span class="co">#&gt; 1    11       9.21    0.343  drug, treatment, cancer, clinical, studies, ...</span></span>
+<span><span class="co">#&gt; 2    13       6.79    0.0778 phase, ii, design, system, development, ...    </span></span>
+<span><span class="co">#&gt; 3     1       6.49    0.179  data, learning, machine, ai, time, ...         </span></span>
+<span><span class="co">#&gt; 4     7       6.36    0.0894 air, force, systems, solution, security, ...   </span></span>
+<span><span class="co">#&gt; 5     2       6.22    0.101  health, training, based, project, care, ...    </span></span>
+<span><span class="co">#&gt; # ℹ 15 more rows</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; The  5  most coherent topics are:</span></span>
+<span><span class="co">#&gt; # A tibble: 20 × 4</span></span>
+<span><span class="co">#&gt;   topic prevalence coherence top_terms                                        </span></span>
+<span><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                            </span></span>
+<span><span class="co">#&gt; 1    11       9.21     0.343 drug, treatment, cancer, clinical, studies, ...  </span></span>
+<span><span class="co">#&gt; 2     3       5.81     0.286 patients, device, patient, clinical, project, ...</span></span>
+<span><span class="co">#&gt; 3    18       3.27     0.194 project, phase, sbir, broader, research, ...     </span></span>
+<span><span class="co">#&gt; 4     1       6.49     0.179 data, learning, machine, ai, time, ...           </span></span>
+<span><span class="co">#&gt; 5     4       4.57     0.172 cell, cells, protein, human, platform, ...       </span></span>
+<span><span class="co">#&gt; # ℹ 15 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Printing the model gives a summary. Each topic has a <strong>prevalence</strong>, the percentage of all the words in the corpus that it accounts for; a <strong>coherence</strong>, a measure of whether its top words tend to appear in the same documents; and its <strong>top terms</strong>. The model’s R-squared, like R-squared in a regression, is the share of variation in the word counts the model explains. A value near 0.09 is typical for a topic model of a corpus this varied; <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a> explains what it measures and what to compare it to.</p>
+</section><section id="what-are-the-topics" class="level2" data-number="1.4"><h2 data-number="1.4" class="anchored" data-anchor-id="what-are-the-topics">
+<span class="header-section-number">1.4</span> What are the topics?</h2>
+<p>The model’s estimates come out as matrices. <code><a href="https://generics.r-lib.org/reference/tidy.html">tidy()</a></code> turns them into tidy tables we can work with directly. The matrix called <code>beta</code> holds each topic’s distribution over words: <code>beta</code> for a topic and a word is the probability of that word given the topic.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">model</span>, matrix <span class="op">=</span> <span class="st">"beta"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 199,040 × 3</span></span>
+<span><span class="co">#&gt;    topic token               beta</span></span>
+<span><span class="co">#&gt;    &lt;dbl&gt; &lt;chr&gt;              &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1     1 abstract      0.00000263</span></span>
+<span><span class="co">#&gt;  2     1 achieve       0.000915  </span></span>
+<span><span class="co">#&gt;  3     1 achievement   0.00000589</span></span>
+<span><span class="co">#&gt;  4     1 analytics     0.00449   </span></span>
+<span><span class="co">#&gt;  5     1 applicability 0.000264  </span></span>
+<span><span class="co">#&gt;  6     1 basis         0.000507  </span></span>
+<span><span class="co">#&gt;  7     1 business      0.000183  </span></span>
+<span><span class="co">#&gt;  8     1 capability    0.00190   </span></span>
+<span><span class="co">#&gt;  9     1 channels      0.0000131 </span></span>
+<span><span class="co">#&gt; 10     1 chemical      0.00000168</span></span>
+<span><span class="co">#&gt; # ℹ 199,030 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The quickest way to see what a topic is about is to look at its most probable words. We keep the top eight words per topic and plot them. <code><a href="https://juliasilge.github.io/tidytext/reference/reorder_within.html">reorder_within()</a></code> and <code><a href="https://juliasilge.github.io/tidytext/reference/reorder_within.html">scale_y_reordered()</a></code>, from tidytext, sort the bars separately within each panel.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">top_terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">model</span>, matrix <span class="op">=</span> <span class="st">"beta"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">topic</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html">slice_max</a></span><span class="op">(</span><span class="va">beta</span>, n <span class="op">=</span> <span class="fl">8</span>, with_ties <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">ungroup</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">top_terms</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>token <span class="op">=</span> <span class="fu"><a href="https://juliasilge.github.io/tidytext/reference/reorder_within.html">reorder_within</a></span><span class="op">(</span><span class="va">token</span>, <span class="va">beta</span>, <span class="va">topic</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">beta</span>, <span class="va">token</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html">geom_col</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">okabe_ito</span><span class="op">[</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">topic</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://juliasilge.github.io/tidytext/reference/reorder_within.html">scale_y_reordered</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(word | topic)"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme_guide</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grid of 20 horizontal bar charts, one per topic, each showing the eight words with the highest probability in that topic. Topics include drug development, cancer, patients and clinical devices, machine learning, space systems, energy, materials and manufacturing, and Air Force training, along with topics made of proposal boilerplate such as &quot;phase&quot;, &quot;ii&quot;, &quot;project&quot;, and &quot;sbir&quot;.">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-top-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-whole-game_files/figure-html/fig-top-terms-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grid of 20 horizontal bar charts, one per topic, each showing the eight words with the highest probability in that topic. Topics include drug development, cancer, patients and clinical devices, machine learning, space systems, energy, materials and manufacturing, and Air Force training, along with topics made of proposal boilerplate such as &quot;phase&quot;, &quot;ii&quot;, &quot;project&quot;, and &quot;sbir&quot;.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-top-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.1: The eight most probable words in each of the 20 topics.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<p>Most of these are recognizable research areas: drugs and cancer treatment (topic 11), patients and medical devices (3), cell biology (4), infectious disease testing (12), machine learning (1), energy (14), materials and manufacturing (9), and space (19). Others are not about research at all. Topic 13 (<em>phase</em>, <em>ii</em>) and topic 18 (<em>project</em>, <em>phase</em>, <em>sbir</em>, <em>broader</em>) are made of the language of the proposals themselves: the words applicants use to describe their Phase I results and Phase II plans, and the “broader impacts” every NSF award must address. A topic model finds whatever structure the word counts contain, and boilerplate is structure. Whether to keep it, remove it, or model around it is one of the decisions <a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a> takes up.</p>
+<p>To refer to topics in plots, we label each with its three most probable words:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">topic_labels</span> <span class="op">&lt;-</span> <span class="va">top_terms</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">topic</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="va">token</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, collapse <span class="op">=</span> <span class="st">" · "</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span><span class="va">topic</span>, <span class="st">": "</span>, <span class="va">label</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">topic_labels</span></span>
+<span><span class="co">#&gt; # A tibble: 20 × 2</span></span>
+<span><span class="co">#&gt;    topic label                                  </span></span>
+<span><span class="co">#&gt;    &lt;dbl&gt; &lt;chr&gt;                                  </span></span>
+<span><span class="co">#&gt;  1     1 1: data · learning · machine           </span></span>
+<span><span class="co">#&gt;  2     2 2: health · training · based           </span></span>
+<span><span class="co">#&gt;  3     3 3: patients · device · patient         </span></span>
+<span><span class="co">#&gt;  4     4 4: cell · cells · protein              </span></span>
+<span><span class="co">#&gt;  5     5 5: cost · market · technology          </span></span>
+<span><span class="co">#&gt;  6     6 6: simulation · model · modeling       </span></span>
+<span><span class="co">#&gt;  7     7 7: air · force · systems               </span></span>
+<span><span class="co">#&gt;  8     8 8: water · carbon · gas                </span></span>
+<span><span class="co">#&gt;  9     9 9: materials · manufacturing · material</span></span>
+<span><span class="co">#&gt; 10    10 10: power · low · design               </span></span>
+<span><span class="co">#&gt; 11    11 11: drug · treatment · cancer          </span></span>
+<span><span class="co">#&gt; 12    12 12: test · infection · infections      </span></span>
+<span><span class="co">#&gt; 13    13 13: phase · ii · design                </span></span>
+<span><span class="co">#&gt; 14    14 14: energy · power · heat              </span></span>
+<span><span class="co">#&gt; 15    15 15: system · aircraft · flight         </span></span>
+<span><span class="co">#&gt; 16    16 16: monitoring · sensor · detection    </span></span>
+<span><span class="co">#&gt; 17    17 17: radiation · ray · nuclear          </span></span>
+<span><span class="co">#&gt; 18    18 18: project · phase · sbir             </span></span>
+<span><span class="co">#&gt; 19    19 19: space · system · sensor            </span></span>
+<span><span class="co">#&gt; 20    20 20: optical · laser · quantum</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section><section id="what-are-the-documents-about" class="level2" data-number="1.5"><h2 data-number="1.5" class="anchored" data-anchor-id="what-are-the-documents-about">
+<span class="header-section-number">1.5</span> What are the documents about?</h2>
+<p>The matrix called <code>theta</code> holds each document’s mixture of topics: <code>theta</code> for a document and a topic is the share of that document’s words the topic accounts for. Each document’s <code>theta</code> values sum to one.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">theta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">model</span>, matrix <span class="op">=</span> <span class="st">"theta"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html">rename</a></span><span class="op">(</span>award_id <span class="op">=</span> <span class="va">document</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">theta</span></span>
+<span><span class="co">#&gt; # A tibble: 100,000 × 3</span></span>
+<span><span class="co">#&gt;    award_id   topic   theta</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;      &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt;  1 sbir000031     1 0.0159 </span></span>
+<span><span class="co">#&gt;  2 sbir000031     2 0.00205</span></span>
+<span><span class="co">#&gt;  3 sbir000031     3 0.00415</span></span>
+<span><span class="co">#&gt;  4 sbir000031     4 0.0201 </span></span>
+<span><span class="co">#&gt;  5 sbir000031     5 0.00838</span></span>
+<span><span class="co">#&gt;  6 sbir000031     6 0.00363</span></span>
+<span><span class="co">#&gt;  7 sbir000031     7 0.0146 </span></span>
+<span><span class="co">#&gt;  8 sbir000031     8 0.343  </span></span>
+<span><span class="co">#&gt;  9 sbir000031     9 0.00316</span></span>
+<span><span class="co">#&gt; 10 sbir000031    10 0.00359</span></span>
+<span><span class="co">#&gt; # ℹ 99,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Take one award, a Department of Energy project titled “AEM Water Electrolyzer for Hydrogen Production from Offshore Wind”:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">theta</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">award_id</span> <span class="op">==</span> <span class="st">"sbir013208"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html">slice_max</a></span><span class="op">(</span><span class="va">theta</span>, n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">topic_labels</span>, by <span class="op">=</span> <span class="st">"topic"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 4</span></span>
+<span><span class="co">#&gt;   award_id   topic theta label                        </span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;      &lt;dbl&gt; &lt;dbl&gt; &lt;chr&gt;                        </span></span>
+<span><span class="co">#&gt; 1 sbir013208     8 0.531 8: water · carbon · gas      </span></span>
+<span><span class="co">#&gt; 2 sbir013208    14 0.221 14: energy · power · heat    </span></span>
+<span><span class="co">#&gt; 3 sbir013208     5 0.122 5: cost · market · technology</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The model reads it as about half water, carbon, and gas — a topic of chemical processes, production, and waste — about a fifth energy and power, and a little of the cost and market language applicants use to describe commercial potential. That is about what the title suggests.</p>
+</section><section id="a-finding-what-does-each-agency-fund" class="level2" data-number="1.6"><h2 data-number="1.6" class="anchored" data-anchor-id="a-finding-what-does-each-agency-fund">
+<span class="header-section-number">1.6</span> A finding: what does each agency fund?</h2>
+<p>Because <code>theta</code> is an ordinary table keyed by award, we can join it to anything else we know about the awards. Averaging each topic’s share across an agency’s awards gives that agency’s topic profile. We do this for the five agencies with the most awards:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">agency_topics</span> <span class="op">&lt;-</span> <span class="va">theta</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">sbir</span>, <span class="va">award_id</span>, <span class="va">agency</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"award_id"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">agency</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html">table</a></span><span class="op">(</span><span class="va">sbir</span><span class="op">$</span><span class="va">agency</span><span class="op">)</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">agency</span>, <span class="va">topic</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarise</a></span><span class="op">(</span>prevalence <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">theta</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">topic_labels</span>, by <span class="op">=</span> <span class="st">"topic"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">agency_topics</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">agency</span>, <span class="fu"><a href="https://forcats.tidyverse.org/reference/fct_rev.html">fct_rev</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="va">label</span>, levels <span class="op">=</span> <span class="va">topic_labels</span><span class="op">$</span><span class="va">label</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>             fill <span class="op">=</span> <span class="va">prevalence</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html">geom_tile</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html">scale_fill_viridis_c</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/label_percent.html">label_percent</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html">scale_x_discrete</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/label_wrap.html">label_wrap</a></span><span class="op">(</span><span class="fl">15</span><span class="op">)</span>, position <span class="op">=</span> <span class="st">"top"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="cn">NULL</span>, fill <span class="op">=</span> <span class="st">"Average share\nof an award"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme_guide</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with five agencies as columns and 20 topics as rows, colored by the average share of an award's words in each topic. Health and Human Services is concentrated in the drug and cancer, patient and device, health, cell, and infection testing topics. Energy is concentrated in the water and carbon, energy, and radiation and nuclear topics. NASA is spread across space, materials, flight, and energy. Defense is spread across many topics, most of all an Air Force topic, machine learning, and space. The National Science Foundation stands out in a single topic made of the words &quot;project&quot;, &quot;phase&quot;, &quot;sbir&quot;, and &quot;broader&quot;.">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-whole-game_files/figure-html/fig-agency-topics-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with five agencies as columns and 20 topics as rows, colored by the average share of an award's words in each topic. Health and Human Services is concentrated in the drug and cancer, patient and device, health, cell, and infection testing topics. Energy is concentrated in the water and carbon, energy, and radiation and nuclear topics. NASA is spread across space, materials, flight, and energy. Defense is spread across many topics, most of all an Air Force topic, machine learning, and space. The National Science Foundation stands out in a single topic made of the words &quot;project&quot;, &quot;phase&quot;, &quot;sbir&quot;, and &quot;broader&quot;.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.2: The average share of an award’s language devoted to each topic, for the five agencies with the most awards.
+</figcaption></figure>
+</div>
+</div>
+</div>
+<p>Each agency has a distinct signature. Health and Human Services, which includes the National Institutes of Health, concentrates on drugs and cancer, patients and medical devices, health services, cell biology, and infectious disease. Energy funds water and carbon, energy, and radiation and nuclear science. NASA spreads across space, materials, flight, and energy. Defense, the largest funder by far, is spread across nearly every technical topic, with an Air Force topic of its own on top.</p>
+<p>And the National Science Foundation spends 31% of its average award’s language on topic 18. That is not a research area. NSF asks every abstract to describe the project’s broader impact and commercial potential, and 93% of NSF abstracts in our sample end with the same sentence: “This award reflects NSF’s statutory mission and has been deemed worthy of support through evaluation using the Foundation’s intellectual merit and broader impacts review criteria.” The finding is real, and it is a good reminder that topics measure language, not intent. An analysis that wants research areas has to recognize this topic for what it is.</p>
+</section><section id="what-we-glossed-over" class="level2" data-number="1.7"><h2 data-number="1.7" class="anchored" data-anchor-id="what-we-glossed-over">
+<span class="header-section-number">1.7</span> What we glossed over</h2>
+<p>That was a complete analysis, and every step of it hid a decision. Here is where the rest of the guide picks each one up.</p>
+<table class="table-striped caption-top table">
+<caption>Decisions made in this chapter, and where the guide returns to them</caption>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead><tr class="header">
+<th>What we did</th>
+<th>What we skipped</th>
+<th>Where it is covered</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Split abstracts into words, removed stop words and numbers, dropped rare words</td>
+<td>Bigrams, custom stop words for boilerplate, other vocabularies including the subword tokens of large language models</td>
+<td><a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a></td>
+</tr>
+<tr class="even">
+<td>Read topics from their top words in <code>beta</code>
+</td>
+<td>
+<code>lambda</code>, labeling topics well, finding exemplar documents, word-level assignments, uncertainty</td>
+<td><a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a></td>
+</tr>
+<tr class="odd">
+<td>Looked at topics one at a time</td>
+<td>Grouping related topics into families, and similar documents into clusters</td>
+<td><a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a></td>
+</tr>
+<tr class="even">
+<td>Ran 1,000 iterations and averaged the last 200</td>
+<td>Whether the sampler converged, what R-squared and coherence mean, speed</td>
+<td><a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a></td>
+</tr>
+<tr class="odd">
+<td>Asked for 20 topics with default priors</td>
+<td>Choosing the number of topics, and estimating the priors from the data</td>
+<td><a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a></td>
+</tr>
+<tr class="even">
+<td>Averaged <code>theta</code> by agency</td>
+<td>Regression with uncertainty, and estimating dollars spent by topic</td>
+<td><a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a></td>
+</tr>
+<tr class="odd">
+<td>Modeled 5,000 awards</td>
+<td>Applying the model to awards it has not seen</td>
+<td><a href="08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a></td>
+</tr>
+<tr class="even">
+<td>Fit one model, once</td>
+<td>Updating it, following topics over forty years, seeding topics, transfer between corpora</td>
+<td>Part III</td>
+</tr>
+<tr class="odd">
+<td>Trusted the topics</td>
+<td>Validating them, and reporting the analysis</td>
+<td>Part IV</td>
+</tr>
+</tbody>
+</table>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-blei2003lda" class="csl-entry" role="listitem">
+Blei, David M., Andrew Y. Ng, and Michael I. Jordan. 2003. <span>“Latent <span>D</span>irichlet Allocation.”</span> <em>Journal of Machine Learning Research</em> 3: 993–1022.
+</div>
+<div id="ref-chen2016warplda" class="csl-entry" role="listitem">
+Chen, Jianfei, Kaiwei Li, Jun Zhu, and Wenguang Chen. 2016. <span>“<span>WarpLDA</span>: A Cache Efficient <span>O(1)</span> Algorithm for Latent <span>D</span>irichlet Allocation.”</span> <em>Proceedings of the VLDB Endowment</em> 9 (10): 744–55.
+</div>
+</div>
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><nav class="page-navigation"><div class="nav-page nav-page-previous">
+      <a href="../index.html" class="pagination-link" aria-label="Preface">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Preface</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/02-text-to-dtm.html" class="pagination-link" aria-label="From text to a document-term matrix">
+        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">From text to a document-term matrix</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/01-whole-game.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
