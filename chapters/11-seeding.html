@@ -26,7 +26,61 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-</style>
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -475,8 +529,19 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-corpus-and-the-seeds" id="toc-the-corpus-and-the-seeds" class="nav-link active" data-scroll-target="#the-corpus-and-the-seeds"><span class="header-section-number">11.1</span> The corpus and the seeds</a></li>
+  <li><a href="#building-a-matrix-eta" id="toc-building-a-matrix-eta" class="nav-link" data-scroll-target="#building-a-matrix-eta"><span class="header-section-number">11.2</span> Building a matrix <code>eta</code></a></li>
+  <li><a href="#how-strong" id="toc-how-strong" class="nav-link" data-scroll-target="#how-strong"><span class="header-section-number">11.3</span> How strong?</a></li>
+  <li><a href="#making-seeding-work" id="toc-making-seeding-work" class="nav-link" data-scroll-target="#making-seeding-work"><span class="header-section-number">11.4</span> Making seeding work</a></li>
+  <li><a href="#estimating-the-scale-of-a-seeded-prior" id="toc-estimating-the-scale-of-a-seeded-prior" class="nav-link" data-scroll-target="#estimating-the-scale-of-a-seeded-prior"><span class="header-section-number">11.5</span> Estimating the scale of a seeded prior</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">11.6</span> Summary</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/11-seeding.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -501,21 +566,260 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<p>An unsupervised model finds whatever topics best describe the corpus, which are not always the ones a research question needs. Suppose the question is about a handful of policy priorities: how much SBIR work concerns hypersonics, quantum technology, PFAS (“forever chemicals”), COVID-19, opioids, and additive manufacturing? None of these is one of our 20 topics. They are small subjects, and the model divided the corpus at a coarser grain.</p>
+<p><code>eta</code> can be a matrix, one row per topic and one column per word. A matrix <code>eta</code> lets you give particular topics a head start on particular words, a technique called <strong>seeding</strong> <span class="citation" data-cites="jagarlamudi2012incorporating">(<a href="../references.html#ref-jagarlamudi2012incorporating" role="doc-biblioref">Jagarlamudi et al. 2012</a>)</span>. This chapter seeds six topics and shows what seeding can and cannot do. In short: seeds decide which words a topic must use. Whether the topic grows into a full subject around those words depends on how strong the seeds are and how big the subject is.</p>
+<section id="the-corpus-and-the-seeds" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="the-corpus-and-the-seeds"><span class="header-section-number">11.1</span> The corpus and the seeds</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidylda)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/helpers.R"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/sbir-dtm.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Not written yet
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sbir <span class="ot">&lt;-</span> <span class="fu">load_sbir</span>()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>dtm <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(sbir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each seed is a short list of terms that clearly signal the subject:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>seeds <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Hypersonics =</span> <span class="fu">c</span>(<span class="st">"hypersonic"</span>, <span class="st">"scramjet"</span>, <span class="st">"thermal protection"</span>, <span class="st">"hypersonic vehicles"</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">Quantum =</span> <span class="fu">c</span>(<span class="st">"quantum"</span>, <span class="st">"qubit"</span>, <span class="st">"qubits"</span>, <span class="st">"quantum computing"</span>, <span class="st">"entanglement"</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">PFAS =</span> <span class="fu">c</span>(<span class="st">"pfas"</span>, <span class="st">"pfoa"</span>, <span class="st">"pfos"</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">COVID-19</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"covid"</span>, <span class="st">"sars"</span>, <span class="st">"cov"</span>, <span class="st">"sars cov"</span>, <span class="st">"pandemic"</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Opioids =</span> <span class="fu">c</span>(<span class="st">"opioid"</span>, <span class="st">"opioids"</span>, <span class="st">"addiction"</span>, <span class="st">"overdose"</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Additive manufacturing</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">c</span>(</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"additive manufacturing"</span>, <span class="st">"3d printing"</span>, <span class="st">"additive"</span>, <span class="st">"printed"</span>, <span class="st">"printing"</span>, <span class="st">"powder"</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>How big are these subjects? Count the awards that use any seed term:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>seed_awards <span class="ot">&lt;-</span> <span class="fu">map_int</span>(seeds, \(terms) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(Matrix<span class="sc">::</span><span class="fu">rowSums</span>(dtm[, terms, <span class="at">drop =</span> <span class="cn">FALSE</span>]) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>seed_awards</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            Hypersonics                Quantum                   PFAS </span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;                    106                    121                     18 </span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;               COVID-19                Opioids Additive manufacturing </span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;                    110                     68                    263</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each subject appears in at most a few percent of the 5,000 awards, and often only in passing. A topic in a 20-topic model averages 5% of all the words in the corpus. That gap will matter.</p>
+</section>
+<section id="building-a-matrix-eta" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="building-a-matrix-eta"><span class="header-section-number">11.2</span> Building a matrix <code>eta</code></h2>
+<p>The prior starts as the usual flat <code>eta = 0.05</code> for every topic and word. We add six topics to the 20 unseeded ones, and for each seeded topic add <code>strength</code> pseudo-counts to its seed terms:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>k_free <span class="ot">&lt;-</span> <span class="dv">20</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> k_free <span class="sc">+</span> <span class="fu">length</span>(seeds)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>make_eta <span class="ot">&lt;-</span> <span class="cf">function</span>(strength) {</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  eta <span class="ot">&lt;-</span> <span class="fu">matrix</span>(</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">nrow =</span> k,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">ncol =</span> <span class="fu">ncol</span>(dtm),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="cn">NULL</span>, <span class="fu">colnames</span>(dtm))</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(seeds)) {</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    topic <span class="ot">&lt;-</span> k_free <span class="sc">+</span> i</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    eta[topic, seeds[[i]]] <span class="ot">&lt;-</span> eta[topic, seeds[[i]]] <span class="sc">+</span> strength</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  eta</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The strength is in the same units as the data: a strength of 100 says “act as if this topic had already been seen using each seed term 100 times.” The seeded topic’s prior total, the sum of its row, is its overall weight against the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>).</p>
+</section>
+<section id="how-strong" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="how-strong"><span class="header-section-number">11.3</span> How strong?</h2>
+<p>We fit the model at three strengths:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>strengths <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">100</span>, <span class="dv">1000</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>seeded_models <span class="ot">&lt;-</span> <span class="fu">map</span>(strengths, \(strength) {</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> k,</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> <span class="fu">make_eta</span>(strength),</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>}) <span class="sc">|&gt;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_names</span>(strengths)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Two questions tell us whether a seeded topic worked.</p>
+<ol type="1">
+<li><strong>Did it take its seeds?</strong> Of all the occurrences of its seed terms in the corpus, what share did the sampler assign to the seeded topic? The model’s word-topic counts, <code>counts$Cv</code>, give this directly.</li>
+<li><strong>Did it grow beyond them?</strong> Are its top terms related words, or only the seeds? And how much of the awards that use the seed terms does the topic account for?</li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>diagnose_seeds <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">imap_dfr</span>(seeds, \(terms, subject) {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    topic <span class="ot">&lt;-</span> k_free <span class="sc">+</span> <span class="fu">which</span>(<span class="fu">names</span>(seeds) <span class="sc">==</span> subject)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    seed_docs <span class="ot">&lt;-</span> Matrix<span class="sc">::</span><span class="fu">rowSums</span>(dtm[, terms, <span class="at">drop =</span> <span class="cn">FALSE</span>]) <span class="sc">&gt;</span> <span class="dv">0</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tibble</span>(</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">subject =</span> subject,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">seed_tokens_taken =</span> <span class="fu">sum</span>(model<span class="sc">$</span>counts<span class="sc">$</span>Cv[terms, topic]) <span class="sc">/</span> <span class="fu">sum</span>(dtm[, terms]),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">share_of_seed_awards =</span> <span class="fu">mean</span>(model<span class="sc">$</span>theta[seed_docs, topic]),</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">prevalence =</span> model<span class="sc">$</span>summary<span class="sc">$</span>prevalence[topic] <span class="sc">/</span> <span class="dv">100</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">top_terms =</span> model<span class="sc">$</span>summary<span class="sc">$</span>top_terms[topic]</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>seed_diagnostics <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(seeded_models, diagnose_seeds, <span class="at">.id =</span> <span class="st">"strength"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">strength =</span> <span class="fu">as.numeric</span>(strength))</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>seed_diagnostics <span class="sc">|&gt;</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(strength, subject, seed_tokens_taken, share_of_seed_awards, top_terms) <span class="sc">|&gt;</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>, <span class="at">width =</span> <span class="cn">Inf</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 18 × 5</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    strength subject                seed_tokens_taken share_of_seed_awards</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       &lt;dbl&gt; &lt;chr&gt;                              &lt;dbl&gt;                &lt;dbl&gt;</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1       10 Hypersonics                      0.00570              0.00397</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2       10 Quantum                          0.994                0.328  </span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3       10 PFAS                             0.00134              0.00174</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4       10 COVID-19                         0.00408              0.00500</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5       10 Opioids                          0.972                0.233  </span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6       10 Additive manufacturing           0.0242               0.0396 </span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7      100 Hypersonics                      0.0788               0.0118 </span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8      100 Quantum                          0.996                0.318  </span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9      100 PFAS                             0.998                0.244  </span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10      100 COVID-19                         0.496                0.0317 </span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11      100 Opioids                          0.994                0.286  </span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12      100 Additive manufacturing           0.119                0.0405 </span></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 13     1000 Hypersonics                      0.998                0.0427 </span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 14     1000 Quantum                          0.999                0.0764 </span></span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 15     1000 PFAS                             1.000                0.231  </span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 16     1000 COVID-19                         1.000                0.0632 </span></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 17     1000 Opioids                          1.000                0.103  </span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 18     1000 Additive manufacturing           0.999                0.0453 </span></span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    top_terms                                                                    </span></span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;                                                                        </span></span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 infection, infections, test, rapid, detection, ...                           </span></span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 optical, laser, quantum, infrared, fiber, ...                                </span></span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 space, nasa, missions, spacecraft, lunar, ...                                </span></span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 power, rf, frequency, low, radar, ...                                        </span></span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 pain, opioid, brain, mri, injury, ...                                        </span></span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 gas, fuel, energy, co2, heat, ...                                            </span></span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 detection, test, rapid, diagnostic, assay, ...                               </span></span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 optical, laser, quantum, imaging, infrared, ...                              </span></span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 pfas, chemical, lunar, water, system, ...                                    </span></span>
+<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 power, rf, low, frequency, design, ...                                       </span></span>
+<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11 device, patients, pain, opioid, patient, ...                                 </span></span>
+<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12 energy, power, fuel, heat, storage, ...                                      </span></span>
+<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 13 hypersonic, thermal protection, hypersonic vehicles, scramjet, hypersonic fl…</span></span>
+<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 14 quantum, quantum computing, qubits, qubit, entanglement, ...                 </span></span>
+<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 15 pfas, pfos, pfoa, water, treatment, ...                                      </span></span>
+<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 16 covid, sars, cov, sars cov, pandemic, ...                                    </span></span>
+<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 17 opioid, opioids, overdose, addiction, pain, ...                              </span></span>
+<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 18 additive, additive manufacturing, printing, printed, powder, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>seed_diagnostics <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(strength, subject, seed_tokens_taken, share_of_seed_awards) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(seed_tokens_taken, share_of_seed_awards), <span class="at">names_to =</span> <span class="st">"measure"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">measure =</span> <span class="fu">recode</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>      measure,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">seed_tokens_taken =</span> <span class="st">"Seed terms taken"</span>,</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">share_of_seed_awards =</span> <span class="st">"Share of awards using the seeds"</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(value, subject, <span class="at">color =</span> <span class="fu">factor</span>(strength))) <span class="sc">+</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">2.5</span>) <span class="sc">+</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> measure, <span class="at">scales =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> okabe_ito[<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>)]) <span class="sc">+</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="st">"Strength"</span>) <span class="sc">+</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-seed-strength" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10 only quantum and opioids do; the other four take almost none. At 100, quantum, PFAS, and opioids take nearly all of their seeds, COVID-19 about half, and hypersonics and additive manufacturing few. On the right, the seeded topics' share of the awards that use their seed terms is under 35% everywhere, and highest for quantum, opioids, and PFAS.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-seed-strength-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="11-seeding_files/figure-html/fig-seed-strength-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10 only quantum and opioids do; the other four take almost none. At 100, quantum, PFAS, and opioids take nearly all of their seeds, COVID-19 about half, and hypersonics and additive manufacturing few. On the right, the seeded topics' share of the awards that use their seed terms is under 35% everywhere, and highest for quantum, opioids, and PFAS.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-seed-strength-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.1: For each seeded topic and strength: the share of its seed terms’ occurrences that the topic took (left), and its average share of the awards that use those terms (right).
+</figcaption>
+</figure>
 </div>
 </div>
-<div class="callout-body-container callout-body">
-<p>This chapter is planned. It will cover: Building a prior from keyword lists so that chosen topics form around chosen ideas, and how strongly to hold them there.</p>
 </div>
+<p>The three strengths produce three different kinds of topic.</p>
+<ul>
+<li><strong>Weak seeds steer, at best.</strong> At a strength of 10, four of the six seeded topics took almost none of their seed terms; the topic became something else entirely, such as infection testing or RF. The other two, quantum and opioids, did take their seeds, by becoming the natural subject the seeds belong to: an optics topic that includes quantum, and a pain topic that includes opioids. Those are real topics, and they account for a third and a quarter of the awards that use their seeds. But they are not the narrow subjects we asked for.</li>
+<li><strong>Strong seeds make keyword counters.</strong> At 1000, every seeded topic takes nearly all of its seed terms, and its top terms are the seeds. But most of these topics barely grow past them. In an award that mentions COVID once or twice, the COVID topic is a few tokens in two hundred, so it accounts for only 6% of the awards that use its seeds. Such a topic is mostly a dictionary count in disguise.</li>
+<li><strong>Between the two, results depend on the subject.</strong> At 100, quantum, PFAS, and opioids took nearly all of their seeds, and COVID-19 about half. The PFAS topic took all of its seeds and grew to a quarter of the awards that mention PFAS, adding words such as “water” and “treatment”, but it also picked up unrelated words. Hypersonics and additive manufacturing did not take their seeds at all.</li>
+</ul>
+<p>The underlying reason is the size mismatch. The sampler assigns a word to a topic in proportion to how much that topic is used in the document <em>and</em> how much the topic uses the word. A seeded topic that starts with little presence in any document can claim its seed terms, given a strong enough prior, but not the related words around them: for those, the document’s established topics win. A subject much smaller than a typical topic cannot hold a topic of its own.</p>
+</section>
+<section id="making-seeding-work" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="making-seeding-work"><span class="header-section-number">11.4</span> Making seeding work</h2>
+<p>Some guidelines follow.</p>
+<ul>
+<li><strong>Seed subjects that are topic-sized.</strong> If a subject accounts for a small fraction of the corpus, a topic is the wrong tool to measure it. Use a dictionary count, or raise <code>k</code> so that topics are finer.</li>
+<li><strong>Seed with more terms.</strong> A seed of three terms describes a vocabulary poorly. Twenty well-chosen terms, at a moderate strength, give the topic more to hold.</li>
+<li><strong>Diagnose, don’t assume.</strong> Check what share of the seed terms the topic took and whether its top terms extend beyond the seeds, as above. A seeded topic that took none of its seeds is not about its subject, whatever you named it.</li>
+<li><strong>Report the seeds and the strength.</strong> A seeded topic’s content is partly the analyst’s choice. Readers need to know which part.</li>
+</ul>
+</section>
+<section id="estimating-the-scale-of-a-seeded-prior" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="estimating-the-scale-of-a-seeded-prior"><span class="header-section-number">11.5</span> Estimating the scale of a seeded prior</h2>
+<p><code>estimate_eta</code> works with a matrix <code>eta</code>, but it does not learn each topic separately. It multiplies the whole matrix by one number learned from the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>). Every row keeps its shape, and the rows keep their sizes relative to one another: a seeded topic that had ten times the prior weight of an unseeded one still does.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>estimated_model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> k,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fu">make_eta</span>(<span class="dv">100</span>),</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>scale_factor <span class="ot">&lt;-</span> estimated_model<span class="sc">$</span>eta <span class="sc">/</span> <span class="fu">make_eta</span>(<span class="dv">100</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(scale_factor)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.6480118 0.6480118</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The ratio is the same for every entry: the data chose to scale the whole prior by 0.65. So <code>estimate_eta</code> cannot rescue a seed that is too weak or too strong for its subject; it adjusts the overall smoothing of the model while leaving your seeds’ relative weight untouched.</p>
+</section>
+<section id="summary" class="level2" data-number="11.6">
+<h2 data-number="11.6" class="anchored" data-anchor-id="summary"><span class="header-section-number">11.6</span> Summary</h2>
+<ul>
+<li>A matrix <code>eta</code> has one row per topic. Seeding adds pseudo-counts to chosen terms in chosen rows.</li>
+<li>The strength is in token units. Compare it to how often the seed terms occur and to the size of a typical topic.</li>
+<li>Too weak, and the data overrule the seed. Too strong, and the topic becomes a keyword counter. Seeding works best for subjects with a distinctive vocabulary that are large enough to be topics.</li>
+<li>Check each seeded topic: did it take its seeds, and did it grow beyond them?</li>
+<li><code>estimate_eta</code> rescales a matrix prior as a whole, preserving every row’s shape and the rows’ relative weights.</li>
+</ul>
+<p>A matrix <code>eta</code> does not have to be written by hand. <a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a> built one from a whole fitted model; the next chapter does that on purpose, using a large corpus to give a small one better topics.</p>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-jagarlamudi2012incorporating" class="csl-entry" role="listitem">
+Jagarlamudi, Jagadeesh, Hal Daumé III, and Raghavendra Udupa. 2012. <span>“Incorporating Lexical Priors into Topic Models.”</span> <em>Proceedings of the 13th Conference of the European Chapter of the Association for Computational Linguistics</em>, 204–13.
+</div>
+</div>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1059,4 +1363,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/11-seeding.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/11-seeding.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
