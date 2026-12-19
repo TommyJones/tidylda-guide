@@ -1,7 +1,421 @@
 # New documents {#sec-new-documents}
 
-::: {.callout-important}
-## Not written yet
+A fitted model can describe documents it was not trained on. New awards
+arrive every year; a model fitted once can place each of them among its
+topics without refitting. This chapter sets up the situation honestly, with a
+split by time: fit on the awards from 2019 to 2022, then predict the topics of
+the awards from 2023.
 
-This chapter is planned. It will cover: Predicting the topics of documents the model has not seen, the two prediction methods, and evaluating a model on held-out data.
-:::
+Along the way we meet `predict()`'s two methods, its three output types, what
+happens to words the model has never seen, and how to measure fit on held-out
+documents.
+
+## Training and test sets
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+```
+
+```{r}
+#| label: split
+sbir <- load_sbir()
+
+train <- filter(sbir, award_year <= 2022)
+
+test <- filter(sbir, award_year == 2023)
+
+c(train = nrow(train), test = nrow(test))
+```
+
+The training matrix goes through chapter 2's whole pipeline, including the
+pruning of rare terms. The pruning decisions must come from the training data
+alone; that is part of what it means for the test set to be unseen. So the
+test matrix gets the same cleaning and tokenizing, but no pruning: it keeps
+every term, and `predict()` will decide what to do with terms the model
+doesn't know.
+
+```{r}
+#| label: dtms
+dtm_train <- sbir_dtm(train)
+
+test_terms <- sbir_term_counts(test)
+
+dtm_test <- cast_sparse(test_terms, award_id, term, n)
+
+dim(dtm_train)
+
+dim(dtm_test)
+```
+
+```{r}
+#| label: fit
+set.seed(1983)
+
+model <- tidylda(
+  data = dtm_train,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  threads = 4,
+  verbose = FALSE
+)
+
+model
+```
+
+This is a different model from earlier chapters, fitted to four years instead
+of five, so its topics are similar but not identical. We will refer to them by
+their top terms.
+
+## Unseen words
+
+The model knows `r scales::comma(ncol(model$beta))` terms. What share of the
+2023 awards' words are among them?
+
+```{r}
+#| label: coverage
+test_known <- test_terms |>
+  mutate(known = term %in% colnames(model$beta)) |>
+  summarise(share = sum(n[known]) / sum(n)) |>
+  pull(share)
+
+# For comparison: the share of training tokens that survived pruning
+train_kept <- sum(dtm_train) / sum(sbir_term_counts(train)$n)
+
+c(test_known = test_known, train_kept = train_kept)
+```
+
+About `r scales::label_percent()(test_known)`. That sounds low, but pruning
+removed the same kinds of rare terms from the training data: the training
+matrix keeps `r scales::label_percent()(train_kept)` of the training awards'
+tokens. Most of what is missing is rare bigrams and one-off terms,
+not new subjects. `predict()` ignores unknown terms. A model cannot use
+evidence it has no parameters for.
+
+Ignoring them is a real limitation when the vocabulary of a field changes, as
+it does over decades. @sec-refit shows how `refit()` adds new terms to a
+model.
+
+## Two ways to predict
+
+`predict()` offers two methods.
+
+**`method = "mh"`** runs the same Metropolis-Hastings sampler used for fitting,
+on the new documents, with the topics held fixed. It assigns each token of
+each new document to a topic, given `beta`, and averages after burn-in, just
+like fitting. It needs `iterations` and `burnin`.
+
+**`method = "dot"`** skips sampling. For each word, `lambda` (@sec-reading)
+gives the probability of each topic given the word. The dot method averages
+those over the document's words. It is nearly instant, but it treats every
+word independently: it cannot use the fact that a document leaning toward one
+topic makes that topic more likely for its ambiguous words.
+
+```{r}
+#| label: predict
+theta_mh <- predict(
+  model,
+  new_data = dtm_test,
+  method = "mh",
+  iterations = 200,
+  burnin = 150,
+  threads = 4,
+  verbose = FALSE
+)
+
+theta_dot <- predict(model, new_data = dtm_test, method = "dot")
+
+dim(theta_mh)
+```
+
+Prediction needs fewer iterations than fitting, because the topics are fixed
+and only each document's mixture has to settle.
+
+Which is closer to the truth? For new documents there is no truth to compare
+against, but for training documents there is: the model's own `theta`. Run
+both methods on a sample of training awards and measure how far each lands
+from `theta`, by Hellinger distance (@sec-clustering):
+
+```{r}
+#| label: recover
+set.seed(1)
+
+check <- sample(rownames(dtm_train), 500)
+
+recovered <- list(
+  mh = predict(
+    model,
+    new_data = dtm_train[check, ],
+    method = "mh",
+    iterations = 200,
+    burnin = 150,
+    threads = 4,
+    verbose = FALSE
+  ),
+  dot = predict(model, new_data = dtm_train[check, ], method = "dot")
+)
+
+hellinger_rows <- function(a, b) {
+  sqrt(rowSums((sqrt(a) - sqrt(b))^2)) / sqrt(2)
+}
+
+recovery <- imap_dfr(recovered, \(prediction, method) {
+  tibble(
+    method = method,
+    distance = hellinger_rows(prediction, model$theta[check, ])
+  )
+})
+
+recovery |>
+  group_by(method) |>
+  summarise(median_distance = median(distance))
+```
+
+```{r}
+#| label: fig-recovery
+#| fig-height: 3.5
+#| fig-cap: "Hellinger distance between each training award's fitted theta and its predicted theta, by prediction method."
+#| fig-alt: >
+#|   Two histograms. Distances for the Metropolis-Hastings method cluster near
+#|   0.1. Distances for the dot method cluster near 0.4, far to the right.
+recovery |>
+  ggplot(aes(distance)) +
+  geom_histogram(binwidth = 0.02, fill = okabe_ito[5]) +
+  facet_wrap(~ method, ncol = 1) +
+  labs(x = "Hellinger distance from fitted theta", y = "Awards") +
+  theme_guide()
+```
+
+The sampler recovers the fitted mixtures closely. The dot method misses
+widely, and in a consistent direction: it spreads each document across too
+many topics.
+
+```{r}
+#| label: concentration
+tibble(
+  method = c("mh", "dot"),
+  average_largest_topic = c(
+    mean(apply(theta_mh, 1, max)),
+    mean(apply(theta_dot, 1, max))
+  )
+)
+```
+
+On the 2023 awards, the sampler gives each award's largest topic, on
+average, more than twice the share the dot method does. Every generic word
+pulls the dot method's average toward the broad topics. Use the dot method for
+a quick look, or to rank documents when only the order matters; use the
+sampler for anything you will report.
+
+## Held-out fit
+
+R² (@sec-fitting) can be computed on any documents, given their `theta`.
+On the training data the model reports it with `calc_r2 = TRUE`; for the
+test set we compute it ourselves. The test matrix's columns must first be put
+in the model's vocabulary order, with zeros for terms that no test award uses:
+
+```{r}
+#| label: align
+vocabulary <- colnames(model$beta)
+
+missing_terms <- setdiff(vocabulary, colnames(dtm_test))
+
+dtm_test_aligned <- cbind(
+  dtm_test[, intersect(colnames(dtm_test), vocabulary)],
+  Matrix::Matrix(
+    0,
+    nrow = nrow(dtm_test),
+    ncol = length(missing_terms),
+    sparse = TRUE,
+    dimnames = list(NULL, missing_terms)
+  )
+)[, vocabulary]
+```
+
+R² compares each award's word counts with what the model expects: its length
+times `theta` times `beta`. tidylda uses the `mvrsquared` package for this,
+which we call directly:
+
+```{r}
+#| label: held-out-r2
+held_out_r2 <- function(theta, dtm) {
+  mvrsquared::calc_rsquared(
+    y = dtm,
+    yhat = list(x = Matrix::rowSums(dtm) * theta[rownames(dtm), ], w = model$beta)
+  )
+}
+
+tibble(
+  data = c("Training (2019-2022)", "Test (2023), mh", "Test (2023), dot"),
+  r2 = c(
+    model$r2,
+    held_out_r2(theta_mh, dtm_test_aligned),
+    held_out_r2(theta_dot, dtm_test_aligned)
+  )
+)
+```
+
+The model explains nearly as much of the 2023 awards as of the awards it was
+trained on. A large drop would mean the topics overfit the training years, or
+that the new documents are about something else. With the dot method's
+smeared mixtures, held-out R² is much lower, another sign that its estimates
+are poorer.
+
+Held-out R² is also a fairer way to compare models than training R², because
+a model cannot score well on documents it has not seen merely by having more
+parameters. Comparing models of different `k` on a held-out set is a good
+complement to the sweep in @sec-choosing-k.
+
+## Other output types
+
+`type = "prob"`, the default, returns the matrix of topic shares. Two more
+are available.
+
+`type = "class"` returns each document's most probable topic, for when you
+need one label per document:
+
+```{r}
+#| label: class
+predicted_class <- predict(
+  model,
+  new_data = dtm_test,
+  type = "class",
+  method = "mh",
+  iterations = 200,
+  burnin = 150,
+  threads = 4,
+  verbose = FALSE
+)
+
+head(predicted_class)
+```
+
+Use it with care: as @sec-reading showed, most awards mix several topics, and
+a single label hides that.
+
+`type = "distribution"` returns draws from each document's posterior, in the
+same format as `posterior()`, so that the uncertainty methods of
+@sec-metadata extend to new documents:
+
+```{r}
+#| label: distribution
+predict(
+  model,
+  new_data = dtm_test[1:2, ],
+  type = "distribution",
+  method = "mh",
+  iterations = 200,
+  burnin = 150,
+  times = 100,
+  verbose = FALSE
+)
+```
+
+## Documents with nothing in common
+
+A document with no terms in the model's vocabulary gives `predict()` nothing
+to go on. By default it returns zeros for every topic, with a warning:
+
+```{r}
+#| label: no-common
+#| warning: true
+nonsense <- Matrix::sparseMatrix(
+  i = 1,
+  j = 1,
+  x = 3,
+  dims = c(1, 1),
+  dimnames = list("new award", "zymurgy")
+)
+
+predict(model, new_data = nonsense, method = "dot")
+```
+
+`no_common_tokens = "zero"` does the same with a message instead of a warning,
+and `"uniform"` returns 1/`k` for every topic, silently. Zeros are easier to
+find and filter afterward; check for them before computing averages, since a
+row of zeros does not sum to one.
+
+## Has 2023 shifted?
+
+With the 2023 awards placed in the model's topics, we can compare them with
+the training years. A topic whose share is very different in the new year is
+either a real change in the program or a sign that the model's topics no
+longer fit.
+
+To compare like with like, we put the training awards through the same
+`predict()` call rather than using their fitted `theta`. Predicted and fitted
+mixtures differ slightly, as the recovery check above showed, and that
+difference should not be mistaken for change over time.
+
+```{r}
+#| label: predict-train
+theta_train_mh <- predict(
+  model,
+  new_data = dtm_train,
+  method = "mh",
+  iterations = 200,
+  burnin = 150,
+  threads = 4,
+  verbose = FALSE
+)
+```
+
+```{r}
+#| label: fig-shift
+#| fig-height: 6
+#| fig-cap: "Each topic's average share of the training awards (2019 to 2022) and of the 2023 awards, both predicted with the sampler. Topics are named by their top three terms."
+#| fig-alt: >
+#|   A dot plot with 20 topics as rows and two dots per row, one for the
+#|   training years and one for 2023. Most topics differ by half a point to a
+#|   point. The topic led by data, learning, and machine rises the most, from
+#|   about 7.4% to 8.9%. The topic led by laser, quantum, and power falls the
+#|   most, from about 6.6% to 5.3%.
+top_three <- model$summary |>
+  mutate(name = map_chr(str_split(top_terms, ", "), \(terms) paste(terms[1:3], collapse = ", ")))
+
+bind_rows(
+  tibble(period = "2019-2022", topic = seq_len(ncol(theta_train_mh)), share = colMeans(theta_train_mh)),
+  tibble(period = "2023", topic = seq_len(ncol(theta_mh)), share = colMeans(theta_mh))
+) |>
+  left_join(select(top_three, topic, name), by = "topic") |>
+  ggplot(aes(share, fct_reorder(name, share), color = period)) +
+  geom_line(aes(group = name), color = "gray70") +
+  geom_point(size = 2.5) +
+  scale_color_manual(values = okabe_ito[c(1, 5)]) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Average share of an award", y = NULL, color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+The machine learning topic grew by about a point and a half between the
+training years and 2023, and the laser and quantum topic shrank by about as
+much, continuing the trends in @sec-metadata. These are changes in how much
+of the program each topic accounts for. The topics themselves are held fixed
+by `predict()`, and the held-out R² says they still fit 2023 well. Over
+decades they would not: new subjects appear, and the language of old ones
+changes. Part III is about models that change with the corpus.
+
+## Summary
+
+| Task | Call |
+|---|---|
+| Topic shares for new documents | `predict(model, new_data, method = "mh", iterations, burnin)` |
+| A quick approximation | `predict(model, new_data, method = "dot")` |
+| One label per document | `type = "class"` |
+| Posterior draws | `type = "distribution"`, `times` |
+| Documents sharing no vocabulary | `no_common_tokens = "default"`, `"zero"`, or `"uniform"` |
+| Held-out fit | `mvrsquared::calc_rsquared()` on the aligned test matrix |
+
+- Build the test matrix with the same cleaning as the training matrix, but
+  make vocabulary decisions from the training data only.
+- Prefer the sampler. The dot method smears documents across topics.
+- `predict()` ignores terms the model has never seen. When new vocabulary
+  matters, update the model instead, which is the subject of the next chapter.
