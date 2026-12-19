@@ -475,8 +475,17 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#topics" id="toc-topics" class="nav-link active" data-scroll-target="#topics"><span class="header-section-number">E.1</span> Topics</a></li>
+  <li><a href="#fitting" id="toc-fitting" class="nav-link" data-scroll-target="#fitting"><span class="header-section-number">E.2</span> Fitting</a></li>
+  <li><a href="#prediction-and-updating" id="toc-prediction-and-updating" class="nav-link" data-scroll-target="#prediction-and-updating"><span class="header-section-number">E.3</span> Prediction and updating</a></li>
+  <li><a href="#other-functions" id="toc-other-functions" class="nav-link" data-scroll-target="#other-functions"><span class="header-section-number">E.4</span> Other functions</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/e-troubleshooting.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -501,21 +510,39 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Not written yet
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This appendix is planned.</p>
-</div>
-</div>
+<p>Problems that come up in practice, roughly in the order you meet them.</p>
+<section id="topics" class="level2" data-number="E.1">
+<h2 data-number="E.1" class="anchored" data-anchor-id="topics"><span class="header-section-number">E.1</span> Topics</h2>
+<p><strong>Every topic is full of the same words.</strong> Words like <em>system</em>, <em>data</em>, and <em>research</em> appear in almost every document. Read topics by <code>lambda</code> as well as <code>beta</code> (<a href="../chapters/03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>), add corpus-specific stop words, and drop terms that appear in most documents (<a href="../chapters/02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>).</p>
+<p><strong>A topic is all boilerplate.</strong> Phrases that recur in a template, such as “this SBIR Phase I project”, form their own topics. That can be useful, since it soaks up the boilerplate. If you want them gone, find them with bigram counts and remove them before casting the matrix (<a href="../chapters/02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>).</p>
+<p><strong>Topics change when I change the seed.</strong> Some topics are stable and others are not. Measure it by matching topics across seeds (<a href="../chapters/05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). Unstable topics are often a sign that <code>k</code> is too large for them, or that they are splitting the same subject in different ways.</p>
+<p><strong>I can’t find the topic I expected.</strong> Try a larger <code>k</code>, or seed it (<a href="../chapters/11-seeding.html" class="quarto-xref"><span>Chapter 11</span></a>).</p>
+</section>
+<section id="fitting" class="level2" data-number="E.2">
+<h2 data-number="E.2" class="anchored" data-anchor-id="fitting"><span class="header-section-number">E.2</span> Fitting</h2>
+<p><strong>Fitting is slow.</strong> Set <code>threads</code> to the number of cores. For many models, run them in parallel with <code>threads = 1</code> each (<a href="../chapters/14-scaling.html" class="quarto-xref"><span>Chapter 14</span></a>). Results do not depend on <code>threads</code>.</p>
+<p><strong>Results differ from an earlier version of tidylda.</strong> Version 0.1.0 replaced the Gibbs sampler with warpLDA, and the next release corrects a bias in it (issue #85). Models fitted with one version will not be reproduced exactly by another. Record <code>packageVersion("tidylda")</code> with every analysis (<a href="../chapters/13-validation.html" class="quarto-xref"><span>Chapter 13</span></a>).</p>
+<p><strong>The log likelihood has not leveled off.</strong> Run more iterations, and set <code>burnin</code> past the point where it levels off (<a href="../chapters/05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>).</p>
+<p><strong>A warning that estimation will never run.</strong> <code>estimate_alpha</code> or <code>estimate_eta</code> is larger than <code>burnin</code> (or <code>iterations</code>), so no update falls before the end of burn-in. Use a smaller value.</p>
+<p><strong>A warning that the <code>eta</code> magnitude hit its limit.</strong> The data put no upper bound on <code>eta</code>‘s magnitude, which happens when the topics’ word counts look like draws from the prior’s shape. It is most common with strong seeded priors. Check whether the prior is doing what you intended.</p>
+<p><strong>Estimated priors depend on where they start.</strong> Estimation can settle at different points from different starting values (<a href="../chapters/06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>). Try more than one start.</p>
+</section>
+<section id="prediction-and-updating" class="level2" data-number="E.3">
+<h2 data-number="E.3" class="anchored" data-anchor-id="prediction-and-updating"><span class="header-section-number">E.3</span> Prediction and updating</h2>
+<p><strong>A warning about documents with no common tokens.</strong> Some new documents have no words in the model’s vocabulary. Choose what <code>predict()</code> returns for them with <code>no_common_tokens = "zero"</code> or <code>"uniform"</code> (<a href="../chapters/08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a>).</p>
+<p><strong><code>predict()</code> on one document returns a row named “1”.</strong> With a single-row matrix, <code>predict()</code> replaces the row name. Set it back with <code>rownames()</code>.</p>
+<p><strong><code>predict(method = "dot")</code> looks too flat.</strong> The dot method is a fast approximation, and it spreads documents across topics. Use the default <code>method = "mh"</code> for anything you will report (<a href="../chapters/08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a>).</p>
+<p><strong>After <code>refit()</code>, the topics barely change.</strong> The prior weight is too high for the amount of new data. Try a smaller <code>prior_weight</code> (<a href="../chapters/09-refit.html" class="quarto-xref"><span>Chapter 9</span></a>). In a chain of updates, a weight of 1 or more makes the prior grow without bound (<a href="b-tlda.html" class="quarto-xref"><span>Appendix B</span></a>).</p>
+<p><strong>After <code>refit()</code>, topics change into different subjects.</strong> The prior weight is too low, or <code>NA</code>. Raise it.</p>
+</section>
+<section id="other-functions" class="level2" data-number="E.4">
+<h2 data-number="E.4" class="anchored" data-anchor-id="other-functions"><span class="header-section-number">E.4</span> Other functions</h2>
+<p><strong><code>posterior()</code> fails with an error about <code>which</code>.</strong> <code>which</code> is required: it names the documents (for <code>theta</code>) or topics (for <code>beta</code>) to draw for.</p>
+<p><strong><code>calc_prob_coherence()</code> complains about vocabulary.</strong> <code>beta</code> and the document-term matrix must have the same terms, in name. Subset the matrix to <code>colnames(beta)</code> first.</p>
+<p><strong>R² is not comparable between two models.</strong> R² depends on the document-term matrix. Compare models only on the same documents and the same vocabulary (<a href="../chapters/12-pretrain.html" class="quarto-xref"><span>Chapter 12</span></a>).</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1059,4 +1086,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/e-troubleshooting.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/e-troubleshooting.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

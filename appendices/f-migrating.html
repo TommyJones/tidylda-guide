@@ -26,7 +26,26 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -474,8 +493,17 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#input" id="toc-input" class="nav-link active" data-scroll-target="#input"><span class="header-section-number">F.1</span> Input</a></li>
+  <li><a href="#from-topicmodels" id="toc-from-topicmodels" class="nav-link" data-scroll-target="#from-topicmodels"><span class="header-section-number">F.2</span> From topicmodels</a></li>
+  <li><a href="#from-textminer" id="toc-from-textminer" class="nav-link" data-scroll-target="#from-textminer"><span class="header-section-number">F.3</span> From textmineR</a></li>
+  <li><a href="#from-stm" id="toc-from-stm" class="nav-link" data-scroll-target="#from-stm"><span class="header-section-number">F.4</span> From stm</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/f-migrating.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -500,21 +528,162 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Not written yet
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This appendix is planned.</p>
-</div>
-</div>
+<p>If you have used topic models in R before, most of tidylda will look familiar. This appendix maps common tasks from three other packages.</p>
+<section id="input" class="level2" data-number="F.1">
+<h2 data-number="F.1" class="anchored" data-anchor-id="input"><span class="header-section-number">F.1</span> Input</h2>
+<p>tidylda takes a document-term matrix as a <code>dgCMatrix</code> from the Matrix package, a quanteda <code>dfm</code>, a tm <code>DocumentTermMatrix</code>, or a slam <code>simple_triplet_matrix</code>. From a tidy table of counts, <code>tidytext::cast_sparse()</code> makes a <code>dgCMatrix</code> (<a href="../chapters/02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>).</p>
+</section>
+<section id="from-topicmodels" class="level2" data-number="F.2">
+<h2 data-number="F.2" class="anchored" data-anchor-id="from-topicmodels"><span class="header-section-number">F.2</span> From topicmodels</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>topicmodels</th>
+<th>tidylda</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>LDA(dtm, k, method = "Gibbs", control = list(iter, burnin, alpha, delta, seed))</code></td>
+<td><code>set.seed(); tidylda(dtm, k, iterations, burnin, alpha, eta)</code></td>
+</tr>
+<tr class="even">
+<td><code>posterior(model)$terms</code></td>
+<td><code>model$beta</code></td>
+</tr>
+<tr class="odd">
+<td><code>posterior(model)$topics</code></td>
+<td><code>model$theta</code></td>
+</tr>
+<tr class="even">
+<td><code>terms(model, 10)</code></td>
+<td><code>model$summary$top_terms</code>, or <code>tidy(model, "beta")</code> with <code>slice_max()</code></td>
+</tr>
+<tr class="odd">
+<td><code>tidy(model, matrix = "beta")</code></td>
+<td><code>tidy(model, matrix = "beta")</code></td>
+</tr>
+<tr class="even">
+<td><code>tidy(model, matrix = "gamma")</code></td>
+<td><code>tidy(model, matrix = "theta")</code></td>
+</tr>
+<tr class="odd">
+<td><code>posterior(model, newdata)</code></td>
+<td><code>predict(model, new_data)</code></td>
+</tr>
+<tr class="even">
+<td><code>perplexity(model, newdata)</code></td>
+<td>R² on new data (<a href="../chapters/08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a>)</td>
+</tr>
+</tbody>
+</table>
+<p>topicmodels calls the word prior <code>delta</code>; tidylda calls it <code>eta</code>. The variational method (<code>method = "VEM"</code>) has no counterpart in tidylda.</p>
+</section>
+<section id="from-textminer" class="level2" data-number="F.3">
+<h2 data-number="F.3" class="anchored" data-anchor-id="from-textminer"><span class="header-section-number">F.3</span> From textmineR</h2>
+<p>tidylda grew out of textmineR’s LDA, by the same author, so the ideas carry over directly.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>textmineR</th>
+<th>tidylda</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>FitLdaModel(dtm, k, iterations, burnin, alpha, beta)</code></td>
+<td><code>tidylda(dtm, k, iterations, burnin, alpha, eta)</code></td>
+</tr>
+<tr class="even">
+<td><code>model$phi</code></td>
+<td><code>model$beta</code></td>
+</tr>
+<tr class="odd">
+<td><code>model$theta</code></td>
+<td><code>model$theta</code></td>
+</tr>
+<tr class="even">
+<td><code>model$gamma</code></td>
+<td><code>model$lambda</code></td>
+</tr>
+<tr class="odd">
+<td><code>CalcProbCoherence(phi, dtm, M)</code></td>
+<td><code>calc_prob_coherence(beta, dtm, m)</code></td>
+</tr>
+<tr class="even">
+<td><code>CalcTopicModelR2()</code></td>
+<td><code>calc_r2 = TRUE</code> when fitting</td>
+</tr>
+<tr class="odd">
+<td><code>predict(model, newdata, method = "gibbs")</code></td>
+<td><code>predict(model, new_data, method = "mh")</code></td>
+</tr>
+<tr class="even">
+<td><code>optimize_alpha = TRUE</code></td>
+<td><code>estimate_alpha</code> (<a href="../chapters/06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>)</td>
+</tr>
+</tbody>
+</table>
+<p>Note the renaming: textmineR’s word prior is <code>beta</code> and its topic-word matrix is <code>phi</code>; in tidylda the prior is <code>eta</code> and the matrix is <code>beta</code>, following the tidytext convention. textmineR’s <code>CreateDtm()</code> and <code>CreateTcm()</code> have no counterparts; use tidytext or quanteda (<a href="../chapters/02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>, <a href="../chapters/15-embeddings.html" class="quarto-xref"><span>Chapter 15</span></a>).</p>
+</section>
+<section id="from-stm" class="level2" data-number="F.4">
+<h2 data-number="F.4" class="anchored" data-anchor-id="from-stm"><span class="header-section-number">F.4</span> From stm</h2>
+<p>The structural topic model <span class="citation" data-cites="roberts2014stm">(<a href="../references.html#ref-roberts2014stm" role="doc-biblioref">Roberts et al. 2014</a>)</span> puts document covariates inside the model. tidylda does not; it estimates topics first and relates them to covariates afterward (<a href="../chapters/07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>stm</th>
+<th>tidylda</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>stm(documents, vocab, K, prevalence = ~ x, data)</code></td>
+<td><code>tidylda(dtm, k)</code>, then regress <code>theta</code> on <code>x</code></td>
+</tr>
+<tr class="even">
+<td><code>labelTopics(model)</code></td>
+<td><code>tidy(model, "beta")</code> and <code>tidy(model, "lambda")</code></td>
+</tr>
+<tr class="odd">
+<td><code>findThoughts(model, texts)</code></td>
+<td>exemplar documents from <code>theta</code> (<a href="../chapters/03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>)</td>
+</tr>
+<tr class="even">
+<td><code>estimateEffect(~ x, model, metadata)</code></td>
+<td>regression over <code>posterior()</code> draws with Rubin’s rules (<a href="../chapters/07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>)</td>
+</tr>
+<tr class="odd">
+<td><code>searchK()</code></td>
+<td>a sweep over <code>k</code> (<a href="../chapters/06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>)</td>
+</tr>
+<tr class="even">
+<td><code>fitNewDocuments()</code></td>
+<td><code>predict()</code></td>
+</tr>
+</tbody>
+</table>
+<p>When covariates are central to the question, and especially when they should shape the topics’ content, stm is the better tool. tidylda’s strengths are speed, <code>refit()</code>, and matrix priors.</p>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-roberts2014stm" class="csl-entry" role="listitem">
+Roberts, Margaret E., Brandon M. Stewart, Dustin Tingley, et al. 2014. <span>“Structural Topic Models for Open-Ended Survey Responses.”</span> <em>American Journal of Political Science</em> 58 (4): 1064–82.
+</div>
+</div>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1055,4 +1224,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/f-migrating.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/f-migrating.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

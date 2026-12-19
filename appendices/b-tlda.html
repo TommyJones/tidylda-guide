@@ -26,7 +26,26 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -81,6 +100,35 @@ ul.task-list li input[type="checkbox"] {
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -475,8 +523,19 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#topics-as-priors" id="toc-topics-as-priors" class="nav-link active" data-scroll-target="#topics-as-priors"><span class="header-section-number">B.1</span> Topics as priors</a></li>
+  <li><a href="#the-prior-weight" id="toc-the-prior-weight" class="nav-link" data-scroll-target="#the-prior-weight"><span class="header-section-number">B.2</span> The prior weight</a></li>
+  <li><a href="#a-chain-of-updates" id="toc-a-chain-of-updates" class="nav-link" data-scroll-target="#a-chain-of-updates"><span class="header-section-number">B.3</span> A chain of updates</a></li>
+  <li><a href="#new-vocabulary" id="toc-new-vocabulary" class="nav-link" data-scroll-target="#new-vocabulary"><span class="header-section-number">B.4</span> New vocabulary</a></li>
+  <li><a href="#new-topics" id="toc-new-topics" class="nav-link" data-scroll-target="#new-topics"><span class="header-section-number">B.5</span> New topics</a></li>
+  <li><a href="#initialization" id="toc-initialization" class="nav-link" data-scroll-target="#initialization"><span class="header-section-number">B.6</span> Initialization</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/b-tlda.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -501,21 +560,63 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Not written yet
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This appendix is planned.</p>
-</div>
-</div>
+<p>tLDA, transfer LDA <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>, updates a fitted model with new data by turning the model’s estimate of each topic into the prior for the next fit. This appendix gives the construction <code>refit()</code> uses and what follows from it. The notation is from <a href="a-lda-math.html" class="quarto-xref"><span>Appendix A</span></a>.</p>
+<section id="topics-as-priors" class="level2" data-number="B.1">
+<h2 data-number="B.1" class="anchored" data-anchor-id="topics-as-priors"><span class="header-section-number">B.1</span> Topics as priors</h2>
+<p>A Dirichlet prior <span class="math inline">\(\boldsymbol\eta_k\)</span> acts like a set of pseudo-counts: the posterior mean of <span class="math inline">\(\boldsymbol\beta_k\)</span> adds <span class="math inline">\(\eta_{kv}\)</span> to the count of word <span class="math inline">\(v\)</span> as if it had been observed. So a prior can carry what an earlier model learned. After fitting a base model, the posterior for topic <span class="math inline">\(k\)</span> is</p>
+<p><span class="math display">\[
+\boldsymbol\beta_k \mid \text{base data} \sim
+\operatorname{Dirichlet}(\mathbf n_k + \boldsymbol\eta_k).
+\]</span></p>
+<p>Using that posterior as the prior for new data is ordinary Bayesian updating, and fitting the new data with it is equivalent to fitting both corpora together, provided the topic assignments of the base data would not change.</p>
+</section>
+<section id="the-prior-weight" class="level2" data-number="B.2">
+<h2 data-number="B.2" class="anchored" data-anchor-id="the-prior-weight"><span class="header-section-number">B.2</span> The prior weight</h2>
+<p><code>refit()</code> lets you scale how much the old data count. With prior weight <span class="math inline">\(a\)</span>, the new prior for topic <span class="math inline">\(k\)</span> is</p>
+<p><span class="math display">\[
+\boldsymbol\eta_k^{\text{new}} = a \left(n_k + \textstyle\sum_v \eta_{kv}\right) \hat{\boldsymbol\beta}_k.
+\]</span></p>
+<p>It has the shape of the old topic, <span class="math inline">\(\hat{\boldsymbol\beta}_k\)</span>, and a total of <span class="math inline">\(a\)</span> times the old topic’s tokens plus its old prior. Then:</p>
+<ul>
+<li><span class="math inline">\(a = 1\)</span> treats the base model’s data as if it were part of the new data.</li>
+<li><span class="math inline">\(a &lt; 1\)</span> discounts the old data: each old token counts for <span class="math inline">\(a\)</span> new ones.</li>
+<li><span class="math inline">\(a &gt; 1\)</span> counts old tokens for more than new ones.</li>
+<li>$a = $ <code>NA</code> uses the base model’s <code>eta</code> unchanged. Only the starting point of the sampler carries over, so topics can move freely (<a href="../chapters/09-refit.html" class="quarto-xref"><span>Chapter 9</span></a>).</li>
+</ul>
+<p>The prior weight acts on the prior’s magnitude only. <code>estimate_eta</code> in <code>refit()</code> therefore leaves the transferred topics alone, since estimating their magnitude would override <span class="math inline">\(a\)</span>.</p>
+</section>
+<section id="a-chain-of-updates" class="level2" data-number="B.3">
+<h2 data-number="B.3" class="anchored" data-anchor-id="a-chain-of-updates"><span class="header-section-number">B.3</span> A chain of updates</h2>
+<p>In a yearly chain (<a href="../chapters/10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a>), each year’s prior is built from the previous model, whose own prior was built from the model before. Suppose each year contributes about <span class="math inline">\(n\)</span> tokens to a topic. The prior’s total after <span class="math inline">\(t\)</span> updates is then</p>
+<p><span class="math display">\[
+S_t = a\,(n + S_{t-1}) = a n + a^2 n + \dots + a^t n + a^t S_0.
+\]</span></p>
+<p>For <span class="math inline">\(a &lt; 1\)</span>, this converges to</p>
+<p><span class="math display">\[
+S_\infty = \frac{a}{1-a}\, n,
+\]</span></p>
+<p>a fixed-size memory in which the data from <span class="math inline">\(j\)</span> years ago count with weight <span class="math inline">\(a^j\)</span>. The effective memory is <span class="math inline">\(a/(1-a)\)</span> years of data: 4 years at <span class="math inline">\(a = 0.8\)</span>, two-thirds of a year at <span class="math inline">\(a = 0.4\)</span>, and 9 years at <span class="math inline">\(a = 0.9\)</span>. For <span class="math inline">\(a \ge 1\)</span> the sum diverges: the prior keeps growing, each new year becomes a smaller fraction of it, and the topics eventually stop moving. <a href="../chapters/10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a> shows this at <span class="math inline">\(a = 1.2\)</span>.</p>
+<p>The dissertation chose <span class="math inline">\(a = 0.8\)</span> for its SBIR chain after simulations over a range of weights <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>. Those simulations predate the sampler correction of issue #85 and are worth rerunning with this memory interpretation in mind.</p>
+</section>
+<section id="new-vocabulary" class="level2" data-number="B.4">
+<h2 data-number="B.4" class="anchored" data-anchor-id="new-vocabulary"><span class="header-section-number">B.4</span> New vocabulary</h2>
+<p>Words in the new data that the base model never saw have no column in <span class="math inline">\(\hat{\mathbf B}\)</span>. <code>refit()</code> gives them, in every topic, the 10th percentile of the new prior’s entries: small, so new words do not distort old topics, but not zero, so any topic can take them up. Their initial <code>beta</code> is set the same way.</p>
+</section>
+<section id="new-topics" class="level2" data-number="B.5">
+<h2 data-number="B.5" class="anchored" data-anchor-id="new-topics"><span class="header-section-number">B.5</span> New topics</h2>
+<p><code>additional_k</code> adds topics with no history. Each new topic’s prior has the average shape of the existing topics’ priors and a total of <code>additional_eta_sum</code> (default 250). Their entries of <span class="math inline">\(\boldsymbol\alpha\)</span> are the median of the old <span class="math inline">\(\boldsymbol\alpha\)</span>. With <code>estimate_eta</code>, the magnitude of the new topics’ prior is estimated as in <a href="c-minka.html" class="quarto-xref"><span>Appendix C</span></a>; the transferred topics are unaffected.</p>
+</section>
+<section id="initialization" class="level2" data-number="B.6">
+<h2 data-number="B.6" class="anchored" data-anchor-id="initialization"><span class="header-section-number">B.6</span> Initialization</h2>
+<p><code>refit()</code> starts the sampler from the old model rather than at random: each new document’s starting topic distribution comes from <code>predict(method = "dot")</code>, and the old <code>beta</code> is the starting word distribution for each topic. Starting near a good solution is part of why updates are fast and why topics keep their identities even when <span class="math inline">\(a\)</span> is small or <code>NA</code>.</p>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-jones2023latent" class="csl-entry" role="listitem">
+Jones, Tommy. 2023. <span>“Latent <span>D</span>irichlet Allocation for Natural Language Statistics.”</span> PhD thesis, George Mason University.
+</div>
+</div>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1059,4 +1160,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/b-tlda.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/b-tlda.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

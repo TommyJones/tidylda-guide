@@ -26,7 +26,26 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -81,6 +100,35 @@ ul.task-list li input[type="checkbox"] {
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -475,8 +523,22 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#notation" id="toc-notation" class="nav-link active" data-scroll-target="#notation"><span class="header-section-number">A.1</span> Notation</a></li>
+  <li><a href="#the-generative-model" id="toc-the-generative-model" class="nav-link" data-scroll-target="#the-generative-model"><span class="header-section-number">A.2</span> The generative model</a></li>
+  <li><a href="#the-posterior-and-collapsed-gibbs-sampling" id="toc-the-posterior-and-collapsed-gibbs-sampling" class="nav-link" data-scroll-target="#the-posterior-and-collapsed-gibbs-sampling"><span class="header-section-number">A.3</span> The posterior and collapsed Gibbs sampling</a></li>
+  <li><a href="#warplda" id="toc-warplda" class="nav-link" data-scroll-target="#warplda"><span class="header-section-number">A.4</span> warpLDA</a></li>
+  <li><a href="#from-counts-to-theta-and-beta" id="toc-from-counts-to-theta-and-beta" class="nav-link" data-scroll-target="#from-counts-to-theta-and-beta"><span class="header-section-number">A.5</span> From counts to <code>theta</code> and <code>beta</code></a></li>
+  <li><a href="#lambda" id="toc-lambda" class="nav-link" data-scroll-target="#lambda"><span class="header-section-number">A.6</span> <code>lambda</code></a></li>
+  <li><a href="#r²" id="toc-r²" class="nav-link" data-scroll-target="#r²"><span class="header-section-number">A.7</span> R²</a></li>
+  <li><a href="#probabilistic-coherence" id="toc-probabilistic-coherence" class="nav-link" data-scroll-target="#probabilistic-coherence"><span class="header-section-number">A.8</span> Probabilistic coherence</a></li>
+  <li><a href="#hellinger-distance" id="toc-hellinger-distance" class="nav-link" data-scroll-target="#hellinger-distance"><span class="header-section-number">A.9</span> Hellinger distance</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/a-lda-math.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -501,21 +563,170 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Not written yet
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This appendix is planned.</p>
-</div>
-</div>
+<p>This appendix collects the mathematics behind the main text in one place. The chapters do not depend on it.</p>
+<section id="notation" class="level2" data-number="A.1">
+<h2 data-number="A.1" class="anchored" data-anchor-id="notation"><span class="header-section-number">A.1</span> Notation</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Symbol</th>
+<th>In tidylda</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(D\)</span>, <span class="math inline">\(V\)</span>, <span class="math inline">\(K\)</span></td>
+<td><code>nrow(dtm)</code>, <code>ncol(dtm)</code>, <code>k</code></td>
+<td>documents, vocabulary size, topics</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(N_d\)</span></td>
+<td><code>rowSums(dtm)</code></td>
+<td>number of tokens in document <span class="math inline">\(d\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\boldsymbol\theta_d\)</span></td>
+<td><code>theta[d, ]</code></td>
+<td>topic distribution of document <span class="math inline">\(d\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\boldsymbol\beta_k\)</span></td>
+<td><code>beta[k, ]</code></td>
+<td>word distribution of topic <span class="math inline">\(k\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\boldsymbol\alpha\)</span></td>
+<td><code>alpha</code></td>
+<td>Dirichlet prior on each <span class="math inline">\(\boldsymbol\theta_d\)</span>, length <span class="math inline">\(K\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\boldsymbol\eta_k\)</span></td>
+<td><code>eta</code> (a row, if a matrix)</td>
+<td>Dirichlet prior on <span class="math inline">\(\boldsymbol\beta_k\)</span>, length <span class="math inline">\(V\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(z_{dn}\)</span></td>
+<td><code>augment()</code></td>
+<td>topic of the <span class="math inline">\(n\)</span>-th token of document <span class="math inline">\(d\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(n_{dk}\)</span></td>
+<td><code>counts$Cd</code></td>
+<td>tokens in document <span class="math inline">\(d\)</span> assigned to topic <span class="math inline">\(k\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(n_{kv}\)</span></td>
+<td><code>counts$Cv</code> (transposed)</td>
+<td>tokens of word <span class="math inline">\(v\)</span> assigned to topic <span class="math inline">\(k\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(n_k\)</span></td>
+<td></td>
+<td>tokens assigned to topic <span class="math inline">\(k\)</span>, <span class="math inline">\(\sum_v n_{kv}\)</span></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-generative-model" class="level2" data-number="A.2">
+<h2 data-number="A.2" class="anchored" data-anchor-id="the-generative-model"><span class="header-section-number">A.2</span> The generative model</h2>
+<p>LDA <span class="citation" data-cites="blei2003lda">(<a href="../references.html#ref-blei2003lda" role="doc-biblioref">Blei et al. 2003</a>)</span> imagines that each document is written like this:</p>
+<ol type="1">
+<li>For each topic <span class="math inline">\(k\)</span>, draw a word distribution <span class="math inline">\(\boldsymbol\beta_k \sim
+\operatorname{Dirichlet}(\boldsymbol\eta_k)\)</span>.</li>
+<li>For each document <span class="math inline">\(d\)</span>, draw a topic distribution <span class="math inline">\(\boldsymbol\theta_d \sim
+\operatorname{Dirichlet}(\boldsymbol\alpha)\)</span>.</li>
+<li>For each token <span class="math inline">\(n\)</span> in document <span class="math inline">\(d\)</span>, draw a topic <span class="math inline">\(z_{dn} \sim \operatorname{Categorical}(\boldsymbol\theta_d)\)</span>, then a word <span class="math inline">\(w_{dn} \sim \operatorname{Categorical}(\boldsymbol\beta_{z_{dn}})\)</span>.</li>
+</ol>
+<p>So the probability of word <span class="math inline">\(v\)</span> in document <span class="math inline">\(d\)</span> is a mixture,</p>
+<p><span class="math display">\[
+P(w = v \mid d) = \sum_{k=1}^{K} \theta_{dk}\, \beta_{kv},
+\]</span></p>
+<p>which in matrix form says the expected document-term matrix is <span class="math inline">\(\operatorname{diag}(N_d)\, \Theta B\)</span>. Fitting LDA is a kind of non-negative matrix factorization with a probabilistic model behind it.</p>
+<p>Most implementations, including the original, use one scalar <span class="math inline">\(\eta\)</span> for every entry. tidylda allows <span class="math inline">\(\boldsymbol\eta\)</span> to be a scalar, a vector over words, or a full <span class="math inline">\(K \times V\)</span> matrix with a different prior for each topic. The matrix form is what makes tLDA (<a href="b-tlda.html" class="quarto-xref"><span>Appendix B</span></a>) and seeding (<a href="../chapters/11-seeding.html" class="quarto-xref"><span>Chapter 11</span></a>) possible.</p>
+</section>
+<section id="the-posterior-and-collapsed-gibbs-sampling" class="level2" data-number="A.3">
+<h2 data-number="A.3" class="anchored" data-anchor-id="the-posterior-and-collapsed-gibbs-sampling"><span class="header-section-number">A.3</span> The posterior and collapsed Gibbs sampling</h2>
+<p>The posterior over <span class="math inline">\(\Theta\)</span>, <span class="math inline">\(B\)</span>, and <span class="math inline">\(\mathbf z\)</span> has no closed form. Because the Dirichlet is conjugate to the categorical distribution, <span class="math inline">\(\Theta\)</span> and <span class="math inline">\(B\)</span> can be integrated out, leaving a distribution over topic assignments alone. Collapsed Gibbs sampling <span class="citation" data-cites="griffiths2004finding">(<a href="../references.html#ref-griffiths2004finding" role="doc-biblioref">Griffiths and Steyvers 2004</a>)</span> resamples each token’s topic from its conditional distribution given all the others:</p>
+<p><span class="math display">\[
+P(z_{dn} = k \mid \mathbf z_{-dn}, \mathbf w) \;\propto\;
+\left(n_{dk}^{-dn} + \alpha_k\right)
+\frac{n_{kv}^{-dn} + \eta_{kv}}{n_k^{-dn} + \sum_{v'} \eta_{kv'}},
+\]</span></p>
+<p>where <span class="math inline">\(v = w_{dn}\)</span> and the superscript <span class="math inline">\(-dn\)</span> means “not counting this token.” The first factor favors topics already common in the document; the second, topics in which this word is already common.</p>
+</section>
+<section id="warplda" class="level2" data-number="A.4">
+<h2 data-number="A.4" class="anchored" data-anchor-id="warplda"><span class="header-section-number">A.4</span> warpLDA</h2>
+<p>Each Gibbs step costs time proportional to <span class="math inline">\(K\)</span>, because it computes the conditional for every topic. warpLDA <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span> replaces it with Metropolis-Hastings steps that cost <span class="math inline">\(O(1)\)</span> per token. It alternates two cheap proposals, one drawn in proportion to the document factor and one in proportion to the word factor, and accepts or rejects each so that the chain still targets the posterior above. It also reorders the work so that a pass visits tokens document by document and then word by word, which keeps memory access local and makes the sampler fast in practice.</p>
+<p>tidylda’s version extends warpLDA to asymmetric <span class="math inline">\(\boldsymbol\alpha\)</span> and matrix <span class="math inline">\(\boldsymbol\eta\)</span>, and corrects the acceptance probabilities so that the sampler targets the exact posterior (issue #85). <code>mh_steps</code> sets the number of proposals per token per pass.</p>
+</section>
+<section id="from-counts-to-theta-and-beta" class="level2" data-number="A.5">
+<h2 data-number="A.5" class="anchored" data-anchor-id="from-counts-to-theta-and-beta"><span class="header-section-number">A.5</span> From counts to <code>theta</code> and <code>beta</code></h2>
+<p>Given a sample of <span class="math inline">\(\mathbf z\)</span>, the posterior means of <span class="math inline">\(\Theta\)</span> and <span class="math inline">\(B\)</span> are</p>
+<p><span class="math display">\[
+\hat\theta_{dk} = \frac{n_{dk} + \alpha_k}{N_d + \sum_{k'} \alpha_{k'}},
+\qquad
+\hat\beta_{kv} = \frac{n_{kv} + \eta_{kv}}{n_k + \sum_{v'} \eta_{kv'}}.
+\]</span></p>
+<p>With <code>burnin</code> set, tidylda averages the counts over every iteration after the burn-in before applying these formulas (<a href="../chapters/05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>).</p>
+<p><code>posterior()</code> draws from the Dirichlet distributions whose parameters are the numerators above, <span class="math inline">\(\operatorname{Dirichlet}(\mathbf n_d + \boldsymbol\alpha)\)</span> and <span class="math inline">\(\operatorname{Dirichlet}(\mathbf n_k + \boldsymbol\eta_k)\)</span>.</p>
+</section>
+<section id="lambda" class="level2" data-number="A.6">
+<h2 data-number="A.6" class="anchored" data-anchor-id="lambda"><span class="header-section-number">A.6</span> <code>lambda</code></h2>
+<p>By Bayes’ rule, the probability of a topic given a word is</p>
+<p><span class="math display">\[
+\lambda_{kv} = P(k \mid v) = \frac{\beta_{kv}\, P(k)}{\sum_{k'} \beta_{k'v}\, P(k')},
+\]</span></p>
+<p>where <span class="math inline">\(P(k)\)</span> is the topic’s share of all tokens, estimated from <span class="math inline">\(\Theta\)</span> weighted by document length.</p>
+</section>
+<section id="r²" class="level2" data-number="A.7">
+<h2 data-number="A.7" class="anchored" data-anchor-id="r²"><span class="header-section-number">A.7</span> R²</h2>
+<p>The coefficient of determination for topic models <span class="citation" data-cites="jones2019rsquared">(<a href="../references.html#ref-jones2019rsquared" role="doc-biblioref">Jones 2019</a>)</span> compares each document’s observed word counts <span class="math inline">\(\mathbf x_d\)</span> with its expected counts <span class="math inline">\(\hat{\mathbf x}_d = N_d\, \hat{\boldsymbol\theta}_d \hat B\)</span>:</p>
+<p><span class="math display">\[
+R^2 = 1 - \frac{\sum_d \lVert \mathbf x_d - \hat{\mathbf x}_d \rVert^2}
+{\sum_d \lVert \mathbf x_d - \bar{\mathbf x} \rVert^2},
+\]</span></p>
+<p>where <span class="math inline">\(\bar{\mathbf x}\)</span> is the average document’s count vector. It is the share of variation in word counts that the model explains, compared with predicting every document to be the average document.</p>
+</section>
+<section id="probabilistic-coherence" class="level2" data-number="A.8">
+<h2 data-number="A.8" class="anchored" data-anchor-id="probabilistic-coherence"><span class="header-section-number">A.8</span> Probabilistic coherence</h2>
+<p>For the top <span class="math inline">\(M\)</span> words of a topic, probabilistic coherence averages, over every pair <span class="math inline">\((i, j)\)</span> with <span class="math inline">\(i\)</span> ranked above <span class="math inline">\(j\)</span>,</p>
+<p><span class="math display">\[
+P(j \text{ in a document} \mid i \text{ in the document}) -
+P(j \text{ in a document}).
+\]</span></p>
+<p>Probabilities are document frequencies in the training data. Positive values mean the topic’s words appear together more than chance; values near zero mean they appear together no more than independent words would.</p>
+</section>
+<section id="hellinger-distance" class="level2" data-number="A.9">
+<h2 data-number="A.9" class="anchored" data-anchor-id="hellinger-distance"><span class="header-section-number">A.9</span> Hellinger distance</h2>
+<p>For two probability distributions <span class="math inline">\(\mathbf p\)</span> and <span class="math inline">\(\mathbf q\)</span>,</p>
+<p><span class="math display">\[
+H(\mathbf p, \mathbf q) = \frac{1}{\sqrt 2}
+\left\lVert \sqrt{\mathbf p} - \sqrt{\mathbf q} \right\rVert_2,
+\]</span></p>
+<p>which ranges from 0 (identical) to 1 (no overlap). It is Euclidean distance between square-root vectors, which is why Ward’s method applies to it (<a href="../chapters/04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>).</p>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-blei2003lda" class="csl-entry" role="listitem">
+Blei, David M., Andrew Y. Ng, and Michael I. Jordan. 2003. <span>“Latent <span>D</span>irichlet Allocation.”</span> <em>Journal of Machine Learning Research</em> 3: 993–1022.
+</div>
+<div id="ref-chen2016warplda" class="csl-entry" role="listitem">
+Chen, Jianfei, Kaiwei Li, Jun Zhu, and Wenguang Chen. 2016. <span>“<span>WarpLDA</span>: A Cache Efficient <span>O(1)</span> Algorithm for Latent <span>D</span>irichlet Allocation.”</span> <em>Proceedings of the VLDB Endowment</em> 9 (10): 744–55.
+</div>
+<div id="ref-griffiths2004finding" class="csl-entry" role="listitem">
+Griffiths, Thomas L., and Mark Steyvers. 2004. <span>“Finding Scientific Topics.”</span> <em>Proceedings of the National Academy of Sciences</em> 101: 5228–35.
+</div>
+<div id="ref-jones2019rsquared" class="csl-entry" role="listitem">
+Jones, Tommy. 2019. <em>A Coefficient of Determination for Probabilistic Topic Models</em>. <a href="https://arxiv.org/abs/1911.11061">https://arxiv.org/abs/1911.11061</a>.
+</div>
+</div>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1059,4 +1270,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/a-lda-math.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/appendices/a-lda-math.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

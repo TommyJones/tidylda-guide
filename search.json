@@ -1242,7 +1242,106 @@
     "href": "appendices/a-lda-math.html",
     "title": "Appendix A — LDA in equations",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis appendix is planned.",
+    "text": "A.1 Notation\nThis appendix collects the mathematics behind the main text in one place. The chapters do not depend on it.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#notation",
+    "href": "appendices/a-lda-math.html#notation",
+    "title": "Appendix A — LDA in equations",
+    "section": "",
+    "text": "Symbol\nIn tidylda\nMeaning\n\n\n\n\n\\(D\\), \\(V\\), \\(K\\)\nnrow(dtm), ncol(dtm), k\ndocuments, vocabulary size, topics\n\n\n\\(N_d\\)\nrowSums(dtm)\nnumber of tokens in document \\(d\\)\n\n\n\\(\\boldsymbol\\theta_d\\)\ntheta[d, ]\ntopic distribution of document \\(d\\)\n\n\n\\(\\boldsymbol\\beta_k\\)\nbeta[k, ]\nword distribution of topic \\(k\\)\n\n\n\\(\\boldsymbol\\alpha\\)\nalpha\nDirichlet prior on each \\(\\boldsymbol\\theta_d\\), length \\(K\\)\n\n\n\\(\\boldsymbol\\eta_k\\)\neta (a row, if a matrix)\nDirichlet prior on \\(\\boldsymbol\\beta_k\\), length \\(V\\)\n\n\n\\(z_{dn}\\)\naugment()\ntopic of the \\(n\\)-th token of document \\(d\\)\n\n\n\\(n_{dk}\\)\ncounts$Cd\ntokens in document \\(d\\) assigned to topic \\(k\\)\n\n\n\\(n_{kv}\\)\ncounts$Cv (transposed)\ntokens of word \\(v\\) assigned to topic \\(k\\)\n\n\n\\(n_k\\)\n\ntokens assigned to topic \\(k\\), \\(\\sum_v n_{kv}\\)",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#the-generative-model",
+    "href": "appendices/a-lda-math.html#the-generative-model",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.2 The generative model",
+    "text": "A.2 The generative model\nLDA (Blei et al. 2003) imagines that each document is written like this:\n\nFor each topic \\(k\\), draw a word distribution \\(\\boldsymbol\\beta_k \\sim\n\\operatorname{Dirichlet}(\\boldsymbol\\eta_k)\\).\nFor each document \\(d\\), draw a topic distribution \\(\\boldsymbol\\theta_d \\sim\n\\operatorname{Dirichlet}(\\boldsymbol\\alpha)\\).\nFor each token \\(n\\) in document \\(d\\), draw a topic \\(z_{dn} \\sim \\operatorname{Categorical}(\\boldsymbol\\theta_d)\\), then a word \\(w_{dn} \\sim \\operatorname{Categorical}(\\boldsymbol\\beta_{z_{dn}})\\).\n\nSo the probability of word \\(v\\) in document \\(d\\) is a mixture,\n\\[\nP(w = v \\mid d) = \\sum_{k=1}^{K} \\theta_{dk}\\, \\beta_{kv},\n\\]\nwhich in matrix form says the expected document-term matrix is \\(\\operatorname{diag}(N_d)\\, \\Theta B\\). Fitting LDA is a kind of non-negative matrix factorization with a probabilistic model behind it.\nMost implementations, including the original, use one scalar \\(\\eta\\) for every entry. tidylda allows \\(\\boldsymbol\\eta\\) to be a scalar, a vector over words, or a full \\(K \\times V\\) matrix with a different prior for each topic. The matrix form is what makes tLDA (Appendix B) and seeding (Chapter 11) possible.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#the-posterior-and-collapsed-gibbs-sampling",
+    "href": "appendices/a-lda-math.html#the-posterior-and-collapsed-gibbs-sampling",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.3 The posterior and collapsed Gibbs sampling",
+    "text": "A.3 The posterior and collapsed Gibbs sampling\nThe posterior over \\(\\Theta\\), \\(B\\), and \\(\\mathbf z\\) has no closed form. Because the Dirichlet is conjugate to the categorical distribution, \\(\\Theta\\) and \\(B\\) can be integrated out, leaving a distribution over topic assignments alone. Collapsed Gibbs sampling (Griffiths and Steyvers 2004) resamples each token’s topic from its conditional distribution given all the others:\n\\[\nP(z_{dn} = k \\mid \\mathbf z_{-dn}, \\mathbf w) \\;\\propto\\;\n\\left(n_{dk}^{-dn} + \\alpha_k\\right)\n\\frac{n_{kv}^{-dn} + \\eta_{kv}}{n_k^{-dn} + \\sum_{v'} \\eta_{kv'}},\n\\]\nwhere \\(v = w_{dn}\\) and the superscript \\(-dn\\) means “not counting this token.” The first factor favors topics already common in the document; the second, topics in which this word is already common.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#warplda",
+    "href": "appendices/a-lda-math.html#warplda",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.4 warpLDA",
+    "text": "A.4 warpLDA\nEach Gibbs step costs time proportional to \\(K\\), because it computes the conditional for every topic. warpLDA (Chen et al. 2016) replaces it with Metropolis-Hastings steps that cost \\(O(1)\\) per token. It alternates two cheap proposals, one drawn in proportion to the document factor and one in proportion to the word factor, and accepts or rejects each so that the chain still targets the posterior above. It also reorders the work so that a pass visits tokens document by document and then word by word, which keeps memory access local and makes the sampler fast in practice.\ntidylda’s version extends warpLDA to asymmetric \\(\\boldsymbol\\alpha\\) and matrix \\(\\boldsymbol\\eta\\), and corrects the acceptance probabilities so that the sampler targets the exact posterior (issue #85). mh_steps sets the number of proposals per token per pass.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#from-counts-to-theta-and-beta",
+    "href": "appendices/a-lda-math.html#from-counts-to-theta-and-beta",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.5 From counts to theta and beta",
+    "text": "A.5 From counts to theta and beta\nGiven a sample of \\(\\mathbf z\\), the posterior means of \\(\\Theta\\) and \\(B\\) are\n\\[\n\\hat\\theta_{dk} = \\frac{n_{dk} + \\alpha_k}{N_d + \\sum_{k'} \\alpha_{k'}},\n\\qquad\n\\hat\\beta_{kv} = \\frac{n_{kv} + \\eta_{kv}}{n_k + \\sum_{v'} \\eta_{kv'}}.\n\\]\nWith burnin set, tidylda averages the counts over every iteration after the burn-in before applying these formulas (Chapter 5).\nposterior() draws from the Dirichlet distributions whose parameters are the numerators above, \\(\\operatorname{Dirichlet}(\\mathbf n_d + \\boldsymbol\\alpha)\\) and \\(\\operatorname{Dirichlet}(\\mathbf n_k + \\boldsymbol\\eta_k)\\).",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#lambda",
+    "href": "appendices/a-lda-math.html#lambda",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.6 lambda",
+    "text": "A.6 lambda\nBy Bayes’ rule, the probability of a topic given a word is\n\\[\n\\lambda_{kv} = P(k \\mid v) = \\frac{\\beta_{kv}\\, P(k)}{\\sum_{k'} \\beta_{k'v}\\, P(k')},\n\\]\nwhere \\(P(k)\\) is the topic’s share of all tokens, estimated from \\(\\Theta\\) weighted by document length.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#r²",
+    "href": "appendices/a-lda-math.html#r²",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.7 R²",
+    "text": "A.7 R²\nThe coefficient of determination for topic models (Jones 2019) compares each document’s observed word counts \\(\\mathbf x_d\\) with its expected counts \\(\\hat{\\mathbf x}_d = N_d\\, \\hat{\\boldsymbol\\theta}_d \\hat B\\):\n\\[\nR^2 = 1 - \\frac{\\sum_d \\lVert \\mathbf x_d - \\hat{\\mathbf x}_d \\rVert^2}\n{\\sum_d \\lVert \\mathbf x_d - \\bar{\\mathbf x} \\rVert^2},\n\\]\nwhere \\(\\bar{\\mathbf x}\\) is the average document’s count vector. It is the share of variation in word counts that the model explains, compared with predicting every document to be the average document.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#probabilistic-coherence",
+    "href": "appendices/a-lda-math.html#probabilistic-coherence",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.8 Probabilistic coherence",
+    "text": "A.8 Probabilistic coherence\nFor the top \\(M\\) words of a topic, probabilistic coherence averages, over every pair \\((i, j)\\) with \\(i\\) ranked above \\(j\\),\n\\[\nP(j \\text{ in a document} \\mid i \\text{ in the document}) -\nP(j \\text{ in a document}).\n\\]\nProbabilities are document frequencies in the training data. Positive values mean the topic’s words appear together more than chance; values near zero mean they appear together no more than independent words would.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/a-lda-math.html#hellinger-distance",
+    "href": "appendices/a-lda-math.html#hellinger-distance",
+    "title": "Appendix A — LDA in equations",
+    "section": "A.9 Hellinger distance",
+    "text": "A.9 Hellinger distance\nFor two probability distributions \\(\\mathbf p\\) and \\(\\mathbf q\\),\n\\[\nH(\\mathbf p, \\mathbf q) = \\frac{1}{\\sqrt 2}\n\\left\\lVert \\sqrt{\\mathbf p} - \\sqrt{\\mathbf q} \\right\\rVert_2,\n\\]\nwhich ranges from 0 (identical) to 1 (no overlap). It is Euclidean distance between square-root vectors, which is why Ward’s method applies to it (Chapter 4).\n\n\n\n\nBlei, David M., Andrew Y. Ng, and Michael I. Jordan. 2003. “Latent Dirichlet Allocation.” Journal of Machine Learning Research 3: 993–1022.\n\n\nChen, Jianfei, Kaiwei Li, Jun Zhu, and Wenguang Chen. 2016. “WarpLDA: A Cache Efficient O(1) Algorithm for Latent Dirichlet Allocation.” Proceedings of the VLDB Endowment 9 (10): 744–55.\n\n\nGriffiths, Thomas L., and Mark Steyvers. 2004. “Finding Scientific Topics.” Proceedings of the National Academy of Sciences 101: 5228–35.\n\n\nJones, Tommy. 2019. A Coefficient of Determination for Probabilistic Topic Models. https://arxiv.org/abs/1911.11061.",
     "crumbs": [
       "Appendices",
       "<span class='chapter-number'>A</span>  <span class='chapter-title'>LDA in equations</span>"
@@ -1253,7 +1352,62 @@
     "href": "appendices/b-tlda.html",
     "title": "Appendix B — tLDA and the prior weight",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis appendix is planned.",
+    "text": "B.1 Topics as priors\ntLDA, transfer LDA (Jones 2023), updates a fitted model with new data by turning the model’s estimate of each topic into the prior for the next fit. This appendix gives the construction refit() uses and what follows from it. The notation is from Appendix A.\nA Dirichlet prior \\(\\boldsymbol\\eta_k\\) acts like a set of pseudo-counts: the posterior mean of \\(\\boldsymbol\\beta_k\\) adds \\(\\eta_{kv}\\) to the count of word \\(v\\) as if it had been observed. So a prior can carry what an earlier model learned. After fitting a base model, the posterior for topic \\(k\\) is\n\\[\n\\boldsymbol\\beta_k \\mid \\text{base data} \\sim\n\\operatorname{Dirichlet}(\\mathbf n_k + \\boldsymbol\\eta_k).\n\\]\nUsing that posterior as the prior for new data is ordinary Bayesian updating, and fitting the new data with it is equivalent to fitting both corpora together, provided the topic assignments of the base data would not change.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>B</span>  <span class='chapter-title'>tLDA and the prior weight</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/b-tlda.html#the-prior-weight",
+    "href": "appendices/b-tlda.html#the-prior-weight",
+    "title": "Appendix B — tLDA and the prior weight",
+    "section": "B.2 The prior weight",
+    "text": "B.2 The prior weight\nrefit() lets you scale how much the old data count. With prior weight \\(a\\), the new prior for topic \\(k\\) is\n\\[\n\\boldsymbol\\eta_k^{\\text{new}} = a \\left(n_k + \\textstyle\\sum_v \\eta_{kv}\\right) \\hat{\\boldsymbol\\beta}_k.\n\\]\nIt has the shape of the old topic, \\(\\hat{\\boldsymbol\\beta}_k\\), and a total of \\(a\\) times the old topic’s tokens plus its old prior. Then:\n\n\\(a = 1\\) treats the base model’s data as if it were part of the new data.\n\\(a &lt; 1\\) discounts the old data: each old token counts for \\(a\\) new ones.\n\\(a &gt; 1\\) counts old tokens for more than new ones.\n$a = $ NA uses the base model’s eta unchanged. Only the starting point of the sampler carries over, so topics can move freely (Chapter 9).\n\nThe prior weight acts on the prior’s magnitude only. estimate_eta in refit() therefore leaves the transferred topics alone, since estimating their magnitude would override \\(a\\).",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>B</span>  <span class='chapter-title'>tLDA and the prior weight</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/b-tlda.html#a-chain-of-updates",
+    "href": "appendices/b-tlda.html#a-chain-of-updates",
+    "title": "Appendix B — tLDA and the prior weight",
+    "section": "B.3 A chain of updates",
+    "text": "B.3 A chain of updates\nIn a yearly chain (Chapter 10), each year’s prior is built from the previous model, whose own prior was built from the model before. Suppose each year contributes about \\(n\\) tokens to a topic. The prior’s total after \\(t\\) updates is then\n\\[\nS_t = a\\,(n + S_{t-1}) = a n + a^2 n + \\dots + a^t n + a^t S_0.\n\\]\nFor \\(a &lt; 1\\), this converges to\n\\[\nS_\\infty = \\frac{a}{1-a}\\, n,\n\\]\na fixed-size memory in which the data from \\(j\\) years ago count with weight \\(a^j\\). The effective memory is \\(a/(1-a)\\) years of data: 4 years at \\(a = 0.8\\), two-thirds of a year at \\(a = 0.4\\), and 9 years at \\(a = 0.9\\). For \\(a \\ge 1\\) the sum diverges: the prior keeps growing, each new year becomes a smaller fraction of it, and the topics eventually stop moving. Chapter 10 shows this at \\(a = 1.2\\).\nThe dissertation chose \\(a = 0.8\\) for its SBIR chain after simulations over a range of weights (Jones 2023). Those simulations predate the sampler correction of issue #85 and are worth rerunning with this memory interpretation in mind.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>B</span>  <span class='chapter-title'>tLDA and the prior weight</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/b-tlda.html#new-vocabulary",
+    "href": "appendices/b-tlda.html#new-vocabulary",
+    "title": "Appendix B — tLDA and the prior weight",
+    "section": "B.4 New vocabulary",
+    "text": "B.4 New vocabulary\nWords in the new data that the base model never saw have no column in \\(\\hat{\\mathbf B}\\). refit() gives them, in every topic, the 10th percentile of the new prior’s entries: small, so new words do not distort old topics, but not zero, so any topic can take them up. Their initial beta is set the same way.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>B</span>  <span class='chapter-title'>tLDA and the prior weight</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/b-tlda.html#new-topics",
+    "href": "appendices/b-tlda.html#new-topics",
+    "title": "Appendix B — tLDA and the prior weight",
+    "section": "B.5 New topics",
+    "text": "B.5 New topics\nadditional_k adds topics with no history. Each new topic’s prior has the average shape of the existing topics’ priors and a total of additional_eta_sum (default 250). Their entries of \\(\\boldsymbol\\alpha\\) are the median of the old \\(\\boldsymbol\\alpha\\). With estimate_eta, the magnitude of the new topics’ prior is estimated as in Appendix C; the transferred topics are unaffected.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>B</span>  <span class='chapter-title'>tLDA and the prior weight</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/b-tlda.html#initialization",
+    "href": "appendices/b-tlda.html#initialization",
+    "title": "Appendix B — tLDA and the prior weight",
+    "section": "B.6 Initialization",
+    "text": "B.6 Initialization\nrefit() starts the sampler from the old model rather than at random: each new document’s starting topic distribution comes from predict(method = \"dot\"), and the old beta is the starting word distribution for each topic. Starting near a good solution is part of why updates are fast and why topics keep their identities even when \\(a\\) is small or NA.\n\n\n\n\nJones, Tommy. 2023. “Latent Dirichlet Allocation for Natural Language Statistics.” PhD thesis, George Mason University.",
     "crumbs": [
       "Appendices",
       "<span class='chapter-number'>B</span>  <span class='chapter-title'>tLDA and the prior weight</span>"
@@ -1264,7 +1418,40 @@
     "href": "appendices/c-minka.html",
     "title": "Appendix C — Estimating the priors",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis appendix is planned.",
+    "text": "C.1 The idea\nestimate_alpha and estimate_eta estimate the priors from the data during sampling, following Minka (2000) as implemented in MALLET. This appendix gives the updates. The notation is from Appendix A.\nGiven the topic assignments, the counts \\(n_{dk}\\) are draws from a Dirichlet-multinomial (Pólya) distribution with parameter \\(\\boldsymbol\\alpha\\): each document draws \\(\\boldsymbol\\theta_d\\) from the Dirichlet, then \\(N_d\\) tokens from \\(\\boldsymbol\\theta_d\\). The same holds for \\(n_{kv}\\) and \\(\\boldsymbol\\eta_k\\). Maximizing the Pólya likelihood over the prior gives an estimate, and Minka derived simple fixed-point iterations for doing it.\nThe estimates alternate with sampling: every estimate_alpha iterations, tidylda takes the current counts, solves for the prior, and continues sampling under the new prior. Updates stop at burnin, so the posterior averages are computed under one fixed prior. hyperparameter_trace records each update.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>C</span>  <span class='chapter-title'>Estimating the priors</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/c-minka.html#alpha",
+    "href": "appendices/c-minka.html#alpha",
+    "title": "Appendix C — Estimating the priors",
+    "section": "C.2 alpha",
+    "text": "C.2 alpha\nThe Pólya log likelihood of the document-topic counts is\n\\[\n\\ell(\\boldsymbol\\alpha) = \\sum_d \\left[\n\\log\\Gamma(\\alpha_0) - \\log\\Gamma(N_d + \\alpha_0)\n+ \\sum_k \\left( \\log\\Gamma(n_{dk} + \\alpha_k) - \\log\\Gamma(\\alpha_k) \\right)\n\\right],\n\\]\nwith \\(\\alpha_0 = \\sum_k \\alpha_k\\). Setting its gradient to zero and rearranging gives Minka’s fixed point:\n\\[\n\\alpha_k \\leftarrow \\alpha_k \\,\n\\frac{\\sum_d \\left[ \\psi(n_{dk} + \\alpha_k) - \\psi(\\alpha_k) \\right]}\n{\\sum_d \\left[ \\psi(N_d + \\alpha_0) - \\psi(\\alpha_0) \\right]},\n\\]\nwhere \\(\\psi\\) is the digamma function. tidylda iterates it until the largest relative change is below \\(10^{-6}\\), or 20 times. Each entry is kept at or above \\(10^{-6}\\), because \\(\\alpha_k = 0\\) would be absorbing: its numerator would be zero forever.\nThe result is a full asymmetric vector, even if you started with a scalar. Topics that appear in many documents get larger \\(\\alpha_k\\); rare topics get smaller ones. The sum \\(\\alpha_0\\) measures how many topics a typical document mixes: small sums mean documents concentrate on few topics.\nFor integer \\(n\\), \\(\\psi(n + a) - \\psi(a) = \\sum_{i=0}^{n-1} 1/(a+i)\\). Since every document shares the same \\(\\alpha_k\\), the sums can be computed from a histogram of the counts, which makes each update very cheap.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>C</span>  <span class='chapter-title'>Estimating the priors</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/c-minka.html#eta",
+    "href": "appendices/c-minka.html#eta",
+    "title": "Appendix C — Estimating the priors",
+    "section": "C.3 eta",
+    "text": "C.3 eta\nEstimating every entry of \\(\\boldsymbol\\eta\\) would mean estimating \\(V\\) parameters per topic from one draw each, which is ill-posed. tidylda instead holds each topic’s prior shape fixed, \\(\\mathbf m_k = \\boldsymbol\\eta_k /\n\\sum_v \\eta_{kv}\\), and estimates one magnitude \\(s\\) shared by all topics, so that \\(\\boldsymbol\\eta_k = s\\, c_k\\, \\mathbf m_k\\) with the relative totals \\(c_k\\) also fixed. With a scalar \\(\\eta\\), this is just estimating the scalar.\nMinka’s fixed-mean precision update for \\(s\\), in the scalar case, is\n\\[\ns \\leftarrow s \\,\n\\frac{\\sum_k \\sum_v m_{kv} \\left[ \\psi(n_{kv} + s\\, m_{kv}) - \\psi(s\\, m_{kv}) \\right]}\n{\\sum_k \\left[ \\psi(n_k + s) - \\psi(s) \\right]}.\n\\]\nRather than iterate this, tidylda solves the same stationarity equation, numerator equal to denominator, by a safeguarded Newton iteration, which needs a few steps where the fixed point can need dozens.\nIf the word counts are no more spread out than sampling from the prior’s shape would produce, the likelihood keeps increasing with \\(s\\) and has no maximum. tidylda then stops at 10,000 times the topics’ token count and warns.\nBecause only the magnitude is estimated, a seeded matrix prior (Chapter 11) keeps its structure: each row keeps its shape, and a topic given four times another’s weight still has four times its weight. The estimate scales the whole matrix up or down.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>C</span>  <span class='chapter-title'>Estimating the priors</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/c-minka.html#things-to-know",
+    "href": "appendices/c-minka.html#things-to-know",
+    "title": "Appendix C — Estimating the priors",
+    "section": "C.4 Things to know",
+    "text": "C.4 Things to know\n\nStarting points matter. Sampling and estimation together form a coupled system that can settle at different points from different starts. Chapter 6 shows two stable solutions on the SBIR sample. Try more than one start and compare the likelihoods.\nThe estimates carry Monte Carlo noise from the single chain they are computed on. Check hyperparameter_trace for convergence before burnin.\noptimize_alpha is deprecated. Before version 0.1.0 it rescaled alpha by topic size every iteration while keeping its sum fixed; it is now mapped to estimate_alpha = 1.\n\n\n\n\n\nMinka, Thomas P. 2000. Estimating a Dirichlet Distribution. Microsoft Research.",
     "crumbs": [
       "Appendices",
       "<span class='chapter-number'>C</span>  <span class='chapter-title'>Estimating the priors</span>"
@@ -1275,7 +1462,7 @@
     "href": "appendices/d-glossary.html",
     "title": "Appendix D — Glossary",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis appendix is planned.",
+    "text": "a, prior weight. In refit(), how much the base model’s data count compared with the new data. 1 counts them equally; below 1 discounts them. NA keeps the old prior unchanged. See Chapter 9 and Appendix B.\nalpha. The Dirichlet prior on each document’s topic distribution. A scalar gives every topic the same prior; a vector of length k gives each its own. Smaller sums mean documents concentrate on fewer topics. See Chapter 6.\nBPE (byte-pair encoding). A tokenizer that splits text into subword pieces from a fixed vocabulary, as used by large language models. See Chapter 2.\nbeta. A k by vocabulary matrix. Row \\(k\\) is topic \\(k\\)’s probability distribution over words, \\(P(\\text{word} \\mid \\text{topic})\\).\nBurn-in. The iterations before the sampler has converged. With burnin set, tidylda averages the counts from the iterations after it. See Chapter 5.\nCoherence (probabilistic). For a topic’s top words, how much more often they appear together in documents than chance. Higher is better; near zero means the words do not co-occur. See Appendix A.\nDocument-term matrix (DTM). Documents in rows, terms in columns, counts in cells. tidylda’s input.\nDrift. Hellinger distance between a topic in one model and the same topic in an updated model. See Chapter 9 and Chapter 10.\neta. The Dirichlet prior on each topic’s word distribution. A scalar, a vector over words, or a k by vocabulary matrix. A matrix lets each topic have its own prior, which is what makes tLDA and seeding possible.\nExemplar document. A document with an unusually large share of one topic, used to read and label it. See Chapter 3.\nHellinger distance. A distance between probability distributions, from 0 (identical) to 1 (no overlap). See Chapter 4.\nk. The number of topics. See Chapter 6.\nlambda. A k by vocabulary matrix. Column \\(v\\) is word \\(v\\)’s distribution over topics, \\(P(\\text{topic} \\mid \\text{word})\\). Not the same as LDAvis’s relevance weight \\(\\lambda\\). See Chapter 3.\nLDA (latent Dirichlet allocation). A model in which each document is a mixture of topics and each topic is a distribution over words (Blei et al. 2003). See Appendix A.\nMinka estimation. Estimating alpha and the magnitude of eta from the data during sampling, with estimate_alpha and estimate_eta. See Appendix C.\nPrevalence. A topic’s share of all tokens in the corpus, in percent. The prevalence column of model$summary.\nR². The share of variation in word counts that the model explains, compared with predicting every document to be the average document (Jones 2019). See Appendix A.\nSeeding. Writing expert knowledge into a topic’s eta row, so that a topic forms around chosen words. See Chapter 11.\ntheta. A documents by k matrix. Row \\(d\\) is document \\(d\\)’s probability distribution over topics, \\(P(\\text{topic} \\mid \\text{document})\\).\ntLDA (transfer LDA). Updating a model with new data by using its topics as the prior for the next fit, via refit() (Jones 2023). See Chapter 9 and Appendix B.\nTerm co-occurrence matrix (TCM). Words in rows and columns; cells count how often two words appear near each other. See Chapter 15.\nToken. One occurrence of a term in a document. A document of 100 words has 100 tokens, though it may have fewer distinct terms.\nTopic. A probability distribution over the vocabulary; one row of beta.\nTopic family. A group of related topics, found by clustering topics. See Chapter 4.\nwarpLDA. The fast Metropolis-Hastings sampler tidylda uses to fit LDA (Chen et al. 2016). See Chapter 5.\n\n\n\n\nBlei, David M., Andrew Y. Ng, and Michael I. Jordan. 2003. “Latent Dirichlet Allocation.” Journal of Machine Learning Research 3: 993–1022.\n\n\nChen, Jianfei, Kaiwei Li, Jun Zhu, and Wenguang Chen. 2016. “WarpLDA: A Cache Efficient O(1) Algorithm for Latent Dirichlet Allocation.” Proceedings of the VLDB Endowment 9 (10): 744–55.\n\n\nJones, Tommy. 2019. A Coefficient of Determination for Probabilistic Topic Models. https://arxiv.org/abs/1911.11061.\n\n\nJones, Tommy. 2023. “Latent Dirichlet Allocation for Natural Language Statistics.” PhD thesis, George Mason University.",
     "crumbs": [
       "Appendices",
       "<span class='chapter-number'>D</span>  <span class='chapter-title'>Glossary</span>"
@@ -1286,7 +1473,40 @@
     "href": "appendices/e-troubleshooting.html",
     "title": "Appendix E — Troubleshooting",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis appendix is planned.",
+    "text": "E.1 Topics\nProblems that come up in practice, roughly in the order you meet them.\nEvery topic is full of the same words. Words like system, data, and research appear in almost every document. Read topics by lambda as well as beta (Chapter 3), add corpus-specific stop words, and drop terms that appear in most documents (Chapter 2).\nA topic is all boilerplate. Phrases that recur in a template, such as “this SBIR Phase I project”, form their own topics. That can be useful, since it soaks up the boilerplate. If you want them gone, find them with bigram counts and remove them before casting the matrix (Chapter 2).\nTopics change when I change the seed. Some topics are stable and others are not. Measure it by matching topics across seeds (Chapter 5). Unstable topics are often a sign that k is too large for them, or that they are splitting the same subject in different ways.\nI can’t find the topic I expected. Try a larger k, or seed it (Chapter 11).",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>E</span>  <span class='chapter-title'>Troubleshooting</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/e-troubleshooting.html#fitting",
+    "href": "appendices/e-troubleshooting.html#fitting",
+    "title": "Appendix E — Troubleshooting",
+    "section": "E.2 Fitting",
+    "text": "E.2 Fitting\nFitting is slow. Set threads to the number of cores. For many models, run them in parallel with threads = 1 each (Chapter 14). Results do not depend on threads.\nResults differ from an earlier version of tidylda. Version 0.1.0 replaced the Gibbs sampler with warpLDA, and the next release corrects a bias in it (issue #85). Models fitted with one version will not be reproduced exactly by another. Record packageVersion(\"tidylda\") with every analysis (Chapter 13).\nThe log likelihood has not leveled off. Run more iterations, and set burnin past the point where it levels off (Chapter 5).\nA warning that estimation will never run. estimate_alpha or estimate_eta is larger than burnin (or iterations), so no update falls before the end of burn-in. Use a smaller value.\nA warning that the eta magnitude hit its limit. The data put no upper bound on eta‘s magnitude, which happens when the topics’ word counts look like draws from the prior’s shape. It is most common with strong seeded priors. Check whether the prior is doing what you intended.\nEstimated priors depend on where they start. Estimation can settle at different points from different starting values (Chapter 6). Try more than one start.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>E</span>  <span class='chapter-title'>Troubleshooting</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/e-troubleshooting.html#prediction-and-updating",
+    "href": "appendices/e-troubleshooting.html#prediction-and-updating",
+    "title": "Appendix E — Troubleshooting",
+    "section": "E.3 Prediction and updating",
+    "text": "E.3 Prediction and updating\nA warning about documents with no common tokens. Some new documents have no words in the model’s vocabulary. Choose what predict() returns for them with no_common_tokens = \"zero\" or \"uniform\" (Chapter 8).\npredict() on one document returns a row named “1”. With a single-row matrix, predict() replaces the row name. Set it back with rownames().\npredict(method = \"dot\") looks too flat. The dot method is a fast approximation, and it spreads documents across topics. Use the default method = \"mh\" for anything you will report (Chapter 8).\nAfter refit(), the topics barely change. The prior weight is too high for the amount of new data. Try a smaller prior_weight (Chapter 9). In a chain of updates, a weight of 1 or more makes the prior grow without bound (Appendix B).\nAfter refit(), topics change into different subjects. The prior weight is too low, or NA. Raise it.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>E</span>  <span class='chapter-title'>Troubleshooting</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/e-troubleshooting.html#other-functions",
+    "href": "appendices/e-troubleshooting.html#other-functions",
+    "title": "Appendix E — Troubleshooting",
+    "section": "E.4 Other functions",
+    "text": "E.4 Other functions\nposterior() fails with an error about which. which is required: it names the documents (for theta) or topics (for beta) to draw for.\ncalc_prob_coherence() complains about vocabulary. beta and the document-term matrix must have the same terms, in name. Subset the matrix to colnames(beta) first.\nR² is not comparable between two models. R² depends on the document-term matrix. Compare models only on the same documents and the same vocabulary (Chapter 12).",
     "crumbs": [
       "Appendices",
       "<span class='chapter-number'>E</span>  <span class='chapter-title'>Troubleshooting</span>"
@@ -1297,7 +1517,40 @@
     "href": "appendices/f-migrating.html",
     "title": "Appendix F — Coming from other packages",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis appendix is planned.",
+    "text": "F.1 Input\nIf you have used topic models in R before, most of tidylda will look familiar. This appendix maps common tasks from three other packages.\ntidylda takes a document-term matrix as a dgCMatrix from the Matrix package, a quanteda dfm, a tm DocumentTermMatrix, or a slam simple_triplet_matrix. From a tidy table of counts, tidytext::cast_sparse() makes a dgCMatrix (Chapter 2).",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>F</span>  <span class='chapter-title'>Coming from other packages</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/f-migrating.html#from-topicmodels",
+    "href": "appendices/f-migrating.html#from-topicmodels",
+    "title": "Appendix F — Coming from other packages",
+    "section": "F.2 From topicmodels",
+    "text": "F.2 From topicmodels\n\n\n\n\n\n\n\ntopicmodels\ntidylda\n\n\n\n\nLDA(dtm, k, method = \"Gibbs\", control = list(iter, burnin, alpha, delta, seed))\nset.seed(); tidylda(dtm, k, iterations, burnin, alpha, eta)\n\n\nposterior(model)$terms\nmodel$beta\n\n\nposterior(model)$topics\nmodel$theta\n\n\nterms(model, 10)\nmodel$summary$top_terms, or tidy(model, \"beta\") with slice_max()\n\n\ntidy(model, matrix = \"beta\")\ntidy(model, matrix = \"beta\")\n\n\ntidy(model, matrix = \"gamma\")\ntidy(model, matrix = \"theta\")\n\n\nposterior(model, newdata)\npredict(model, new_data)\n\n\nperplexity(model, newdata)\nR² on new data (Chapter 8)\n\n\n\ntopicmodels calls the word prior delta; tidylda calls it eta. The variational method (method = \"VEM\") has no counterpart in tidylda.",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>F</span>  <span class='chapter-title'>Coming from other packages</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/f-migrating.html#from-textminer",
+    "href": "appendices/f-migrating.html#from-textminer",
+    "title": "Appendix F — Coming from other packages",
+    "section": "F.3 From textmineR",
+    "text": "F.3 From textmineR\ntidylda grew out of textmineR’s LDA, by the same author, so the ideas carry over directly.\n\n\n\n\n\n\n\ntextmineR\ntidylda\n\n\n\n\nFitLdaModel(dtm, k, iterations, burnin, alpha, beta)\ntidylda(dtm, k, iterations, burnin, alpha, eta)\n\n\nmodel$phi\nmodel$beta\n\n\nmodel$theta\nmodel$theta\n\n\nmodel$gamma\nmodel$lambda\n\n\nCalcProbCoherence(phi, dtm, M)\ncalc_prob_coherence(beta, dtm, m)\n\n\nCalcTopicModelR2()\ncalc_r2 = TRUE when fitting\n\n\npredict(model, newdata, method = \"gibbs\")\npredict(model, new_data, method = \"mh\")\n\n\noptimize_alpha = TRUE\nestimate_alpha (Chapter 6)\n\n\n\nNote the renaming: textmineR’s word prior is beta and its topic-word matrix is phi; in tidylda the prior is eta and the matrix is beta, following the tidytext convention. textmineR’s CreateDtm() and CreateTcm() have no counterparts; use tidytext or quanteda (Chapter 2, Chapter 15).",
+    "crumbs": [
+      "Appendices",
+      "<span class='chapter-number'>F</span>  <span class='chapter-title'>Coming from other packages</span>"
+    ]
+  },
+  {
+    "objectID": "appendices/f-migrating.html#from-stm",
+    "href": "appendices/f-migrating.html#from-stm",
+    "title": "Appendix F — Coming from other packages",
+    "section": "F.4 From stm",
+    "text": "F.4 From stm\nThe structural topic model (Roberts et al. 2014) puts document covariates inside the model. tidylda does not; it estimates topics first and relates them to covariates afterward (Chapter 7).\n\n\n\n\n\n\n\nstm\ntidylda\n\n\n\n\nstm(documents, vocab, K, prevalence = ~ x, data)\ntidylda(dtm, k), then regress theta on x\n\n\nlabelTopics(model)\ntidy(model, \"beta\") and tidy(model, \"lambda\")\n\n\nfindThoughts(model, texts)\nexemplar documents from theta (Chapter 3)\n\n\nestimateEffect(~ x, model, metadata)\nregression over posterior() draws with Rubin’s rules (Chapter 7)\n\n\nsearchK()\na sweep over k (Chapter 6)\n\n\nfitNewDocuments()\npredict()\n\n\n\nWhen covariates are central to the question, and especially when they should shape the topics’ content, stm is the better tool. tidylda’s strengths are speed, refit(), and matrix priors.\n\n\n\n\nRoberts, Margaret E., Brandon M. Stewart, Dustin Tingley, et al. 2014. “Structural Topic Models for Open-Ended Survey Responses.” American Journal of Political Science 58 (4): 1064–82.",
     "crumbs": [
       "Appendices",
       "<span class='chapter-number'>F</span>  <span class='chapter-title'>Coming from other packages</span>"
