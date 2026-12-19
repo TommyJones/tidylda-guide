@@ -14,7 +14,7 @@ source("R/helpers.R")
 sbir <- load_sbir()
 
 raw_words <- sbir |>
-  mutate(text = paste(award_title, abstract)) |>
+  transmute(award_id, text = paste(award_title, abstract)) |>
   unnest_tokens(output = word, input = text)
 
 doc_lengths <- count(raw_words, award_id)

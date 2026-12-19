@@ -48,12 +48,14 @@ bibliography: references.bib
 
 execute:
   freeze: auto
+  cache: true
   warning: false
   message: false
 
 knitr:
   opts_chunk:
     comment: "#>"
+    autodep: true
     collapse: true
     fig-align: center
     out-width: "100%"

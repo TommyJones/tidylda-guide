@@ -8,7 +8,7 @@ goes deeper on one part of the analysis than the last.
 
 **Read it online:** <https://tommyjones.github.io/tidylda-guide/>
 
-The guide is a work in progress. Chapters marked "Not written yet" are planned.
+The guide is a first draft, under revision.
 
 ## Running the code
 
@@ -36,9 +36,25 @@ and is downloaded on first use by `load_sbir(sample = FALSE)` in
 ## Building the book
 
 The book is a [Quarto](https://quarto.org) book. Render it with
-`quarto render`. Computations are frozen (`_freeze/`, committed), so a chapter
-re-runs only when its source changes. Pushing to `main` publishes the book to
-GitHub Pages through `.github/workflows/publish.yml`.
+`quarto render`, or one chapter with `quarto render chapters/<file>.qmd`.
+Pushing to `main` publishes the book to GitHub Pages through
+`.github/workflows/publish.yml`.
+
+Two layers keep renders fast:
+
+- **Freezing.** Results are frozen in `_freeze/`, which is committed. A
+  full-book render re-runs only chapters whose source changed, and CI never
+  runs R at all. After changing a chapter, commit its `_freeze/` folder.
+- **Chunk caching.** Within a chapter, knitr caches each chunk in
+  `chapters/<file>_cache/` (local, not committed). An edit to prose re-runs
+  nothing. An edit to a chunk re-runs that chunk and the chunks that use
+  objects it creates (`autodep`). `.Rprofile` adds to each chunk's cache key
+  the random seed it starts from, the files in `R/` and `data/`, and the
+  installed tidylda build, so changing any of those re-runs what they affect.
+
+The cache cannot see anything else outside the chapter, such as an update to
+another package or a file in `results/`. After one of those, render with
+`quarto render chapters/<file>.qmd --cache-refresh`.
 
 ## License
 

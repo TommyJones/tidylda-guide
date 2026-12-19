@@ -44,7 +44,7 @@ lowercases the text, strips punctuation, and splits it into words:
 ```{r}
 #| label: raw-words
 raw_words <- sbir |>
-  mutate(text = paste(award_title, abstract)) |>
+  transmute(award_id, text = paste(award_title, abstract)) |>
   unnest_tokens(output = word, input = text)
 
 doc_lengths <- count(raw_words, award_id)
