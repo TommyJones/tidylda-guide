@@ -1,7 +1,251 @@
 # Validating and reporting {#sec-validation}
 
-::: {.callout-important}
-## Not written yet
+A topic model always produces topics. Give it a corpus and a `k`, and it
+returns `k` distributions over words, whether or not they correspond to
+anything a reader would recognize. Everything in Parts II and III helps make
+better topics; none of it shows that a topic *measures* what its label says.
+That takes people.
 
-This chapter is planned. It will cover: Checking that topics measure what we say they measure, and reporting a topic model analysis so others can evaluate and reproduce it.
-:::
+This chapter covers the human side of a topic model study: checks that
+people can do to validate topics, and what to write down so that others can
+judge and reproduce the work.
+
+## The model
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+source("R/sbir-labels.R")
+```
+
+```{r}
+#| label: fit
+sbir <- load_sbir()
+
+dtm <- sbir_dtm(sbir)
+
+set.seed(1983)
+
+model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  threads = 4,
+  verbose = FALSE
+)
+
+topic_labels <- label_topics(model)
+```
+
+## What validation means
+
+Three questions, increasingly demanding [@ying2022topics]:
+
+1. **Are the topics coherent?** Does each topic's vocabulary hang together,
+   so that a person can tell which words belong?
+2. **Do the labels fit?** Does a topic's label describe what the topic picks
+   out, as judged by people who did not write the label?
+3. **Do the topics measure the concept?** When a document scores high on a
+   topic, is that document actually about the concept the research needs?
+
+Coherence scores (@sec-fitting) answer a version of the first question
+automatically. The others need human judgment, collected in a way that does
+not just ask the analyst to agree with themselves.
+
+## Word intrusion
+
+The classic test of coherence [@chang2009reading]. Show a rater a topic's
+top words with one *intruder*: a word that is probable in some other topic
+but improbable in this one. If the topic is coherent, the intruder stands
+out, and raters find it. If raters cannot find the intruder more often than
+by chance, the topic's words do not form a recognizable group.
+
+Building the tasks takes a few lines:
+
+```{r}
+#| label: word-intrusion
+make_word_intrusion <- function(model, n_words = 5, seed = 1) {
+  set.seed(seed)
+
+  beta <- tidy(model, matrix = "beta")
+
+  top_words <- beta |>
+    group_by(topic) |>
+    slice_max(beta, n = n_words, with_ties = FALSE) |>
+    ungroup()
+
+  map_dfr(unique(top_words$topic), \(k) {
+    own <- filter(top_words, topic == k)$token
+
+    # An intruder: in the top words of another topic, and in the bottom half
+    # of this topic's words
+    this_topic <- filter(beta, topic == k)
+    unlikely_here <- this_topic$token[this_topic$beta < median(this_topic$beta)]
+
+    candidates <- top_words |>
+      filter(topic != k, token %in% unlikely_here) |>
+      pull(token)
+
+    intruder <- sample(candidates, 1)
+
+    tibble(
+      task = k,
+      words = paste(sample(c(own, intruder)), collapse = ", "),
+      intruder = intruder
+    )
+  })
+}
+
+word_tasks <- make_word_intrusion(model)
+
+head(word_tasks)
+```
+
+The `words` column goes to the raters, shuffled and without the topic number;
+the `intruder` column is the answer key. A topic's **model precision** is the
+share of raters who chose the intruder. With six words, chance is one in six.
+
+```{r}
+#| label: score-word-intrusion
+#| eval: false
+# Each rater's responses: one row per task, with the word they chose
+responses <- read_csv("word-intrusion-responses.csv")
+
+responses |>
+  left_join(word_tasks, by = "task") |>
+  group_by(task) |>
+  summarise(model_precision = mean(choice == intruder))
+```
+
+## Topic intrusion
+
+The same idea for documents. Show a rater a document and four topics, each
+summarized by its top words: three topics the document actually uses, and one
+it does not. A rater who reads the document should be able to spot the topic
+that does not belong. This checks `theta`: whether the topics the model
+assigns to a document are the ones a reader sees in it.
+
+```{r}
+#| label: topic-intrusion
+make_topic_intrusion <- function(model, documents, n_tasks = 20, seed = 1) {
+  set.seed(seed)
+
+  topic_words <- model$summary |>
+    select(topic, top_terms)
+
+  sampled <- sample(rownames(model$theta), n_tasks)
+
+  map_dfr(sampled, \(doc) {
+    shares <- model$theta[doc, ]
+    present <- order(shares, decreasing = TRUE)[1:3]
+    intruder <- sample(which(shares < 0.01), 1)
+
+    tibble(
+      award_id = doc,
+      abstract = documents$abstract[documents$award_id == doc],
+      topics = list(sample(c(present, intruder))),
+      intruder = intruder
+    )
+  }) |>
+    mutate(
+      choices = map_chr(topics, \(t) {
+        paste(topic_words$top_terms[t], collapse = " | ")
+      })
+    )
+}
+
+topic_tasks <- make_topic_intrusion(model, sbir)
+
+topic_tasks |>
+  select(award_id, choices, intruder) |>
+  head(3)
+```
+
+## Validating labels and measurement
+
+Intrusion tasks check that topics are recognizable. They do not check that a
+topic measures the concept a study needs. @ying2022topics propose tasks for
+that, including **label validation**: raters see a document's top topics,
+with labels, and choose the label that fits the document best. If the label
+the analyst wrote is the one raters choose, the label carries meaning beyond
+the analyst's interpretation.
+
+When a topic is used as a measurement, as in @sec-metadata, a stronger check
+compares it with an independent measure. For SBIR, an award's agency, or a
+program officer's own categories, could serve. The question is not whether
+they agree perfectly, but whether the topic tracks the concept where it
+should and not where it should not.
+
+## Practical advice
+
+- **Use people who did not build the model.** The analyst's labels are a
+  hypothesis; validation tests it.
+- **Sample enough.** A few raters per task and at least a few tasks per topic.
+  Crowdsourcing platforms make this cheap [@ying2022topics].
+- **Validate the topics you report.** A study that uses five of twenty topics
+  needs strong evidence about those five.
+- **Read documents.** Exemplars (@sec-reading) are the fastest check of all,
+  and they catch problems no statistic will, such as a topic that is really
+  boilerplate.
+
+## What to report
+
+A topic model study involves many choices, and each one changes the topics.
+@maier2018lda lay out a checklist for communication research that applies
+equally here. For a tidylda study, report:
+
+| Stage | What to report |
+|---|---|
+| Corpus | Source, date range, sampling, number of documents |
+| Preprocessing | Cleaning, tokenizer, stop words, n-grams, pruning thresholds, final vocabulary size |
+| Model | `k` and how it was chosen; `alpha` and `eta`, fixed or estimated, with final values |
+| Fitting | `iterations`, `burnin`, the seed, the tidylda version |
+| Diagnostics | Convergence (the trace), R², coherence, stability across seeds |
+| Transfer learning | Base model, `prior_weight`, `additional_k`, the order of updates |
+| Validation | Which human tasks, how many raters, the results |
+| Interpretation | Labels, who wrote them, and exemplar documents |
+
+Most of the model's part can be taken from the model itself:
+
+```{r}
+#| label: report
+glance(model)
+
+model$call
+
+packageVersion("tidylda")
+```
+
+`model$call` records every argument the fit was called with. Keep the seed
+next to it, since the call does not include it.
+
+## Saving and sharing a model
+
+A fitted model is an ordinary R object. Save it with `saveRDS()` or
+`readr::write_rds()`:
+
+```{r}
+#| label: size
+format(object.size(model), units = "MB")
+```
+
+The model contains `theta`, `beta`, `lambda`, the priors, and the sampler's
+counts, which `refit()` and `posterior()` need. The counts make the object
+larger, but without them the model cannot be updated. Share the saved model
+along with the code that built the document-term matrix, so others can apply
+the model to new documents with exactly the same preprocessing.
+
+## Summary
+
+- Topics are hypotheses about the corpus. Validation tests them with people.
+- Word intrusion checks topics' vocabularies; topic intrusion checks their
+  assignment to documents; label validation checks the labels.
+- Report every choice from corpus to labels, and the seed.
+- Save the full model object; its counts are what make it updatable.
