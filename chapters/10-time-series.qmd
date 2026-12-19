@@ -1,7 +1,454 @@
 # Topics over time {#sec-time-series}
 
-::: {.callout-important}
-## Not written yet
+SBIR has funded small-business research since 1983. Over four decades its
+subjects changed: expert systems gave way to machine learning, the internet
+brought cybersecurity, a pandemic brought COVID-19 research. A single model
+of all forty years would blur these changes together. Separate models for
+each year would capture each year well, but their topics would not line up:
+topic 12 in 1995 would have nothing to do with topic 12 in 1996.
 
-This chapter is planned. It will cover: A chain of models, one per year from 1983 to 2023, each built on the last: topic drift, topic births, and the trajectories of topics' prevalence and vocabulary.
+A chain of `refit()` updates does both. Fit a model on the first years, then
+update it one year at a time. Each year's model starts from the last one's
+topics, so topics keep their identities, while the new year's awards move
+them, extend their vocabularies, and add new topics. This is the analysis
+tLDA was built for [@jones2023latent].
+
+This chapter uses the full corpus of 176,606 awards from 1983 to 2023, so its
+models are fitted ahead of time.
+
+## The chain
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidylda)
+library(ggrepel)
+
+source("R/helpers.R")
+```
+
+The script `scripts/fit-time-series.R` builds the chain. Its core is a short
+loop:
+
+```{r}
+#| label: chain-code
+#| eval: false
+sbir <- load_sbir(sample = FALSE)
+
+set.seed(1983)
+
+model <- tidylda(
+  data = period_dtm(1983:1985),
+  k = 25,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  threads = 6
+)
+
+for (year in 1986:2023) {
+  model <- refit(
+    object = model,
+    new_data = period_dtm(year),
+    iterations = 1000,
+    burnin = 800,
+    prior_weight = 0.8,
+    additional_k = 1,
+    calc_r2 = TRUE,
+    threads = 6
+  )
+}
+```
+
+Some choices to note:
+
+- **The base model pools 1983 to 1985.** The program's first year has only
+  368 awards in this data, too few to support 25 topics.
+- **Each year's matrix is pruned on its own awards** by `period_dtm()`, as in
+  chapter 2. Each year's model therefore adds the terms that came into use
+  that year.
+- **One new topic per year** (`additional_k = 1`) gives new subjects
+  somewhere to go. Not every new topic catches on.
+- **`prior_weight = 0.8`**, the value the dissertation chose. Below we
+  compare chains at 0.4 and 1.2.
+
+Each chain takes about fifteen minutes on six threads. The full models would
+take several gigabytes, so the script keeps a summary of each year: its topic
+summary, `theta`, each topic's 25 most probable terms, and how far each topic
+moved from the year before. The results are attached to the guide's GitHub
+release, and `load_result()` downloads them on first use:
+
+```{r}
+#| label: load
+chain_results <- load_result("time-series-a0.8.rds")
+
+chain <- chain_results$chain
+
+final_model <- chain_results$final_model
+
+final_model
+```
+
+The 2023 model has `r nrow(final_model$beta)` topics: the 25 it started with
+and one added in each of the 38 years after. It knows
+`r scales::comma(ncol(final_model$beta))` terms.
+
+```{r}
+#| label: tidy-chain
+yearly_summary <- map_dfr(chain, \(period) {
+  period$summary |>
+    select(topic, prevalence, coherence, top_terms) |>
+    mutate(year = period$year)
+})
+
+yearly_terms <- map_dfr(chain, \(period) {
+  mutate(period$top_terms, year = period$year)
+})
+
+yearly_drift <- map_dfr(chain[-1], \(period) {
+  mutate(period$drift, year = period$year)
+})
+
+# A topic's identity: the topic in which a term is most probable in 2023
+chain_topic <- function(term) {
+  unname(which.max(final_model$beta[, term]))
+}
+```
+
+## One topic across forty years
+
+Topic `r chain_topic("expert")` is one of the original 25. Follow its five
+most probable terms through the chain:
+
+```{r}
+#| label: ai-topic
+ai_topic <- chain_topic("expert")
+
+yearly_terms |>
+  filter(topic == ai_topic, year %in% c(1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2023)) |>
+  group_by(year) |>
+  slice_max(beta, n = 5, with_ties = FALSE) |>
+  summarise(top_terms = paste(token, collapse = ", "))
+```
+
+In 1985 it is a topic about expert systems: software that encoded human
+knowledge as rules, the artificial intelligence of the time. By 2023 its top
+terms are training, learning, and machine learning. The topic stayed one topic, its
+vocabulary updated year by year, and the chain recorded the change in the
+field's language.
+
+```{r}
+#| label: fig-ai-terms
+#| fig-height: 4.5
+#| fig-cap: "The probability of five terms in the topic that began as expert systems, by year. A line is missing in years when the term was not among the topic's 25 most probable terms."
+#| fig-alt: >
+#|   A line chart from 1985 to 2023 with five lines. Expert and knowledge
+#|   peak around 1989 and then decline; expert drops out of the topic's top
+#|   terms after 2007. Training rises from the 1990s and is the most probable
+#|   term from about 1995 on. Learning rises slowly, then steeply after 2013,
+#|   nearly reaching training by 2023. Machine learning appears in 2018 and
+#|   rises to about 0.012.
+ai_terms <- c("expert", "knowledge", "training", "learning", "machine learning")
+
+yearly_terms |>
+  filter(topic == ai_topic, token %in% ai_terms) |>
+  complete(year = map_dbl(chain, "year"), token = ai_terms) |>
+  ggplot(aes(year, beta, color = token)) +
+  geom_line(linewidth = 0.9) +
+  geom_text_repel(
+    # label each line at its last year
+    data = \(d) d |> filter(!is.na(beta)) |> group_by(token) |> slice_max(year) |> ungroup(),
+    aes(label = token),
+    hjust = 0, nudge_x = 1, direction = "y", segment.color = NA, size = 3.5
+  ) +
+  scale_color_manual(values = okabe_ito[c(1, 2, 3, 5, 6)], guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0.02, 0.15))) +
+  labs(x = NULL, y = "Probability in topic (beta)") +
+  theme_guide()
+```
+
+Lines appear only in years when a term was among the topic's 25 most
+probable terms, because that is all the script kept. The model itself has
+every term in every year.
+
+## Topic births
+
+Each year adds one topic. Some find a subject that was new that year and
+grow; others pick up leftovers and stay small. Which subjects arrived when?
+
+```{r}
+#| label: births
+births <- yearly_summary |>
+  group_by(topic) |>
+  summarise(
+    born = min(year),
+    prevalence_2023 = prevalence[year == max(year)]
+  ) |>
+  filter(born > 1985) |>
+  left_join(
+    yearly_summary |> filter(year == 2023) |> select(topic, top_terms),
+    by = "topic"
+  )
+
+births |>
+  filter(born >= 2004) |>
+  print(n = Inf, width = Inf)
+```
+
+Many of these are recognizable: a cybersecurity topic born in 2006, deep
+learning and supply chains in 2017, opioids in 2018, artificial intelligence
+for the Air Force in 2019, COVID-19 in 2021. A topic's birth year is when the
+chain gave it a place, which is not necessarily when the subject first
+appeared. A subject has to be large enough in one year's awards to claim the
+new topic; until then its words are spread across older topics.
+
+```{r}
+#| label: fig-births
+#| fig-height: 5
+#| fig-cap: "Prevalence by year of five topics added during the chain, from the year each was added."
+#| fig-alt: >
+#|   Five small line charts, each starting in its topic's birth year. AI,
+#|   from 2019, is the largest, near 2% at first and about 1.5% by 2023.
+#|   Cybersecurity, from 2006, hovers between 0.8% and 1.2%. Deep learning,
+#|   from 2017, moves between 0.8% and 1.1%. Opioids starts at 1.2% in 2018
+#|   and falls to about 0.8%. COVID-19 starts at 1% in 2021 and falls to 0.7%
+#|   by 2023.
+born_topics <- c(
+  Cybersecurity = chain_topic("cyber"),
+  `Deep learning` = chain_topic("deep learning"),
+  Opioids = chain_topic("opioid"),
+  AI = chain_topic("ai"),
+  `COVID-19` = chain_topic("covid")
+)
+
+yearly_summary |>
+  filter(topic %in% born_topics) |>
+  mutate(name = names(born_topics)[match(topic, born_topics)]) |>
+  ggplot(aes(year, prevalence / 100)) +
+  geom_line(color = okabe_ito[5], linewidth = 0.9) +
+  geom_point(color = okabe_ito[5], size = 1) +
+  facet_wrap(~ name, nrow = 1) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = NULL, y = "Prevalence") +
+  theme_guide()
+```
+
+## Drift
+
+How far does a topic move in a year? The script recorded each topic's
+Hellinger distance from its previous version, padding the previous version
+with zeros for new terms (@sec-refit):
+
+```{r}
+#| label: fig-drift
+#| fig-height: 4
+#| fig-cap: "Each topic's Hellinger distance from its previous year's version. The line is the median across topics."
+#| fig-alt: >
+#|   A scatter of points for every topic in every year from 1986 to 2023,
+#|   with a line through the median. The median falls from about 0.13 in the
+#|   late 1980s to about 0.05 by the 2010s. There is a dip to almost zero in
+#|   2000 and a spike to about 0.16 in 2001.
+yearly_drift |>
+  ggplot(aes(year, drift)) +
+  geom_jitter(width = 0.2, height = 0, alpha = 0.25, color = okabe_ito[5]) +
+  stat_summary(fun = median, geom = "line", color = "black", linewidth = 0.9) +
+  labs(x = NULL, y = "Hellinger distance from previous year") +
+  theme_guide()
+```
+
+Drift is largest early. The base model rests on three small years, so each
+early update moves it substantially. As the prior accumulates, each new year
+moves the topics less. Two years stand out:
+
+- **2000** barely moved anything. The data have only 372 awards for 2000,
+  against thousands in the years around it: the snapshot is incomplete. With
+  little data and the prior at full weight, the model stayed where it was.
+- **2001** moved everything. It is the first year with the program's full
+  modern volume, about 5,300 awards, after a year with almost none.
+
+Any analysis of change over time should treat 2000 with suspicion. That
+applies to prevalence too: one year's topic shares rest on that year's
+awards.
+
+## Prevalence over time
+
+With topics that keep their identities, prevalence becomes a time series. A
+few of the original topics:
+
+```{r}
+#| label: fig-prevalence
+#| fig-height: 5
+#| fig-cap: "Prevalence by year of six of the original 25 topics, named by their top terms in 2023."
+#| fig-alt: >
+#|   Six small line charts from 1985 to 2023, without 2000. The topic led by
+#|   treatment, studies, and drug is between 1% and 5% before 2000, jumps in
+#|   2001, and rises to between 7% and 10% after. The topic led by health,
+#|   care, and patients fluctuates between about 1% and 6%. The laser,
+#|   energy, and aircraft topics decline gradually. The training and learning
+#|   topic declines slightly, from about 4% to 3%.
+original_topics <- c(
+  chain_topic("expert"),
+  chain_topic("treatment"),
+  chain_topic("care"),
+  chain_topic("battery"),
+  chain_topic("laser"),
+  chain_topic("flight")
+)
+
+# All six must be among the original 25, and distinct
+stopifnot(all(original_topics <= chain_results$base_k), !anyDuplicated(original_topics))
+
+topic_names <- yearly_summary |>
+  filter(year == 2023, topic %in% original_topics) |>
+  mutate(name = map_chr(str_split(top_terms, ", "), \(t) paste(t[1:3], collapse = ", "))) |>
+  select(topic, name)
+
+yearly_summary |>
+  filter(topic %in% original_topics, year != 2000) |>
+  left_join(topic_names, by = "topic") |>
+  ggplot(aes(year, prevalence / 100)) +
+  geom_line(color = okabe_ito[5], linewidth = 0.9) +
+  facet_wrap(~ name, labeller = label_wrap_gen(25)) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, NA)) +
+  labs(x = NULL, y = "Prevalence") +
+  theme_guide()
+```
+
+The plot leaves out 2000. Several older topics, such as lasers and aircraft,
+lose ground as later topics take a share of the program. The biomedical topic
+jumps in 2001, the year the data go from a few thousand awards to more than
+five thousand, with a larger share from Health and Human Services. Before
+reading a series as a change in research, check whether the composition of
+the data changed at the same time.
+
+Combined with each year's `theta` and the award amounts, these series give
+dollars by topic over time, exactly as in @sec-metadata.
+
+## Choosing the prior weight
+
+The weight controls how much each year's topics are held to the last year's.
+We ran the same chain at 0.4 and 1.2 as well:
+
+```{r}
+#| label: weights
+chains <- c(0.4, 0.8, 1.2) |>
+  set_names() |>
+  map(\(a) load_result(paste0("time-series-a", a, ".rds"))$chain)
+
+weight_comparison <- imap_dfr(chains, \(weight_chain, weight) {
+  tibble(
+    prior_weight = weight,
+    year = map_dbl(weight_chain, "year"),
+    r2 = map_dbl(weight_chain, "r2"),
+    coherence = map_dbl(weight_chain, \(p) mean(p$summary$coherence, na.rm = TRUE)),
+    median_drift = map_dbl(weight_chain, \(p) {
+      if (is.null(p$drift)) NA else median(p$drift$drift)
+    })
+  )
+})
+```
+
+```{r}
+#| label: fig-weights
+#| fig-height: 4
+#| fig-cap: "R², mean coherence, and median topic drift by year, for chains with three prior weights. 2000 is omitted."
+#| fig-alt: >
+#|   Three line charts by year, each with three lines for prior weights 0.4,
+#|   0.8, and 1.2. R² is highest at 0.4, slightly lower at 0.8, and much lower
+#|   at 1.2. Coherence is similar at 0.4 and 0.8 and lower at 1.2 after 2010.
+#|   Median drift is about 0.11 per year at 0.4 after 2005 and about 0.05 at
+#|   0.8, while at 1.2 it falls steadily to nearly zero by 2010.
+weight_comparison |>
+  filter(year != 2000) |>
+  pivot_longer(c(r2, coherence, median_drift), names_to = "measure") |>
+  mutate(
+    measure = factor(
+      measure,
+      levels = c("r2", "coherence", "median_drift"),
+      labels = c("R²", "Mean coherence", "Median drift")
+    )
+  ) |>
+  ggplot(aes(year, value, color = prior_weight)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~ measure, scales = "free_y") +
+  scale_color_manual(values = okabe_ito[c(1, 5, 6)]) +
+  labs(x = NULL, y = NULL, color = "Prior weight") +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+```{r}
+#| label: weight-averages
+weight_comparison |>
+  filter(year != 2000) |>
+  group_by(prior_weight) |>
+  summarise(across(c(r2, coherence, median_drift), \(x) mean(x, na.rm = TRUE)))
+```
+
+A lower weight lets each year's data move the topics further, so drift is
+larger, and the topics fit each year's awards better. At 0.8 the topics move
+about half as much per year, at a small cost in fit. At 1.2 something
+different happens: drift falls toward zero and stays there. By 2010 the
+topics have stopped changing, and the fit to each new year suffers.
+
+::: {.callout-note}
+## Prior weight as memory
+
+The prior for each year is the prior weight times the previous model's
+topic counts, which include *its* prior. So the prior compounds. If each year
+contributes about $n$ tokens to a topic, then with weight $a$ the prior
+settles at roughly
+
+$$
+a n + a^2 n + a^3 n + \dots = \frac{a}{1 - a}\, n
+$$
+
+when $a < 1$: a weighted memory of past years in which each year counts $a$
+times as much as the one after it. A weight of 0.8 remembers about four
+years' worth of data; 0.4, less than one. With $a \ge 1$ the sum never
+settles, the prior grows without bound, and eventually no single year can
+move the topics, as in the 1.2 chain above.
 :::
+
+Which matters more depends on the question. Lower weights also gave slightly
+more coherent topics here. To measure change *in* topics, such as the
+vocabulary of AI, you need topics that are allowed to move. To measure change
+*between* topics, such as shifts in prevalence, you want topics that stay the
+same subject from year to year. A weight below 1 is needed either way.
+
+::: {.callout-note collapse="true"}
+## Why not fit each year separately?
+
+Separate models fit each year as well as possible, but their topics have no
+connection to one another. To track a topic, you would have to match it
+across every pair of adjacent years, say by Hellinger distance as in
+@sec-fitting. Matching is fragile: two topics may split or merge, a topic may
+have no good match, and errors compound across forty years. With `refit()`,
+the correspondence is built into the model.
+:::
+
+::: {.callout-tip}
+## A fixed vocabulary: BPE tokens
+
+Each year's update here adds that year's new terms, and the vocabulary grows
+from about 5,000 terms to over 30,000. Every model in the chain has a
+different vocabulary, which is why the drift calculation needs padding.
+
+@sec-text-to-dtm showed an alternative: a subword tokenizer such as GPT-2's
+has a fixed vocabulary of 50,257 tokens. A chain built on BPE tokens has the
+same columns in every year, with no new terms to add and nothing to pad, at
+the cost of topics described in subword pieces.
+:::
+
+## Summary
+
+- A chain of `refit()` updates gives topics that keep their identities across
+  years while their vocabularies change.
+- `additional_k = 1` each year gives new subjects a place. Read a topic's
+  birth year as when the subject became large enough to claim it.
+- Drift, prevalence, and vocabulary change are all time series once topics
+  keep their identities.
+- Check each year's data. A year with too few documents barely moves the
+  model, and its prevalence estimates are unreliable.
+- The prior weight trades stability for fit. Choose it according to whether
+  the analysis is about change within topics or between them.

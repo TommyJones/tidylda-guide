@@ -75,3 +75,30 @@ hellinger_between <- function(a, b) {
   # rows of a against rows of b
   sqrt(pmax(outer(rowSums(a^2), rowSums(b^2), "+") - 2 * a %*% t(b), 0)) / sqrt(2)
 }
+
+# Precomputed results ------------------------------------------------------------
+
+# Long fits (the yearly chains of chapter 10) are run once by scripts in
+# scripts/ and their results attached to the guide's "results" GitHub Release.
+results_release_url <- paste0(
+  "https://github.com/TommyJones/tidylda-guide/releases/download/results/"
+)
+
+#' Load a precomputed result, downloading it on first use
+#'
+#' @param file The file name, such as "time-series-a0.8.rds".
+#' @param results_dir Where results are kept locally.
+#' @return The object stored in the file.
+load_result <- function(file, results_dir = "results") {
+  path <- file.path(results_dir, file)
+
+  if (!file.exists(path)) {
+    dir.create(results_dir, showWarnings = FALSE)
+    message("Downloading ", file, " to ", results_dir)
+    old <- options(timeout = max(600, getOption("timeout")))
+    on.exit(options(old))
+    utils::download.file(paste0(results_release_url, file), path, mode = "wb")
+  }
+
+  readr::read_rds(path)
+}
