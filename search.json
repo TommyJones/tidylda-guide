@@ -1034,7 +1034,62 @@
     "href": "chapters/15-embeddings.html",
     "title": "15  Topic models as embeddings",
     "section": "",
-    "text": "ImportantNot written yet\n\n\n\nThis chapter is planned. It will cover: Fitting LDA to a term co-occurrence matrix to get a probabilistic word embedding.",
+    "text": "15.1 A term co-occurrence matrix\nLDA does not have to be fitted to documents. Its input is any matrix of counts whose rows are “contexts” and whose columns are words. A term co-occurrence matrix (TCM) counts, for each word, how often every other word appears near it. Fit LDA to a TCM and each row of theta becomes a probability distribution describing the company a word keeps: a word embedding, with dimensions that are topics you can read.\nThis short chapter builds word embeddings from SBIR abstracts, uses them to find related words, and projects whole awards into the same space. The idea comes from the textmineR package’s embeddings vignette.\nlibrary(tidyverse)\nlibrary(tidytext)\nlibrary(tidylda)\n\nsource(\"R/helpers.R\")\nsource(\"R/sbir-dtm.R\")\nWe use the single words in chapter 2’s vocabulary, and count two words as co-occurring when they are within five positions of each other in an abstract:\nsbir &lt;- load_sbir()\n\ndtm &lt;- sbir_dtm(sbir)\n\nwords &lt;- colnames(dtm)[!str_detect(colnames(dtm), \" \")]\n\ntokens &lt;- sbir |&gt;\n  select(award_id, abstract) |&gt;\n  unnest_tokens(word, abstract) |&gt;\n  group_by(award_id) |&gt;\n  mutate(position = row_number()) |&gt;\n  ungroup() |&gt;\n  filter(word %in% words)\nPositions are counted before stop words are dropped, so “within five” means five words of the original text.\nwindow &lt;- 5\n\nco_occurrences &lt;- tokens |&gt;\n  inner_join(\n    tokens,\n    by = \"award_id\",\n    suffix = c(\"\", \"_context\"),\n    relationship = \"many-to-many\"\n  ) |&gt;\n  filter(\n    abs(position - position_context) &lt;= window,\n    position != position_context\n  ) |&gt;\n  count(word, word_context)\n\ntcm &lt;- cast_sparse(co_occurrences, word, word_context, n)\n\ndim(tcm)\n#&gt; [1] 9991 9991\nEach row is a word; each column, a word that appears near it. The matrix is symmetric.",
+    "crumbs": [
+      "Research practice",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Topic models as embeddings</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/15-embeddings.html#fitting",
+    "href": "chapters/15-embeddings.html#fitting",
+    "title": "15  Topic models as embeddings",
+    "section": "15.2 Fitting",
+    "text": "15.2 Fitting\nTo tidylda, the TCM is just another sparse matrix of counts. With 50 topics:\n\nset.seed(1983)\n\nembedding_model &lt;- tidylda(\n  data = tcm,\n  k = 50,\n  iterations = 1000,\n  burnin = 800,\n  threads = 4,\n  verbose = FALSE\n)\n\nNow theta has one row per word: its embedding. beta has one row per topic, a distribution over context words, read the same way as always:\n\nembedding_model$summary |&gt;\n  arrange(desc(coherence)) |&gt;\n  head(8)\n#&gt; # A tibble: 8 × 4\n#&gt;   topic prevalence coherence top_terms                                          \n#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              \n#&gt; 1    13       2.32     0.320 simulation, modeling, based, model, models, ...    \n#&gt; 2    49       2.12     0.309 learning, machine, ai, intelligence, artificial, .…\n#&gt; 3    47       1.81     0.294 cancer, treatment, patients, therapy, therapeutic,…\n#&gt; 4    39       2.03     0.293 care, patients, patient, treatment, medical, ...   \n#&gt; 5    28       2.37     0.290 requirements, meet, performance, design, address, …\n#&gt; 6     3       2.47     0.286 air, force, systems, operations, mission, ...      \n#&gt; 7    41       2.06     0.286 protein, drug, target, specific, lead, ...         \n#&gt; 8    23       2.65     0.283 time, real, mission, provide, system, ...\n\nThese topics are groups of words that appear near one another, so they tend to be narrower than document topics: a phrase’s worth of vocabulary rather than a research area’s.",
+    "crumbs": [
+      "Research practice",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Topic models as embeddings</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/15-embeddings.html#nearest-words",
+    "href": "chapters/15-embeddings.html#nearest-words",
+    "title": "15  Topic models as embeddings",
+    "section": "15.3 Nearest words",
+    "text": "15.3 Nearest words\nEmbeddings are probability distributions, so Hellinger distance (Chapter 4) measures how alike two words’ contexts are. Rare words have noisy embeddings, built from a handful of contexts, so we look for neighbors among words that appear at least 50 times:\n\nword_counts &lt;- count(tokens, word)\n\nfrequent &lt;- word_counts$word[word_counts$n &gt;= 50]\n\nembeddings &lt;- embedding_model$theta[frequent, ]\n\nnearest_words &lt;- function(word, n = 8) {\n  distance &lt;- hellinger_between(embeddings[word, , drop = FALSE], embeddings)[1, ]\n  names(sort(distance))[2:(n + 1)]\n}\n\ntibble(word = c(\"battery\", \"vaccine\", \"drone\", \"cancer\", \"satellite\", \"quantum\")) |&gt;\n  mutate(neighbors = map_chr(word, \\(w) paste(nearest_words(w), collapse = \", \")))\n#&gt; # A tibble: 6 × 2\n#&gt;   word      neighbors                                                           \n#&gt;   &lt;chr&gt;     &lt;chr&gt;                                                               \n#&gt; 1 battery   batteries, li, lithium, storage, charging, solar, energy, ion       \n#&gt; 2 vaccine   mab, vaccines, drug, antibodies, rsv, antibiotic, efficacious, ther…\n#&gt; 3 drone     autonomous, ground, uav, uas, uavs, robotic, remotely, equipped     \n#&gt; 4 cancer    cancers, therapies, breast, pancreatic, metastatic, therapy, progre…\n#&gt; 5 satellite pnt, satellites, gps, onboard, communications, underwater, position…\n#&gt; 6 quantum   computers, polarization, radio, tunable, microwave, broadband, band…\n\nNeighbors are words used in the same contexts. Often they are near-synonyms or parts of the same phrase; sometimes they are words that play the same role in different subjects.",
+    "crumbs": [
+      "Research practice",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Topic models as embeddings</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/15-embeddings.html#documents-in-the-same-space",
+    "href": "chapters/15-embeddings.html#documents-in-the-same-space",
+    "title": "15  Topic models as embeddings",
+    "section": "15.4 Documents in the same space",
+    "text": "15.4 Documents in the same space\nA model fitted to a TCM can place documents too. predict() treats each award’s word counts as a mixture of the TCM topics, exactly as for new documents in Chapter 8:\n\ndtm_words &lt;- dtm[, intersect(words, colnames(embedding_model$beta))]\n\ndocument_embeddings &lt;- predict(\n  embedding_model,\n  new_data = dtm_words,\n  method = \"mh\",\n  iterations = 200,\n  burnin = 150,\n  threads = 4,\n  verbose = FALSE\n)\n\nWhich awards are most like the electrolyzer award from chapter 1?\n\nexample &lt;- \"sbir013208\"\n\ndistance &lt;- hellinger_between(\n  document_embeddings[example, , drop = FALSE],\n  document_embeddings\n)[1, ]\n\ntibble(award_id = names(distance), distance = distance) |&gt;\n  arrange(distance) |&gt;\n  slice(2:6) |&gt;\n  left_join(select(sbir, award_id, award_title, agency), by = \"award_id\")\n#&gt; # A tibble: 5 × 4\n#&gt;   award_id   distance award_title                                         agency\n#&gt;   &lt;chr&gt;         &lt;dbl&gt; &lt;chr&gt;                                               &lt;chr&gt; \n#&gt; 1 sbir002148    0.311 Durable, High-Performance Water Electrolyzer Opera… Depar…\n#&gt; 2 sbir014973    0.330 Engineering of Scalable Platinum-free Electrodes f… Depar…\n#&gt; 3 sbir018865    0.357 Low-Cost Recycling of Lithium from Batteries via C… Depar…\n#&gt; 4 sbir012769    0.365 Development of high energy density reserve lithium… Depar…\n#&gt; 5 sbir013790    0.383 .NOVEL MEMBRANE SYSTEM FOR LITHIUM RECOVERY FROM O… Depar…\n\nThis is a simple document similarity search, built from word contexts rather than whole-document topic mixtures.",
+    "crumbs": [
+      "Research practice",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Topic models as embeddings</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/15-embeddings.html#when-to-use-this",
+    "href": "chapters/15-embeddings.html#when-to-use-this",
+    "title": "15  Topic models as embeddings",
+    "section": "15.5 When to use this",
+    "text": "15.5 When to use this\nNeural embeddings, from word2vec to large language models, usually capture word similarity better than a topic model of a TCM. What the TCM approach offers is interpretability and kinship with everything else in this book:\n\nEvery dimension is a topic you can read and label.\nEmbeddings are probability distributions, so the tools for theta, such as Hellinger distance and clustering, apply unchanged.\nrefit() can update embeddings with new text, and posterior() can put uncertainty on them.\n\nTreat this chapter as a pointer to a different use of the same machinery, not a recommendation to replace neural embeddings.",
+    "crumbs": [
+      "Research practice",
+      "<span class='chapter-number'>15</span>  <span class='chapter-title'>Topic models as embeddings</span>"
+    ]
+  },
+  {
+    "objectID": "chapters/15-embeddings.html#summary",
+    "href": "chapters/15-embeddings.html#summary",
+    "title": "15  Topic models as embeddings",
+    "section": "15.6 Summary",
+    "text": "15.6 Summary\n\nA term co-occurrence matrix has words as rows and nearby words as columns. tidylda fits it like any other count matrix.\ntheta rows are word embeddings with interpretable dimensions; beta rows are groups of words that occur together.\npredict() projects documents into the same space, for similarity search.",
     "crumbs": [
       "Research practice",
       "<span class='chapter-number'>15</span>  <span class='chapter-title'>Topic models as embeddings</span>"
