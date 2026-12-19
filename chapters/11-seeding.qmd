@@ -1,7 +1,290 @@
 # Seeding topics with expert knowledge {#sec-seeding}
 
-::: {.callout-important}
-## Not written yet
+An unsupervised model finds whatever topics best describe the corpus, which
+are not always the ones a research question needs. Suppose the question is
+about a handful of policy priorities: how much SBIR work concerns
+hypersonics, quantum technology, PFAS ("forever chemicals"), COVID-19,
+opioids, and additive manufacturing? None of these is one of our 20 topics.
+They are small subjects, and the model divided the corpus at a coarser grain.
 
-This chapter is planned. It will cover: Building a prior from keyword lists so that chosen topics form around chosen ideas, and how strongly to hold them there.
-:::
+`eta` can be a matrix, one row per topic and one column per word. A matrix
+`eta` lets you give particular topics a head start on particular words, a
+technique called **seeding** [@jagarlamudi2012incorporating]. This chapter
+seeds six topics and shows what seeding can and cannot do. In short: seeds
+decide which words a topic must use. Whether the topic grows into a full
+subject around those words depends on how strong the seeds are and how big
+the subject is.
+
+## The corpus and the seeds
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+```
+
+```{r}
+#| label: data
+sbir <- load_sbir()
+
+dtm <- sbir_dtm(sbir)
+```
+
+Each seed is a short list of terms that clearly signal the subject:
+
+```{r}
+#| label: seeds
+seeds <- list(
+  Hypersonics = c("hypersonic", "scramjet", "thermal protection", "hypersonic vehicles"),
+  Quantum = c("quantum", "qubit", "qubits", "quantum computing", "entanglement"),
+  PFAS = c("pfas", "pfoa", "pfos"),
+  `COVID-19` = c("covid", "sars", "cov", "sars cov", "pandemic"),
+  Opioids = c("opioid", "opioids", "addiction", "overdose"),
+  `Additive manufacturing` = c(
+    "additive manufacturing", "3d printing", "additive", "printed", "printing", "powder"
+  )
+)
+```
+
+How big are these subjects? Count the awards that use any seed term:
+
+```{r}
+#| label: seed-sizes
+seed_awards <- map_int(seeds, \(terms) {
+  sum(Matrix::rowSums(dtm[, terms, drop = FALSE]) > 0)
+})
+
+seed_awards
+```
+
+Each subject appears in at most a few percent of the 5,000 awards, and often
+only in passing. A topic in a 20-topic model averages 5% of all the words in
+the corpus. That gap will matter.
+
+## Building a matrix `eta`
+
+The prior starts as the usual flat `eta = 0.05` for every topic and word. We
+add six topics to the 20 unseeded ones, and for each seeded topic add
+`strength` pseudo-counts to its seed terms:
+
+```{r}
+#| label: make-eta
+k_free <- 20
+
+k <- k_free + length(seeds)
+
+make_eta <- function(strength) {
+  eta <- matrix(
+    0.05,
+    nrow = k,
+    ncol = ncol(dtm),
+    dimnames = list(NULL, colnames(dtm))
+  )
+
+  for (i in seq_along(seeds)) {
+    topic <- k_free + i
+    eta[topic, seeds[[i]]] <- eta[topic, seeds[[i]]] + strength
+  }
+
+  eta
+}
+```
+
+The strength is in the same units as the data: a strength of 100 says "act
+as if this topic had already been seen using each seed term 100 times." The
+seeded topic's prior total, the sum of its row, is its overall weight against
+the data (@sec-choosing-k).
+
+## How strong?
+
+We fit the model at three strengths:
+
+```{r}
+#| label: fit
+strengths <- c(10, 100, 1000)
+
+seeded_models <- map(strengths, \(strength) {
+  set.seed(1983)
+
+  tidylda(
+    data = dtm,
+    k = k,
+    iterations = 1000,
+    burnin = 800,
+    eta = make_eta(strength),
+    calc_r2 = TRUE,
+    threads = 4,
+    verbose = FALSE
+  )
+}) |>
+  set_names(strengths)
+```
+
+Two questions tell us whether a seeded topic worked.
+
+1. **Did it take its seeds?** Of all the occurrences of its seed terms in the
+   corpus, what share did the sampler assign to the seeded topic? The model's
+   word-topic counts, `counts$Cv`, give this directly.
+2. **Did it grow beyond them?** Are its top terms related words, or only the
+   seeds? And how much of the awards that use the seed terms does the topic
+   account for?
+
+```{r}
+#| label: diagnose
+diagnose_seeds <- function(model) {
+  imap_dfr(seeds, \(terms, subject) {
+    topic <- k_free + which(names(seeds) == subject)
+    seed_docs <- Matrix::rowSums(dtm[, terms, drop = FALSE]) > 0
+
+    tibble(
+      subject = subject,
+      seed_tokens_taken = sum(model$counts$Cv[terms, topic]) / sum(dtm[, terms]),
+      share_of_seed_awards = mean(model$theta[seed_docs, topic]),
+      prevalence = model$summary$prevalence[topic] / 100,
+      top_terms = model$summary$top_terms[topic]
+    )
+  })
+}
+
+seed_diagnostics <- map_dfr(seeded_models, diagnose_seeds, .id = "strength") |>
+  mutate(strength = as.numeric(strength))
+
+seed_diagnostics |>
+  select(strength, subject, seed_tokens_taken, share_of_seed_awards, top_terms) |>
+  print(n = Inf, width = Inf)
+```
+
+```{r}
+#| label: fig-seed-strength
+#| fig-height: 4
+#| fig-cap: "For each seeded topic and strength: the share of its seed terms' occurrences that the topic took (left), and its average share of the awards that use those terms (right)."
+#| fig-alt: >
+#|   Two dot plots of six subjects at three seed strengths. On the left, at
+#|   strength 1000 every seeded topic takes nearly all of its seed terms. At
+#|   strength 10 only quantum and opioids do; the other four take almost none.
+#|   At 100, quantum, PFAS, and opioids take nearly all of their seeds,
+#|   COVID-19 about half, and hypersonics and additive manufacturing few. On the right, the
+#|   seeded topics' share of the awards that use their seed terms is under 35%
+#|   everywhere, and highest for quantum, opioids, and PFAS.
+seed_diagnostics |>
+  select(strength, subject, seed_tokens_taken, share_of_seed_awards) |>
+  pivot_longer(c(seed_tokens_taken, share_of_seed_awards), names_to = "measure") |>
+  mutate(
+    measure = recode(
+      measure,
+      seed_tokens_taken = "Seed terms taken",
+      share_of_seed_awards = "Share of awards using the seeds"
+    )
+  ) |>
+  ggplot(aes(value, subject, color = factor(strength))) +
+  geom_point(size = 2.5) +
+  facet_wrap(~ measure, scales = "free_x") +
+  scale_color_manual(values = okabe_ito[c(1, 3, 5)]) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = NULL, y = NULL, color = "Strength") +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+The three strengths produce three different kinds of topic.
+
+- **Weak seeds steer, at best.** At a strength of 10, four of the six seeded
+  topics took almost none of their seed terms; the topic became something
+  else entirely, such as infection testing or RF. The other two, quantum and
+  opioids, did take their seeds, by becoming the natural subject the seeds
+  belong to: an optics topic that includes quantum, and a pain topic that
+  includes opioids. Those are real topics, and they account for a third and a
+  quarter of the awards that use their seeds. But they are not the narrow
+  subjects we asked for.
+- **Strong seeds make keyword counters.** At 1000, every seeded topic takes
+  nearly all of its seed terms, and its top terms are the seeds. But most of
+  these topics barely grow past them. In an award that mentions COVID once
+  or twice, the COVID topic is a few tokens in two hundred, so it accounts for
+  only 6% of the awards that use its seeds. Such a topic is mostly a
+  dictionary count in disguise.
+- **Between the two, results depend on the subject.** At 100, quantum, PFAS,
+  and opioids took nearly all of their seeds, and COVID-19 about half. The PFAS topic took all of its seeds and grew to
+  a quarter of the awards that mention PFAS, adding words such as "water"
+  and "treatment", but it also picked up unrelated words. Hypersonics and
+  additive manufacturing did not take their seeds at all.
+
+The underlying reason is the size mismatch. The sampler assigns a word to a
+topic in proportion to how much that topic is used in the document *and* how
+much the topic uses the word. A seeded topic that starts with little presence
+in any document can claim its seed terms, given a strong enough prior, but
+not the related words around them: for those, the document's established
+topics win. A subject much smaller than a typical topic cannot hold a topic
+of its own.
+
+## Making seeding work
+
+Some guidelines follow.
+
+- **Seed subjects that are topic-sized.** If a subject accounts for a small
+  fraction of the corpus, a topic is the wrong tool to measure it. Use a
+  dictionary count, or raise `k` so that topics are finer.
+- **Seed with more terms.** A seed of three terms describes a vocabulary
+  poorly. Twenty well-chosen terms, at a moderate strength, give the topic
+  more to hold.
+- **Diagnose, don't assume.** Check what share of the seed terms the topic
+  took and whether its top terms extend beyond the seeds, as above. A seeded
+  topic that took none of its seeds is not about its subject, whatever you
+  named it.
+- **Report the seeds and the strength.** A seeded topic's content is partly
+  the analyst's choice. Readers need to know which part.
+
+## Estimating the scale of a seeded prior
+
+`estimate_eta` works with a matrix `eta`, but it does not learn each topic
+separately. It multiplies the whole matrix by one number learned from the
+data (@sec-choosing-k). Every row keeps its shape, and the rows keep their
+sizes relative to one another: a seeded topic that had ten times the prior
+weight of an unseeded one still does.
+
+```{r}
+#| label: estimate
+set.seed(1983)
+
+estimated_model <- tidylda(
+  data = dtm,
+  k = k,
+  iterations = 1000,
+  burnin = 800,
+  eta = make_eta(100),
+  estimate_eta = 10,
+  calc_r2 = TRUE,
+  threads = 4,
+  verbose = FALSE
+)
+
+scale_factor <- estimated_model$eta / make_eta(100)
+
+range(scale_factor)
+```
+
+The ratio is the same for every entry: the data chose to scale the whole
+prior by `r signif(scale_factor[1, 1], 2)`. So `estimate_eta` cannot rescue
+a seed that is too weak or too strong for its subject; it adjusts the overall
+smoothing of the model while leaving your seeds' relative weight untouched.
+
+## Summary
+
+- A matrix `eta` has one row per topic. Seeding adds pseudo-counts to chosen
+  terms in chosen rows.
+- The strength is in token units. Compare it to how often the seed terms
+  occur and to the size of a typical topic.
+- Too weak, and the data overrule the seed. Too strong, and the topic becomes
+  a keyword counter. Seeding works best for subjects with a distinctive
+  vocabulary that are large enough to be topics.
+- Check each seeded topic: did it take its seeds, and did it grow beyond
+  them?
+- `estimate_eta` rescales a matrix prior as a whole, preserving every row's
+  shape and the rows' relative weights.
+
+A matrix `eta` does not have to be written by hand. @sec-refit built one from
+a whole fitted model; the next chapter does that on purpose, using a large
+corpus to give a small one better topics.
