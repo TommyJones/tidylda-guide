@@ -635,7 +635,7 @@ window.Quarto = {
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>topic_labels <span class="ot">&lt;-</span> <span class="fu">label_topics</span>(model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The fit took 38 seconds on one thread.</p>
+<p>The fit took 36 seconds on one thread.</p>
 </section>
 <section id="what-the-sampler-does" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="what-the-sampler-does"><span class="header-section-number">5.2</span> What the sampler does</h2>
@@ -892,7 +892,7 @@ Figure&nbsp;5.2: Each topic’s coherence against its prevalence.
 <span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(threaded_model<span class="sc">$</span>theta, model<span class="sc">$</span>theta)</span>
 <span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Four threads took 16 seconds, against 38 for one. tidylda defaults to one thread so that it never takes cores you did not ask for, which matters when you fit many models in parallel yourself. From here on, the guide uses four.</p>
+<p>Four threads took 15 seconds, against 36 for one. tidylda defaults to one thread so that it never takes cores you did not ask for, which matters when you fit many models in parallel yourself. From here on, the guide uses four.</p>
 <p>A <em>different</em> seed gives a different model. How different? We fit two more, and for each topic in our model, find its closest topic in each of the others by Hellinger distance (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>):</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>other_seeds <span class="ot">&lt;-</span> <span class="fu">map</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), \(seed) {</span>

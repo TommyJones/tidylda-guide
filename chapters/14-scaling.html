@@ -602,7 +602,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Threads"</span>, <span class="at">y =</span> <span class="st">"Seconds"</span>) <span class="sc">+</span></span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-threads" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A line chart of seconds against threads, on log scales. Time falls as threads increase, but more slowly than the dashed line of perfect scaling. Details are in the text." data-fig-align="center">
+<div id="fig-threads" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A line chart of seconds against threads, on log scales. Time falls as threads increase, but more slowly than the dashed line of perfect scaling. Details are in the text.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-threads-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="14-scaling_files/figure-html/fig-threads-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A line chart of seconds against threads, on log scales. Time falls as threads increase, but more slowly than the dashed line of perfect scaling. Details are in the text.">
@@ -620,11 +620,11 @@ Figure&nbsp;14.1: Seconds for 100 iterations on 33,107 awards, by number of thre
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 3</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   threads seconds speedup</span></span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1       1    34.9    1   </span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2       2    22.9    1.52</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3       4    17.4    2.00</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4       8    12.7    2.74</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5      16    10.5    3.33</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1       1    34.5    1   </span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2       2    22.8    1.51</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3       4    17.3    1.99</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4       8    12.5    2.76</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5      16    10.5    3.29</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>More threads help, with diminishing returns: 16 threads are about three times as fast as one, not sixteen. Part of each fit is serial, such as preparing the data, building count matrices, and computing the outputs, and threads cannot speed that part up.</p>
 <p>Results are identical at any number of threads (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>), so thread count is purely a matter of time. Two rules of thumb:</p>
@@ -663,9 +663,9 @@ Figure&nbsp;14.1: Seconds for 100 iterations on 33,107 awards, by number of thre
 <span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 3</span></span>
 <span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       k seconds size_mb</span></span>
 <span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    20    12.8    39.8</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2   100    20.6   139. </span></span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3   200    30.5   261.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    20    12.5    39.8</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2   100    20.0   139. </span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3   200    30.2   261.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Time grows slowly with <code>k</code>: ten times the topics takes well under ten times as long. warpLDA’s cost per iteration is roughly proportional to the number of tokens, not to the number of topics, which is the main reason tidylda uses it (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). Memory grows faster. A model holds several matrices the size of <code>beta</code>, <code>k</code> by the vocabulary size, plus <code>theta</code>, documents by <code>k</code>. At 200 topics and 50,000 terms, each <code>beta</code>-sized matrix is 80 MB. Plan memory for the largest <code>k</code> you will try, times the number of models you hold at once.</p>
 </section>
@@ -688,7 +688,7 @@ Figure&nbsp;14.1: Seconds for 100 iterations on 33,107 awards, by number of thre
 <span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>fit_time[[<span class="st">"elapsed"</span>]]</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 131.689</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 131.048</span></span>
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>model</span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; A Latent Dirichlet Allocation Model of  20 topics,  33107  documents, and  50851  tokens:</span></span>
@@ -738,7 +738,7 @@ Figure&nbsp;14.1: Seconds for 100 iterations on 33,107 awards, by number of thre
 <span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated dollars, 2019-2023"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A horizontal bar chart of 20 topics, sorted by estimated dollars, which range from under half a billion to about two billion dollars. The largest topics are described in the text." data-fig-align="center">
+<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A horizontal bar chart of 20 topics, sorted by estimated dollars, which range from under half a billion to about two billion dollars. The largest topics are described in the text.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dollars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="14-scaling_files/figure-html/fig-dollars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of 20 topics, sorted by estimated dollars, which range from under half a billion to about two billion dollars. The largest topics are described in the text.">
