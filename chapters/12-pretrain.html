@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -475,8 +510,20 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-corpora" id="toc-the-corpora" class="nav-link active" data-scroll-target="#the-corpora"><span class="header-section-number">12.1</span> The corpora</a></li>
+  <li><a href="#pretraining" id="toc-pretraining" class="nav-link" data-scroll-target="#pretraining"><span class="header-section-number">12.2</span> Pretraining</a></li>
+  <li><a href="#four-ways-to-model-the-small-corpus" id="toc-four-ways-to-model-the-small-corpus" class="nav-link" data-scroll-target="#four-ways-to-model-the-small-corpus"><span class="header-section-number">12.3</span> Four ways to model the small corpus</a></li>
+  <li><a href="#comparing-them" id="toc-comparing-them" class="nav-link" data-scroll-target="#comparing-them"><span class="header-section-number">12.4</span> Comparing them</a></li>
+  <li><a href="#why-stability-matters" id="toc-why-stability-matters" class="nav-link" data-scroll-target="#why-stability-matters"><span class="header-section-number">12.5</span> Why stability matters</a></li>
+  <li><a href="#choosing-an-approach" id="toc-choosing-an-approach" class="nav-link" data-scroll-target="#choosing-an-approach"><span class="header-section-number">12.6</span> Choosing an approach</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">12.7</span> Summary</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/12-pretrain.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -501,21 +548,297 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<p>Topic models need data. A corpus of a hundred documents can support a model, but its topics are fragile: fit it twice with different seeds and you get two noticeably different sets of topics (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). Research corpora are often that small. One agency’s awards in one year, one program’s reports, one company’s patents.</p>
+<p>Transfer learning offers a way around this. Fit a model on a large, related corpus first, then update it on the small one with <code>refit()</code> (<a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a>). The large corpus supplies the general vocabulary and structure; the small one adapts it. This is the same idea as pretraining and fine-tuning a language model, applied to LDA.</p>
+<p>This chapter compares the two approaches on a small corpus of 100 Department of Energy awards.</p>
+<section id="the-corpora" class="level2" data-number="12.1">
+<h2 data-number="12.1" class="anchored" data-anchor-id="the-corpora"><span class="header-section-number">12.1</span> The corpora</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidylda)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/helpers.R"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/sbir-dtm.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Not written yet
+<p>The <em>pretraining</em> corpus is every award in our sample from an agency other than Energy. The <em>small</em> corpus is 100 randomly chosen Energy awards. The remaining Energy awards are held out to evaluate the models.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sbir <span class="ot">&lt;-</span> <span class="fu">load_sbir</span>()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>energy <span class="ot">&lt;-</span> <span class="fu">filter</span>(sbir, agency <span class="sc">==</span> <span class="st">"Department of Energy"</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>other_agencies <span class="ot">&lt;-</span> <span class="fu">filter</span>(sbir, agency <span class="sc">!=</span> <span class="st">"Department of Energy"</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>small_ids <span class="ot">&lt;-</span> <span class="fu">sample</span>(energy<span class="sc">$</span>award_id, <span class="dv">100</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">pretraining =</span> <span class="fu">nrow</span>(other_agencies),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">small =</span> <span class="fu">length</span>(small_ids),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">held_out =</span> <span class="fu">nrow</span>(energy) <span class="sc">-</span> <span class="fu">length</span>(small_ids)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; pretraining       small    held_out </span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        4495         100         405</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>dtm_pretrain <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(other_agencies)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># A small corpus gets smaller pruning thresholds</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>dtm_small <span class="ot">&lt;-</span> energy <span class="sc">|&gt;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(award_id <span class="sc">%in%</span> small_ids) <span class="sc">|&gt;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sbir_dtm</span>(<span class="at">min_docs_word =</span> <span class="dv">2</span>, <span class="at">min_docs_bigram =</span> <span class="dv">3</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># The held-out awards are not pruned: predict() uses whatever the model knows</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>dtm_held_out <span class="ot">&lt;-</span> energy <span class="sc">|&gt;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>award_id <span class="sc">%in%</span> small_ids) <span class="sc">|&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sbir_term_counts</span>() <span class="sc">|&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_sparse</span>(award_id, term, n)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="pretraining" class="level2" data-number="12.2">
+<h2 data-number="12.2" class="anchored" data-anchor-id="pretraining"><span class="header-section-number">12.2</span> Pretraining</h2>
+<p>The pretrained model is an ordinary 20-topic model of the other agencies’ awards:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>pretrained <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm_pretrain,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="four-ways-to-model-the-small-corpus" class="level2" data-number="12.3">
+<h2 data-number="12.3" class="anchored" data-anchor-id="four-ways-to-model-the-small-corpus"><span class="header-section-number">12.3</span> Four ways to model the small corpus</h2>
+<p>We compare four models of the 100 Energy awards, each fitted twice with different seeds so we can measure stability:</p>
+<ol type="1">
+<li><strong>From scratch:</strong> <code>tidylda()</code> on the 100 awards, 20 topics.</li>
+<li><strong>Fine-tuned, heavy prior:</strong> <code>refit()</code> of the pretrained model with <code>prior_weight = 1</code>.</li>
+<li><strong>Fine-tuned, light prior:</strong> <code>prior_weight = 0.1</code>, so the 100 awards count for more.</li>
+<li><strong>Fine-tuned with new topics:</strong> <code>prior_weight = 0.1</code> and <code>additional_k = 10</code>, giving the small corpus room for subjects the pretraining corpus lacks.</li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fit_small <span class="ot">&lt;-</span> <span class="cf">function</span>(approach, seed) {</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">switch</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    approach,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"From scratch"</span> <span class="ot">=</span> <span class="fu">tidylda</span>(</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>      dtm_small, <span class="at">k =</span> <span class="dv">20</span>, <span class="at">iterations =</span> <span class="dv">1000</span>, <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">threads =</span> <span class="dv">4</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Fine-tuned, weight 1"</span> <span class="ot">=</span> <span class="fu">refit</span>(</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      pretrained, dtm_small, <span class="at">iterations =</span> <span class="dv">1000</span>, <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">prior_weight =</span> <span class="dv">1</span>, <span class="at">threads =</span> <span class="dv">4</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Fine-tuned, weight 0.1"</span> <span class="ot">=</span> <span class="fu">refit</span>(</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>      pretrained, dtm_small, <span class="at">iterations =</span> <span class="dv">1000</span>, <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">prior_weight =</span> <span class="fl">0.1</span>, <span class="at">threads =</span> <span class="dv">4</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Fine-tuned, weight 0.1, +10 topics"</span> <span class="ot">=</span> <span class="fu">refit</span>(</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>      pretrained, dtm_small, <span class="at">iterations =</span> <span class="dv">1000</span>, <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>      <span class="at">prior_weight =</span> <span class="fl">0.1</span>, <span class="at">additional_k =</span> <span class="dv">10</span>, <span class="at">threads =</span> <span class="dv">4</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>approaches <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="st">"From scratch"</span>,</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Fine-tuned, weight 1"</span>,</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Fine-tuned, weight 0.1"</span>,</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Fine-tuned, weight 0.1, +10 topics"</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>small_models <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(<span class="at">approach =</span> approaches, <span class="at">seed =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">model =</span> <span class="fu">map2</span>(approach, seed, fit_small))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="comparing-them" class="level2" data-number="12.4">
+<h2 data-number="12.4" class="anchored" data-anchor-id="comparing-them"><span class="header-section-number">12.4</span> Comparing them</h2>
+<p>Three measures, all on the 405 held-out Energy awards except the last.</p>
+<p><strong>Held-out R².</strong> The models have different vocabularies: the model from scratch knows only the small corpus’s terms, while the fine-tuned models know those plus the pretraining corpus’s. R² over a larger vocabulary is not comparable to R² over a smaller one, so we compute it over the small corpus’s vocabulary, which every model contains, renormalizing each topic’s probabilities to that vocabulary.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>align_columns <span class="ot">&lt;-</span> <span class="cf">function</span>(dtm, vocabulary) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  missing_terms <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(vocabulary, <span class="fu">colnames</span>(dtm))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    dtm[, <span class="fu">intersect</span>(<span class="fu">colnames</span>(dtm), vocabulary), <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    Matrix<span class="sc">::</span><span class="fu">Matrix</span>(</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      <span class="dv">0</span>, <span class="fu">nrow</span>(dtm), <span class="fu">length</span>(missing_terms), <span class="at">sparse =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="cn">NULL</span>, missing_terms)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  )[, vocabulary]</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>common_vocabulary <span class="ot">&lt;-</span> <span class="fu">colnames</span>(dtm_small)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>held_out_counts <span class="ot">&lt;-</span> <span class="fu">align_columns</span>(dtm_held_out, common_vocabulary)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>held_out_r2 <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  theta <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    model, dtm_held_out, <span class="at">method =</span> <span class="st">"mh"</span>,</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">200</span>, <span class="at">burnin =</span> <span class="dv">150</span>, <span class="at">threads =</span> <span class="dv">4</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>  beta <span class="ot">&lt;-</span> model<span class="sc">$</span>beta[, common_vocabulary]</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  beta <span class="ot">&lt;-</span> beta <span class="sc">/</span> <span class="fu">rowSums</span>(beta)</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>  mvrsquared<span class="sc">::</span><span class="fu">calc_rsquared</span>(</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> held_out_counts,</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">yhat =</span> <span class="fu">list</span>(<span class="at">x =</span> Matrix<span class="sc">::</span><span class="fu">rowSums</span>(held_out_counts) <span class="sc">*</span> theta, <span class="at">w =</span> beta)</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Coherence</strong>, computed on the held-out awards with <code>calc_prob_coherence()</code>, averaged over topics.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>held_out_coherence <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  vocabulary <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">colnames</span>(model<span class="sc">$</span>beta), <span class="fu">colnames</span>(dtm_held_out))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(<span class="fu">calc_prob_coherence</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">beta =</span> model<span class="sc">$</span>beta[, vocabulary],</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm_held_out[, vocabulary],</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">m =</span> <span class="dv">5</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  ))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Instability:</strong> how far each topic in one seed’s model is from its closest match in the other seed’s (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>). The vocabularies of the two fits are the same, so <code>hellinger_between()</code> applies directly.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> small_models <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">r2 =</span> <span class="fu">map_dbl</span>(model, held_out_r2),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">map_dbl</span>(model, held_out_coherence)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(approach) <span class="sc">|&gt;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">r2 =</span> <span class="fu">mean</span>(r2),</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">mean</span>(coherence),</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">instability =</span> {</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>      distance <span class="ot">&lt;-</span> <span class="fu">hellinger_between</span>(model[[<span class="dv">1</span>]]<span class="sc">$</span>beta, model[[<span class="dv">2</span>]]<span class="sc">$</span>beta)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(<span class="fu">c</span>(<span class="fu">apply</span>(distance, <span class="dv">1</span>, min), <span class="fu">apply</span>(distance, <span class="dv">2</span>, min)))</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">approach =</span> <span class="fu">factor</span>(approach, <span class="at">levels =</span> approaches))</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>comparison</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 4 × 4</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   approach                               r2 coherence instability</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;fct&gt;                               &lt;dbl&gt;     &lt;dbl&gt;       &lt;dbl&gt;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Fine-tuned, weight 0.1             0.0626    0.0879     0.0442 </span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Fine-tuned, weight 0.1, +10 topics 0.0801    0.0843     0.153  </span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Fine-tuned, weight 1               0.0506    0.0828     0.00560</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 From scratch                       0.0824    0.0836     0.355</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>comparison <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(r2, coherence, instability), <span class="at">names_to =</span> <span class="st">"measure"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">measure =</span> <span class="fu">factor</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>      measure,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"r2"</span>, <span class="st">"coherence"</span>, <span class="st">"instability"</span>),</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Held-out R²"</span>, <span class="st">"Held-out coherence"</span>, <span class="st">"Instability (lower is better)"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(value, <span class="fu">fct_rev</span>(approach))) <span class="sc">+</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>, <span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> measure, <span class="at">scales =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-pretrain" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Three dot plots with four approaches as rows. Held-out R² is highest for the model from scratch and the fine-tuned model with ten added topics, near 0.08, and lower for the two fine-tuned models without added topics. Coherence is similar for all four. Instability is about 0.36 from scratch, 0.15 with added topics, and under 0.05 for the fine-tuned models without added topics.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pretrain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="12-pretrain_files/figure-html/fig-pretrain-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Three dot plots with four approaches as rows. Held-out R² is highest for the model from scratch and the fine-tuned model with ten added topics, near 0.08, and lower for the two fine-tuned models without added topics. Coherence is similar for all four. Instability is about 0.36 from scratch, 0.15 with added topics, and under 0.05 for the fine-tuned models without added topics.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pretrain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;12.1: Held-out R², held-out coherence, and instability across seeds, for four ways of modeling 100 Energy awards. Each value averages two seeds.
+</figcaption>
+</figure>
 </div>
 </div>
-<div class="callout-body-container callout-body">
-<p>This chapter is planned. It will cover: Fitting a model to all SBIR awards and transferring it to one agency’s much smaller corpus, compared with fitting the small corpus alone.</p>
 </div>
+<p>The comparison is not one-sided.</p>
+<ul>
+<li><strong>Fit.</strong> The model from scratch fits the held-out awards better than the fine-tuned models with 20 topics. All of its topics are about Energy awards, while many of the pretrained topics, drugs or Air Force missions, have nothing to describe in them. Adding ten topics during fine-tuning closes the gap.</li>
+<li><strong>Coherence</strong> is about the same across approaches.</li>
+<li><strong>Stability</strong> is where fine-tuning wins, by a wide margin. Two models from scratch on 100 awards share little; two fine-tuned models are nearly identical. Adding topics brings back some instability, since the new topics are learned from 100 awards alone, but much less than fitting from scratch.</li>
+</ul>
+</section>
+<section id="why-stability-matters" class="level2" data-number="12.5">
+<h2 data-number="12.5" class="anchored" data-anchor-id="why-stability-matters"><span class="header-section-number">12.5</span> Why stability matters</h2>
+<p>On a small corpus, a model from scratch is one draw from a wide range of possible topic sets. A finding that rests on one particular topic may not survive a refit. The fine-tuned topics are anchored by the pretraining corpus, so findings built on them are reproducible.</p>
+<p>Fine-tuned topics have a second advantage: they keep their identities. Topic 7 of the fine-tuned model is the Energy version of topic 7 of the pretrained model, so the small corpus can be compared directly with the large one. Which topics did the Energy awards change the most?</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fine_tuned <span class="ot">&lt;-</span> small_models <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(approach <span class="sc">==</span> <span class="st">"Fine-tuned, weight 0.1"</span>, seed <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(model) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pluck</span>(<span class="dv">1</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>pretrained_padded <span class="ot">&lt;-</span> <span class="fu">matrix</span>(</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="dv">0</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>(pretrained<span class="sc">$</span>beta),</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ncol</span>(fine_tuned<span class="sc">$</span>beta),</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="cn">NULL</span>, <span class="fu">colnames</span>(fine_tuned<span class="sc">$</span>beta))</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>pretrained_padded[, <span class="fu">colnames</span>(pretrained<span class="sc">$</span>beta)] <span class="ot">&lt;-</span> pretrained<span class="sc">$</span>beta</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">topic =</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(pretrained<span class="sc">$</span>beta)),</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">drift =</span> <span class="fu">sqrt</span>(<span class="fu">rowSums</span>((<span class="fu">sqrt</span>(pretrained_padded) <span class="sc">-</span> <span class="fu">sqrt</span>(fine_tuned<span class="sc">$</span>beta))<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="dv">2</span>),</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">prevalence_in_energy =</span> <span class="fu">colMeans</span>(fine_tuned<span class="sc">$</span>theta),</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">pretrained_terms =</span> pretrained<span class="sc">$</span>summary<span class="sc">$</span>top_terms,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">energy_terms =</span> fine_tuned<span class="sc">$</span>summary<span class="sc">$</span>top_terms</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(prevalence_in_energy)) <span class="sc">|&gt;</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">5</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">width =</span> <span class="cn">Inf</span>)</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 5</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic drift prevalence_in_energy</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;dbl&gt;                &lt;dbl&gt;</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    15 0.251               0.185 </span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    10 0.233               0.168 </span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    16 0.195               0.156 </span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    18 0.132               0.0926</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     6 0.202               0.0870</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   pretrained_terms                                            </span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                       </span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 power, energy, system, temperature, heat, ...               </span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power, optical, low, laser, design, ...                     </span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 cost, market, industry, costs, production, ...              </span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 design, simulation, test, system, model, ...                </span></span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 materials, manufacturing, material, process, properties, ...</span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   energy_terms                                                </span></span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                       </span></span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 energy, power, system, fuel, heat, ...                      </span></span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power, quantum, low, laser, design, ...                     </span></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 cost, market, energy, production, industry, ...             </span></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 design, simulation, system, modeling, model, ...            </span></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 materials, material, process, manufacturing, properties, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The topics Energy awards use most have shifted toward how Energy awards describe those subjects: “fuel” enters the power and heat topic, “quantum” the lasers and optics topic, and “energy” the cost and market topic. Each is still recognizably the topic it was, which is what makes the comparison possible.</p>
+</section>
+<section id="choosing-an-approach" class="level2" data-number="12.6">
+<h2 data-number="12.6" class="anchored" data-anchor-id="choosing-an-approach"><span class="header-section-number">12.6</span> Choosing an approach</h2>
+<ul>
+<li><strong>For a stable, comparable description of a small corpus,</strong> fine-tune with a light prior. Add topics if the small corpus has subjects the large one lacks.</li>
+<li><strong>For the best fit to the small corpus alone,</strong> a model from scratch can do as well, but check its stability across seeds before trusting any one topic.</li>
+<li><strong>Choose a pretraining corpus that is related.</strong> Pretraining on unrelated text supplies topics the small corpus will not use and vocabulary it does not share.</li>
+</ul>
+</section>
+<section id="summary" class="level2" data-number="12.7">
+<h2 data-number="12.7" class="anchored" data-anchor-id="summary"><span class="header-section-number">12.7</span> Summary</h2>
+<ul>
+<li>Pretrain with <code>tidylda()</code> on a large related corpus, then fine-tune with <code>refit()</code> on the small one.</li>
+<li>Compare models with different vocabularies on a common vocabulary.</li>
+<li>Fine-tuning trades a little fit for a great deal of stability. Adding topics recovers the fit.</li>
+<li>Fine-tuned topics keep their identities, so the small corpus can be compared directly with the large one.</li>
+</ul>
+<p>This ends Part III. Part IV turns from fitting models to using them responsibly in research.</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1059,4 +1382,4 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/12-pretrain.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/12-pretrain.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
