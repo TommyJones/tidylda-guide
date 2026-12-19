@@ -1,7 +1,332 @@
 # Pretrain on a large corpus, fine-tune on a small one {#sec-pretrain}
 
-::: {.callout-important}
-## Not written yet
+Topic models need data. A corpus of a hundred documents can support a model,
+but its topics are fragile: fit it twice with different seeds and you get two
+noticeably different sets of topics (@sec-fitting). Research corpora are often
+that small. One agency's awards in one year, one program's reports, one
+company's patents.
 
-This chapter is planned. It will cover: Fitting a model to all SBIR awards and transferring it to one agency's much smaller corpus, compared with fitting the small corpus alone.
-:::
+Transfer learning offers a way around this. Fit a model on a large, related
+corpus first, then update it on the small one with `refit()`
+(@sec-refit). The large corpus supplies the general vocabulary and structure;
+the small one adapts it. This is the same idea as pretraining and fine-tuning
+a language model, applied to LDA.
+
+This chapter compares the two approaches on a small corpus of 100 Department
+of Energy awards.
+
+## The corpora
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+```
+
+The *pretraining* corpus is every award in our sample from an agency other
+than Energy. The *small* corpus is 100 randomly chosen Energy awards. The
+remaining Energy awards are held out to evaluate the models.
+
+```{r}
+#| label: split
+sbir <- load_sbir()
+
+energy <- filter(sbir, agency == "Department of Energy")
+
+other_agencies <- filter(sbir, agency != "Department of Energy")
+
+set.seed(42)
+
+small_ids <- sample(energy$award_id, 100)
+
+c(
+  pretraining = nrow(other_agencies),
+  small = length(small_ids),
+  held_out = nrow(energy) - length(small_ids)
+)
+```
+
+```{r}
+#| label: dtms
+dtm_pretrain <- sbir_dtm(other_agencies)
+
+# A small corpus gets smaller pruning thresholds
+dtm_small <- energy |>
+  filter(award_id %in% small_ids) |>
+  sbir_dtm(min_docs_word = 2, min_docs_bigram = 3)
+
+# The held-out awards are not pruned: predict() uses whatever the model knows
+dtm_held_out <- energy |>
+  filter(!award_id %in% small_ids) |>
+  sbir_term_counts() |>
+  cast_sparse(award_id, term, n)
+```
+
+## Pretraining
+
+The pretrained model is an ordinary 20-topic model of the other agencies'
+awards:
+
+```{r}
+#| label: pretrain
+set.seed(1983)
+
+pretrained <- tidylda(
+  data = dtm_pretrain,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  threads = 4,
+  verbose = FALSE
+)
+```
+
+## Four ways to model the small corpus
+
+We compare four models of the 100 Energy awards, each fitted twice with
+different seeds so we can measure stability:
+
+1. **From scratch:** `tidylda()` on the 100 awards, 20 topics.
+2. **Fine-tuned, heavy prior:** `refit()` of the pretrained model with
+   `prior_weight = 1`.
+3. **Fine-tuned, light prior:** `prior_weight = 0.1`, so the 100 awards count
+   for more.
+4. **Fine-tuned with new topics:** `prior_weight = 0.1` and
+   `additional_k = 10`, giving the small corpus room for subjects the
+   pretraining corpus lacks.
+
+```{r}
+#| label: fit
+fit_small <- function(approach, seed) {
+  set.seed(seed)
+
+  switch(
+    approach,
+    "From scratch" = tidylda(
+      dtm_small, k = 20, iterations = 1000, burnin = 800,
+      threads = 4, verbose = FALSE
+    ),
+    "Fine-tuned, weight 1" = refit(
+      pretrained, dtm_small, iterations = 1000, burnin = 800,
+      prior_weight = 1, threads = 4, verbose = FALSE
+    ),
+    "Fine-tuned, weight 0.1" = refit(
+      pretrained, dtm_small, iterations = 1000, burnin = 800,
+      prior_weight = 0.1, threads = 4, verbose = FALSE
+    ),
+    "Fine-tuned, weight 0.1, +10 topics" = refit(
+      pretrained, dtm_small, iterations = 1000, burnin = 800,
+      prior_weight = 0.1, additional_k = 10, threads = 4, verbose = FALSE
+    )
+  )
+}
+
+approaches <- c(
+  "From scratch",
+  "Fine-tuned, weight 1",
+  "Fine-tuned, weight 0.1",
+  "Fine-tuned, weight 0.1, +10 topics"
+)
+
+small_models <- expand_grid(approach = approaches, seed = c(1, 2)) |>
+  mutate(model = map2(approach, seed, fit_small))
+```
+
+## Comparing them
+
+Three measures, all on the 405 held-out Energy awards except the last.
+
+**Held-out R².** The models have different vocabularies: the model from
+scratch knows only the small corpus's terms, while the fine-tuned models know
+those plus the pretraining corpus's. R² over a larger vocabulary is not
+comparable to R² over a smaller one, so we compute it over the small corpus's
+vocabulary, which every model contains, renormalizing each topic's
+probabilities to that vocabulary.
+
+```{r}
+#| label: held-out-r2
+align_columns <- function(dtm, vocabulary) {
+  missing_terms <- setdiff(vocabulary, colnames(dtm))
+  cbind(
+    dtm[, intersect(colnames(dtm), vocabulary), drop = FALSE],
+    Matrix::Matrix(
+      0, nrow(dtm), length(missing_terms), sparse = TRUE,
+      dimnames = list(NULL, missing_terms)
+    )
+  )[, vocabulary]
+}
+
+common_vocabulary <- colnames(dtm_small)
+
+held_out_counts <- align_columns(dtm_held_out, common_vocabulary)
+
+held_out_r2 <- function(model) {
+  theta <- predict(
+    model, dtm_held_out, method = "mh",
+    iterations = 200, burnin = 150, threads = 4, verbose = FALSE
+  )
+
+  beta <- model$beta[, common_vocabulary]
+  beta <- beta / rowSums(beta)
+
+  mvrsquared::calc_rsquared(
+    y = held_out_counts,
+    yhat = list(x = Matrix::rowSums(held_out_counts) * theta, w = beta)
+  )
+}
+```
+
+**Coherence**, computed on the held-out awards with `calc_prob_coherence()`,
+averaged over topics.
+
+```{r}
+#| label: coherence
+held_out_coherence <- function(model) {
+  vocabulary <- intersect(colnames(model$beta), colnames(dtm_held_out))
+
+  mean(calc_prob_coherence(
+    beta = model$beta[, vocabulary],
+    data = dtm_held_out[, vocabulary],
+    m = 5
+  ))
+}
+```
+
+**Instability:** how far each topic in one seed's model is from its closest
+match in the other seed's (@sec-choosing-k). The vocabularies of the two fits
+are the same, so `hellinger_between()` applies directly.
+
+```{r}
+#| label: compare
+comparison <- small_models |>
+  mutate(
+    r2 = map_dbl(model, held_out_r2),
+    coherence = map_dbl(model, held_out_coherence)
+  ) |>
+  group_by(approach) |>
+  summarise(
+    r2 = mean(r2),
+    coherence = mean(coherence),
+    instability = {
+      distance <- hellinger_between(model[[1]]$beta, model[[2]]$beta)
+      mean(c(apply(distance, 1, min), apply(distance, 2, min)))
+    }
+  ) |>
+  mutate(approach = factor(approach, levels = approaches))
+
+comparison
+```
+
+```{r}
+#| label: fig-pretrain
+#| fig-height: 3.5
+#| fig-cap: "Held-out R², held-out coherence, and instability across seeds, for four ways of modeling 100 Energy awards. Each value averages two seeds."
+#| fig-alt: >
+#|   Three dot plots with four approaches as rows. Held-out R² is highest for
+#|   the model from scratch and the fine-tuned model with ten added topics,
+#|   near 0.08, and lower for the two fine-tuned models without added topics.
+#|   Coherence is similar for all four. Instability is about 0.36 from
+#|   scratch, 0.15 with added topics, and under 0.05 for the fine-tuned models
+#|   without added topics.
+comparison |>
+  pivot_longer(c(r2, coherence, instability), names_to = "measure") |>
+  mutate(
+    measure = factor(
+      measure,
+      levels = c("r2", "coherence", "instability"),
+      labels = c("Held-out R²", "Held-out coherence", "Instability (lower is better)")
+    )
+  ) |>
+  ggplot(aes(value, fct_rev(approach))) +
+  geom_point(size = 3, color = okabe_ito[5]) +
+  facet_wrap(~ measure, scales = "free_x") +
+  labs(x = NULL, y = NULL) +
+  theme_guide()
+```
+
+The comparison is not one-sided.
+
+- **Fit.** The model from scratch fits the held-out awards better than the
+  fine-tuned models with 20 topics. All of its topics are about Energy
+  awards, while many of the pretrained topics, drugs or Air Force missions,
+  have nothing to describe in them. Adding ten topics during fine-tuning
+  closes the gap.
+- **Coherence** is about the same across approaches.
+- **Stability** is where fine-tuning wins, by a wide margin. Two models from
+  scratch on 100 awards share little; two fine-tuned models are nearly
+  identical. Adding topics brings back some instability, since the new topics
+  are learned from 100 awards alone, but much less than fitting from scratch.
+
+## Why stability matters
+
+On a small corpus, a model from scratch is one draw from a wide range of
+possible topic sets. A finding that rests on one particular topic may not
+survive a refit. The fine-tuned topics are anchored by the pretraining corpus,
+so findings built on them are reproducible.
+
+Fine-tuned topics have a second advantage: they keep their identities. Topic
+7 of the fine-tuned model is the Energy version of topic 7 of the pretrained
+model, so the small corpus can be compared directly with the large one. Which
+topics did the Energy awards change the most?
+
+```{r}
+#| label: energy-drift
+fine_tuned <- small_models |>
+  filter(approach == "Fine-tuned, weight 0.1", seed == 1) |>
+  pull(model) |>
+  pluck(1)
+
+pretrained_padded <- matrix(
+  0,
+  nrow(pretrained$beta),
+  ncol(fine_tuned$beta),
+  dimnames = list(NULL, colnames(fine_tuned$beta))
+)
+pretrained_padded[, colnames(pretrained$beta)] <- pretrained$beta
+
+tibble(
+  topic = seq_len(nrow(pretrained$beta)),
+  drift = sqrt(rowSums((sqrt(pretrained_padded) - sqrt(fine_tuned$beta))^2)) / sqrt(2),
+  prevalence_in_energy = colMeans(fine_tuned$theta),
+  pretrained_terms = pretrained$summary$top_terms,
+  energy_terms = fine_tuned$summary$top_terms
+) |>
+  arrange(desc(prevalence_in_energy)) |>
+  head(5) |>
+  print(width = Inf)
+```
+
+The topics Energy awards use most have shifted toward how Energy awards
+describe those subjects: "fuel" enters the power and heat topic, "quantum" the
+lasers and optics topic, and "energy" the cost and market topic. Each is
+still recognizably the topic it was, which is what makes the comparison
+possible.
+
+## Choosing an approach
+
+- **For a stable, comparable description of a small corpus,** fine-tune with a
+  light prior. Add topics if the small corpus has subjects the large one
+  lacks.
+- **For the best fit to the small corpus alone,** a model from scratch can do
+  as well, but check its stability across seeds before trusting any one
+  topic.
+- **Choose a pretraining corpus that is related.** Pretraining on unrelated
+  text supplies topics the small corpus will not use and vocabulary it does
+  not share.
+
+## Summary
+
+- Pretrain with `tidylda()` on a large related corpus, then fine-tune with
+  `refit()` on the small one.
+- Compare models with different vocabularies on a common vocabulary.
+- Fine-tuning trades a little fit for a great deal of stability. Adding
+  topics recovers the fit.
+- Fine-tuned topics keep their identities, so the small corpus can be
+  compared directly with the large one.
+
+This ends Part III. Part IV turns from fitting models to using them
+responsibly in research.
