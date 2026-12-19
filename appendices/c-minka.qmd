@@ -1,7 +1,98 @@
 # Estimating the priors {#sec-appx-minka}
 
-::: {.callout-important}
-## Not written yet
+`estimate_alpha` and `estimate_eta` estimate the priors from the data during
+sampling, following @minka2000dirichlet as implemented in MALLET. This
+appendix gives the updates. The notation is from @sec-appx-lda.
 
-This appendix is planned.
-:::
+## The idea
+
+Given the topic assignments, the counts $n_{dk}$ are draws from a
+Dirichlet-multinomial (Pólya) distribution with parameter
+$\boldsymbol\alpha$: each document draws $\boldsymbol\theta_d$ from the
+Dirichlet, then $N_d$ tokens from $\boldsymbol\theta_d$. The same holds for
+$n_{kv}$ and $\boldsymbol\eta_k$. Maximizing the Pólya likelihood over the
+prior gives an estimate, and Minka derived simple fixed-point iterations
+for doing it.
+
+The estimates alternate with sampling: every `estimate_alpha` iterations,
+tidylda takes the current counts, solves for the prior, and continues
+sampling under the new prior. Updates stop at `burnin`, so the posterior
+averages are computed under one fixed prior. `hyperparameter_trace` records
+each update.
+
+## `alpha`
+
+The Pólya log likelihood of the document-topic counts is
+
+$$
+\ell(\boldsymbol\alpha) = \sum_d \left[
+\log\Gamma(\alpha_0) - \log\Gamma(N_d + \alpha_0)
++ \sum_k \left( \log\Gamma(n_{dk} + \alpha_k) - \log\Gamma(\alpha_k) \right)
+\right],
+$$
+
+with $\alpha_0 = \sum_k \alpha_k$. Setting its gradient to zero and
+rearranging gives Minka's fixed point:
+
+$$
+\alpha_k \leftarrow \alpha_k \,
+\frac{\sum_d \left[ \psi(n_{dk} + \alpha_k) - \psi(\alpha_k) \right]}
+{\sum_d \left[ \psi(N_d + \alpha_0) - \psi(\alpha_0) \right]},
+$$
+
+where $\psi$ is the digamma function. tidylda iterates it until the largest
+relative change is below $10^{-6}$, or 20 times. Each entry is kept at or
+above $10^{-6}$, because $\alpha_k = 0$ would be absorbing: its numerator
+would be zero forever.
+
+The result is a full asymmetric vector, even if you started with a scalar.
+Topics that appear in many documents get larger $\alpha_k$; rare topics get
+smaller ones. The sum $\alpha_0$ measures how many topics a typical document
+mixes: small sums mean documents concentrate on few topics.
+
+For integer $n$, $\psi(n + a) - \psi(a) = \sum_{i=0}^{n-1} 1/(a+i)$. Since
+every document shares the same $\alpha_k$, the sums can be computed from a
+histogram of the counts, which makes each update very cheap.
+
+## `eta`
+
+Estimating every entry of $\boldsymbol\eta$ would mean estimating $V$
+parameters per topic from one draw each, which is ill-posed. tidylda instead
+holds each topic's prior *shape* fixed, $\mathbf m_k = \boldsymbol\eta_k /
+\sum_v \eta_{kv}$, and estimates one magnitude $s$ shared by all topics, so
+that $\boldsymbol\eta_k = s\, c_k\, \mathbf m_k$ with the relative totals
+$c_k$ also fixed. With a scalar $\eta$, this is just estimating the scalar.
+
+Minka's fixed-mean precision update for $s$, in the scalar case, is
+
+$$
+s \leftarrow s \,
+\frac{\sum_k \sum_v m_{kv} \left[ \psi(n_{kv} + s\, m_{kv}) - \psi(s\, m_{kv}) \right]}
+{\sum_k \left[ \psi(n_k + s) - \psi(s) \right]}.
+$$
+
+Rather than iterate this, tidylda solves the same stationarity equation,
+numerator equal to denominator, by a safeguarded Newton iteration, which
+needs a few steps where the fixed point can need dozens.
+
+If the word counts are no more spread out than sampling from the prior's
+shape would produce, the likelihood keeps increasing with $s$ and has no
+maximum. tidylda then stops at 10,000 times the topics' token count and
+warns.
+
+Because only the magnitude is estimated, a seeded matrix prior
+(@sec-seeding) keeps its structure: each row keeps its shape, and a topic
+given four times another's weight still has four times its weight. The
+estimate scales the whole matrix up or down.
+
+## Things to know
+
+- **Starting points matter.** Sampling and estimation together form a
+  coupled system that can settle at different points from different starts.
+  @sec-choosing-k shows two stable solutions on the SBIR sample. Try more
+  than one start and compare the likelihoods.
+- **The estimates carry Monte Carlo noise** from the single chain they are
+  computed on. Check `hyperparameter_trace` for convergence before `burnin`.
+- **`optimize_alpha` is deprecated.** Before version 0.1.0 it rescaled
+  `alpha` by topic size every iteration while keeping its sum fixed; it is
+  now mapped to `estimate_alpha = 1`.

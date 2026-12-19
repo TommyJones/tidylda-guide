@@ -1,7 +1,87 @@
 # Glossary {#sec-appx-glossary}
 
-::: {.callout-important}
-## Not written yet
+**`a`, prior weight.** In `refit()`, how much the base model's data count
+compared with the new data. 1 counts them equally; below 1 discounts them.
+`NA` keeps the old prior unchanged. See @sec-refit and @sec-appx-tlda.
 
-This appendix is planned.
-:::
+**`alpha`.** The Dirichlet prior on each document's topic distribution. A
+scalar gives every topic the same prior; a vector of length `k` gives each
+its own. Smaller sums mean documents concentrate on fewer topics. See
+@sec-choosing-k.
+
+**BPE (byte-pair encoding).** A tokenizer that splits text into subword
+pieces from a fixed vocabulary, as used by large language models. See
+@sec-text-to-dtm.
+
+**`beta`.** A `k` by vocabulary matrix. Row $k$ is topic $k$'s probability
+distribution over words, $P(\text{word} \mid \text{topic})$.
+
+**Burn-in.** The iterations before the sampler has converged. With `burnin`
+set, tidylda averages the counts from the iterations after it. See
+@sec-fitting.
+
+**Coherence (probabilistic).** For a topic's top words, how much more often
+they appear together in documents than chance. Higher is better; near zero
+means the words do not co-occur. See @sec-appx-lda.
+
+**Document-term matrix (DTM).** Documents in rows, terms in columns, counts
+in cells. tidylda's input.
+
+**Drift.** Hellinger distance between a topic in one model and the same topic
+in an updated model. See @sec-refit and @sec-time-series.
+
+**`eta`.** The Dirichlet prior on each topic's word distribution. A scalar, a
+vector over words, or a `k` by vocabulary matrix. A matrix lets each topic
+have its own prior, which is what makes tLDA and seeding possible.
+
+**Exemplar document.** A document with an unusually large share of one
+topic, used to read and label it. See @sec-reading.
+
+**Hellinger distance.** A distance between probability distributions, from 0
+(identical) to 1 (no overlap). See @sec-clustering.
+
+**`k`.** The number of topics. See @sec-choosing-k.
+
+**`lambda`.** A `k` by vocabulary matrix. Column $v$ is word $v$'s
+distribution over topics, $P(\text{topic} \mid \text{word})$. Not the same as
+LDAvis's relevance weight $\lambda$. See @sec-reading.
+
+**LDA (latent Dirichlet allocation).** A model in which each document is a
+mixture of topics and each topic is a distribution over words
+[@blei2003lda]. See @sec-appx-lda.
+
+**Minka estimation.** Estimating `alpha` and the magnitude of `eta` from the
+data during sampling, with `estimate_alpha` and `estimate_eta`. See
+@sec-appx-minka.
+
+**Prevalence.** A topic's share of all tokens in the corpus, in percent. The
+`prevalence` column of `model$summary`.
+
+**R².** The share of variation in word counts that the model explains,
+compared with predicting every document to be the average document
+[@jones2019rsquared]. See @sec-appx-lda.
+
+**Seeding.** Writing expert knowledge into a topic's `eta` row, so that a
+topic forms around chosen words. See @sec-seeding.
+
+**`theta`.** A documents by `k` matrix. Row $d$ is document $d$'s probability
+distribution over topics, $P(\text{topic} \mid \text{document})$.
+
+**tLDA (transfer LDA).** Updating a model with new data by using its topics
+as the prior for the next fit, via `refit()` [@jones2023latent]. See
+@sec-refit and @sec-appx-tlda.
+
+**Term co-occurrence matrix (TCM).** Words in rows and columns; cells count
+how often two words appear near each other. See @sec-embeddings.
+
+**Token.** One occurrence of a term in a document. A document of 100 words
+has 100 tokens, though it may have fewer distinct terms.
+
+**Topic.** A probability distribution over the vocabulary; one row of
+`beta`.
+
+**Topic family.** A group of related topics, found by clustering topics. See
+@sec-clustering.
+
+**warpLDA.** The fast Metropolis-Hastings sampler tidylda uses to fit LDA
+[@chen2016warplda]. See @sec-fitting.

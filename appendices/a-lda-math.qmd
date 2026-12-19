@@ -1,7 +1,151 @@
 # LDA in equations {#sec-appx-lda}
 
-::: {.callout-important}
-## Not written yet
+This appendix collects the mathematics behind the main text in one place. The
+chapters do not depend on it.
 
-This appendix is planned.
-:::
+## Notation
+
+| Symbol | In tidylda | Meaning |
+|---|---|---|
+| $D$, $V$, $K$ | `nrow(dtm)`, `ncol(dtm)`, `k` | documents, vocabulary size, topics |
+| $N_d$ | `rowSums(dtm)` | number of tokens in document $d$ |
+| $\boldsymbol\theta_d$ | `theta[d, ]` | topic distribution of document $d$ |
+| $\boldsymbol\beta_k$ | `beta[k, ]` | word distribution of topic $k$ |
+| $\boldsymbol\alpha$ | `alpha` | Dirichlet prior on each $\boldsymbol\theta_d$, length $K$ |
+| $\boldsymbol\eta_k$ | `eta` (a row, if a matrix) | Dirichlet prior on $\boldsymbol\beta_k$, length $V$ |
+| $z_{dn}$ | `augment()` | topic of the $n$-th token of document $d$ |
+| $n_{dk}$ | `counts$Cd` | tokens in document $d$ assigned to topic $k$ |
+| $n_{kv}$ | `counts$Cv` (transposed) | tokens of word $v$ assigned to topic $k$ |
+| $n_k$ | | tokens assigned to topic $k$, $\sum_v n_{kv}$ |
+
+## The generative model
+
+LDA [@blei2003lda] imagines that each document is written like this:
+
+1. For each topic $k$, draw a word distribution $\boldsymbol\beta_k \sim
+   \operatorname{Dirichlet}(\boldsymbol\eta_k)$.
+2. For each document $d$, draw a topic distribution $\boldsymbol\theta_d \sim
+   \operatorname{Dirichlet}(\boldsymbol\alpha)$.
+3. For each token $n$ in document $d$, draw a topic
+   $z_{dn} \sim \operatorname{Categorical}(\boldsymbol\theta_d)$, then a word
+   $w_{dn} \sim \operatorname{Categorical}(\boldsymbol\beta_{z_{dn}})$.
+
+So the probability of word $v$ in document $d$ is a mixture,
+
+$$
+P(w = v \mid d) = \sum_{k=1}^{K} \theta_{dk}\, \beta_{kv},
+$$
+
+which in matrix form says the expected document-term matrix is
+$\operatorname{diag}(N_d)\, \Theta B$. Fitting LDA is a kind of
+non-negative matrix factorization with a probabilistic model behind it.
+
+Most implementations, including the original, use one scalar $\eta$ for every
+entry. tidylda allows $\boldsymbol\eta$ to be a scalar, a vector over words,
+or a full $K \times V$ matrix with a different prior for each topic. The
+matrix form is what makes tLDA (@sec-appx-tlda) and seeding (@sec-seeding)
+possible.
+
+## The posterior and collapsed Gibbs sampling
+
+The posterior over $\Theta$, $B$, and $\mathbf z$ has no closed form.
+Because the Dirichlet is conjugate to the categorical distribution, $\Theta$
+and $B$ can be integrated out, leaving a distribution over topic assignments
+alone. Collapsed Gibbs sampling [@griffiths2004finding] resamples each token's
+topic from its conditional distribution given all the others:
+
+$$
+P(z_{dn} = k \mid \mathbf z_{-dn}, \mathbf w) \;\propto\;
+\left(n_{dk}^{-dn} + \alpha_k\right)
+\frac{n_{kv}^{-dn} + \eta_{kv}}{n_k^{-dn} + \sum_{v'} \eta_{kv'}},
+$$
+
+where $v = w_{dn}$ and the superscript $-dn$ means "not counting this
+token." The first factor favors topics already common in the document; the
+second, topics in which this word is already common.
+
+## warpLDA
+
+Each Gibbs step costs time proportional to $K$, because it computes the
+conditional for every topic. warpLDA [@chen2016warplda] replaces it with
+Metropolis-Hastings steps that cost $O(1)$ per token. It alternates two
+cheap proposals, one drawn in proportion to the document factor and one in
+proportion to the word factor, and accepts or rejects each so that the chain
+still targets the posterior above. It also reorders the work so that a pass
+visits tokens document by document and then word by word, which keeps memory
+access local and makes the sampler fast in practice.
+
+tidylda's version extends warpLDA to asymmetric $\boldsymbol\alpha$ and
+matrix $\boldsymbol\eta$, and corrects the acceptance probabilities so that
+the sampler targets the exact posterior (issue #85). `mh_steps` sets the
+number of proposals per token per pass.
+
+## From counts to `theta` and `beta`
+
+Given a sample of $\mathbf z$, the posterior means of $\Theta$ and $B$ are
+
+$$
+\hat\theta_{dk} = \frac{n_{dk} + \alpha_k}{N_d + \sum_{k'} \alpha_{k'}},
+\qquad
+\hat\beta_{kv} = \frac{n_{kv} + \eta_{kv}}{n_k + \sum_{v'} \eta_{kv'}}.
+$$
+
+With `burnin` set, tidylda averages the counts over every iteration after the
+burn-in before applying these formulas (@sec-fitting).
+
+`posterior()` draws from the Dirichlet distributions whose parameters are the
+numerators above, $\operatorname{Dirichlet}(\mathbf n_d + \boldsymbol\alpha)$
+and $\operatorname{Dirichlet}(\mathbf n_k + \boldsymbol\eta_k)$.
+
+## `lambda`
+
+By Bayes' rule, the probability of a topic given a word is
+
+$$
+\lambda_{kv} = P(k \mid v) = \frac{\beta_{kv}\, P(k)}{\sum_{k'} \beta_{k'v}\, P(k')},
+$$
+
+where $P(k)$ is the topic's share of all tokens, estimated from $\Theta$
+weighted by document length.
+
+## R²
+
+The coefficient of determination for topic models [@jones2019rsquared]
+compares each document's observed word counts $\mathbf x_d$ with its expected
+counts $\hat{\mathbf x}_d = N_d\, \hat{\boldsymbol\theta}_d \hat B$:
+
+$$
+R^2 = 1 - \frac{\sum_d \lVert \mathbf x_d - \hat{\mathbf x}_d \rVert^2}
+{\sum_d \lVert \mathbf x_d - \bar{\mathbf x} \rVert^2},
+$$
+
+where $\bar{\mathbf x}$ is the average document's count vector. It is the
+share of variation in word counts that the model explains, compared with
+predicting every document to be the average document.
+
+## Probabilistic coherence
+
+For the top $M$ words of a topic, probabilistic coherence averages, over
+every pair $(i, j)$ with $i$ ranked above $j$,
+
+$$
+P(j \text{ in a document} \mid i \text{ in the document}) -
+P(j \text{ in a document}).
+$$
+
+Probabilities are document frequencies in the training data. Positive values
+mean the topic's words appear together more than chance; values near zero
+mean they appear together no more than independent words would.
+
+## Hellinger distance
+
+For two probability distributions $\mathbf p$ and $\mathbf q$,
+
+$$
+H(\mathbf p, \mathbf q) = \frac{1}{\sqrt 2}
+\left\lVert \sqrt{\mathbf p} - \sqrt{\mathbf q} \right\rVert_2,
+$$
+
+which ranges from 0 (identical) to 1 (no overlap). It is Euclidean distance
+between square-root vectors, which is why Ward's method applies to it
+(@sec-clustering).

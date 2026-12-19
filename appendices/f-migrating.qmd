@@ -1,7 +1,68 @@
 # Coming from other packages {#sec-appx-migrating}
 
-::: {.callout-important}
-## Not written yet
+If you have used topic models in R before, most of tidylda will look
+familiar. This appendix maps common tasks from three other packages.
 
-This appendix is planned.
-:::
+## Input
+
+tidylda takes a document-term matrix as a `dgCMatrix` from the Matrix
+package, a quanteda `dfm`, a tm `DocumentTermMatrix`, or a slam
+`simple_triplet_matrix`. From a tidy table of counts, `tidytext::cast_sparse()`
+makes a `dgCMatrix` (@sec-text-to-dtm).
+
+## From topicmodels
+
+| topicmodels | tidylda |
+|---|---|
+| `LDA(dtm, k, method = "Gibbs", control = list(iter, burnin, alpha, delta, seed))` | `set.seed(); tidylda(dtm, k, iterations, burnin, alpha, eta)` |
+| `posterior(model)$terms` | `model$beta` |
+| `posterior(model)$topics` | `model$theta` |
+| `terms(model, 10)` | `model$summary$top_terms`, or `tidy(model, "beta")` with `slice_max()` |
+| `tidy(model, matrix = "beta")` | `tidy(model, matrix = "beta")` |
+| `tidy(model, matrix = "gamma")` | `tidy(model, matrix = "theta")` |
+| `posterior(model, newdata)` | `predict(model, new_data)` |
+| `perplexity(model, newdata)` | R² on new data (@sec-new-documents) |
+
+topicmodels calls the word prior `delta`; tidylda calls it `eta`. The
+variational method (`method = "VEM"`) has no counterpart in tidylda.
+
+## From textmineR
+
+tidylda grew out of textmineR's LDA, by the same author, so the ideas carry
+over directly.
+
+| textmineR | tidylda |
+|---|---|
+| `FitLdaModel(dtm, k, iterations, burnin, alpha, beta)` | `tidylda(dtm, k, iterations, burnin, alpha, eta)` |
+| `model$phi` | `model$beta` |
+| `model$theta` | `model$theta` |
+| `model$gamma` | `model$lambda` |
+| `CalcProbCoherence(phi, dtm, M)` | `calc_prob_coherence(beta, dtm, m)` |
+| `CalcTopicModelR2()` | `calc_r2 = TRUE` when fitting |
+| `predict(model, newdata, method = "gibbs")` | `predict(model, new_data, method = "mh")` |
+| `optimize_alpha = TRUE` | `estimate_alpha` (@sec-choosing-k) |
+
+Note the renaming: textmineR's word prior is `beta` and its topic-word matrix
+is `phi`; in tidylda the prior is `eta` and the matrix is `beta`, following
+the tidytext convention. textmineR's `CreateDtm()` and `CreateTcm()` have no
+counterparts; use tidytext or quanteda (@sec-text-to-dtm,
+@sec-embeddings).
+
+## From stm
+
+The structural topic model [@roberts2014stm] puts document covariates
+inside the model. tidylda does not; it estimates topics first and relates
+them to covariates afterward (@sec-metadata).
+
+| stm | tidylda |
+|---|---|
+| `stm(documents, vocab, K, prevalence = ~ x, data)` | `tidylda(dtm, k)`, then regress `theta` on `x` |
+| `labelTopics(model)` | `tidy(model, "beta")` and `tidy(model, "lambda")` |
+| `findThoughts(model, texts)` | exemplar documents from `theta` (@sec-reading) |
+| `estimateEffect(~ x, model, metadata)` | regression over `posterior()` draws with Rubin's rules (@sec-metadata) |
+| `searchK()` | a sweep over `k` (@sec-choosing-k) |
+| `fitNewDocuments()` | `predict()` |
+
+When covariates are central to the question, and especially when they should
+shape the topics' content, stm is the better tool. tidylda's strengths are
+speed, `refit()`, and matrix priors.

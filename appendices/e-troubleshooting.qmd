@@ -1,7 +1,85 @@
 # Troubleshooting {#sec-appx-troubleshooting}
 
-::: {.callout-important}
-## Not written yet
+Problems that come up in practice, roughly in the order you meet them.
 
-This appendix is planned.
-:::
+## Topics
+
+**Every topic is full of the same words.** Words like *system*, *data*, and
+*research* appear in almost every document. Read topics by `lambda` as well
+as `beta` (@sec-reading), add corpus-specific stop words, and drop terms that
+appear in most documents (@sec-text-to-dtm).
+
+**A topic is all boilerplate.** Phrases that recur in a template, such as
+"this SBIR Phase I project", form their own topics. That can be useful,
+since it soaks up the boilerplate. If you want them gone, find them with
+bigram counts and remove them before casting the matrix (@sec-text-to-dtm).
+
+**Topics change when I change the seed.** Some topics are stable and others
+are not. Measure it by matching topics across seeds (@sec-fitting). Unstable
+topics are often a sign that `k` is too large for them, or that they are
+splitting the same subject in different ways.
+
+**I can't find the topic I expected.** Try a larger `k`, or seed it
+(@sec-seeding).
+
+## Fitting
+
+**Fitting is slow.** Set `threads` to the number of cores. For many models,
+run them in parallel with `threads = 1` each (@sec-scaling). Results do not
+depend on `threads`.
+
+**Results differ from an earlier version of tidylda.** Version 0.1.0 replaced
+the Gibbs sampler with warpLDA, and the next release corrects a bias in it
+(issue #85). Models fitted with one version will not be reproduced exactly by
+another. Record `packageVersion("tidylda")`
+with every analysis (@sec-validation).
+
+**The log likelihood has not leveled off.** Run more iterations, and set
+`burnin` past the point where it levels off (@sec-fitting).
+
+**A warning that estimation will never run.** `estimate_alpha` or
+`estimate_eta` is larger than `burnin` (or `iterations`), so no update falls
+before the end of burn-in. Use a smaller value.
+
+**A warning that the `eta` magnitude hit its limit.** The data put no upper
+bound on `eta`'s magnitude, which happens when the topics' word counts look
+like draws from the prior's shape. It is most common with strong seeded
+priors. Check whether the prior is doing what you intended.
+
+**Estimated priors depend on where they start.** Estimation can settle at
+different points from different starting values (@sec-choosing-k). Try more
+than one start.
+
+## Prediction and updating
+
+**A warning about documents with no common tokens.** Some new documents have
+no words in the model's vocabulary. Choose what `predict()` returns for them
+with `no_common_tokens = "zero"` or `"uniform"` (@sec-new-documents).
+
+**`predict()` on one document returns a row named "1".** With a single-row
+matrix, `predict()` replaces the row name. Set it back with `rownames()`.
+
+**`predict(method = "dot")` looks too flat.** The dot method is a fast
+approximation, and it spreads documents across topics. Use the default
+`method = "mh"` for anything you will report (@sec-new-documents).
+
+**After `refit()`, the topics barely change.** The prior weight is too high
+for the amount of new data. Try a smaller `prior_weight` (@sec-refit). In a
+chain of updates, a weight of 1 or more makes the prior grow without bound
+(@sec-appx-tlda).
+
+**After `refit()`, topics change into different subjects.** The prior weight
+is too low, or `NA`. Raise it.
+
+## Other functions
+
+**`posterior()` fails with an error about `which`.** `which` is required: it
+names the documents (for `theta`) or topics (for `beta`) to draw for.
+
+**`calc_prob_coherence()` complains about vocabulary.** `beta` and the
+document-term matrix must have the same terms, in name. Subset the matrix to
+`colnames(beta)` first.
+
+**R² is not comparable between two models.** R² depends on the
+document-term matrix. Compare models only on the same documents and the same
+vocabulary (@sec-pretrain).
