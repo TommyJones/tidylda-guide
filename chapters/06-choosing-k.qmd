@@ -1,7 +1,428 @@
 # Choosing the number of topics and the priors {#sec-choosing-k}
 
-::: {.callout-important}
-## Not written yet
+Three settings shape an LDA model before it sees any data: the number of
+topics `k`, and the two priors, `alpha` and `eta`. We have used `k = 20`,
+`alpha = 0.1`, and `eta = 0.05` throughout without asking where they came
+from. This chapter asks.
 
-This chapter is planned. It will cover: Comparing models across the number of topics, what `alpha` and `eta` do, and estimating them from the data with `estimate_alpha` and `estimate_eta`.
+For `k`, the honest answer is that no statistic will choose it for you. A
+sweep over `k` shows the trade-offs, and the choice depends on what the topics
+are for. For the priors, tidylda can do better than a guess: it can estimate
+them from the data.
+
+## The model
+
+```{r}
+#| label: packages
+library(tidyverse)
+library(tidytext)
+library(tidylda)
+library(patchwork)
+
+source("R/helpers.R")
+source("R/sbir-dtm.R")
+source("R/sbir-labels.R")
+```
+
+```{r}
+#| label: fit
+sbir <- load_sbir()
+
+dtm <- sbir_dtm(sbir)
+
+set.seed(1983)
+
+model <- tidylda(
+  data = dtm,
+  k = 20,
+  iterations = 1000,
+  burnin = 800,
+  calc_r2 = TRUE,
+  threads = 4,
+  verbose = FALSE
+)
+
+topic_labels <- label_topics(model)
+```
+
+## Sweeping `k`
+
+We fit models with 5 to 60 topics, two seeds each. This takes several
+minutes; each fit is independent, so it is easy to run them in parallel
+instead, with `threads = 1` inside each (@sec-scaling).
+
+```{r}
+#| label: sweep
+sweep <- expand_grid(k = c(5, 10, 20, 30, 40, 60), seed = c(1, 2)) |>
+  mutate(
+    model = map2(k, seed, \(k, seed) {
+      set.seed(seed)
+
+      tidylda(
+        data = dtm,
+        k = k,
+        iterations = 1000,
+        burnin = 800,
+        calc_r2 = TRUE,
+        threads = 4,
+        verbose = FALSE
+      )
+    })
+  )
+```
+
+For each model we record R² and mean coherence (@sec-fitting). We also
+measure **stability**: how closely each topic in one seed's model is matched
+by a topic in the other seed's, using `hellinger_between()` from chapter 5,
+which lives in `R/helpers.R`. Lower is more stable.
+
+```{r}
+#| label: sweep-metrics
+stability <- sweep |>
+  group_by(k) |>
+  summarise(
+    instability = {
+      distance <- hellinger_between(model[[1]]$beta, model[[2]]$beta)
+      mean(c(apply(distance, 1, min), apply(distance, 2, min)))
+    }
+  )
+
+sweep_metrics <- sweep |>
+  mutate(
+    r2 = map_dbl(model, "r2"),
+    coherence = map_dbl(model, \(m) mean(m$summary$coherence))
+  ) |>
+  group_by(k) |>
+  summarise(r2 = mean(r2), coherence = mean(coherence)) |>
+  left_join(stability, by = "k")
+
+sweep_metrics
+```
+
+```{r}
+#| label: fig-sweep
+#| fig-height: 3.5
+#| fig-cap: "R², mean probabilistic coherence, and instability across seeds, by number of topics. Each point averages two seeds."
+#| fig-alt: >
+#|   Three line charts against the number of topics, from 5 to 60. R² rises
+#|   steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14
+#|   and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40,
+#|   and levels off at 60.
+sweep_metrics |>
+  pivot_longer(-k, names_to = "metric") |>
+  mutate(
+    metric = factor(
+      metric,
+      levels = c("r2", "coherence", "instability"),
+      labels = c("R²", "Mean coherence", "Instability (lower is better)")
+    )
+  ) |>
+  ggplot(aes(k, value)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  facet_wrap(~ metric, scales = "free_y") +
+  labs(x = "Number of topics", y = NULL) +
+  theme_guide()
+```
+
+The three measures pull in different directions. R² always rises with `k`:
+more topics can always describe the counts more closely, just as more
+variables always raise R² in a regression. Mean coherence barely changes; its
+ups and downs are about as large as the differences between seeds. Stability
+is best at 10 topics and worse at every larger `k`: with more topics there are
+more ways to divide the corpus, and different seeds find different ones.
+
+None of these picks `k`. What they do is rule out extremes. Five topics fit
+poorly and lump unrelated research together. Past some point, extra topics
+mostly split existing ones into finer versions, which may or may not be what
+you want. In between, choose by purpose:
+
+- **To describe a corpus to people,** fewer topics are easier to read and
+  label, and topic families (@sec-clustering) can coarsen further.
+- **As measurements in a regression** (@sec-metadata), topics should be stable
+  enough that the conclusion survives a different seed.
+- **To find niche subjects,** more topics give small subjects room to appear
+  on their own.
+
+What happens to a topic as `k` grows? Take one of our 20 topics and find its
+closest matches in the 60-topic model:
+
+```{r}
+#| label: splitting
+model_60 <- sweep$model[[which(sweep$k == 60)[1]]]
+
+software <- key_topic(model, "cybersecurity")
+
+split_distance <- hellinger_between(
+  model$beta[software, , drop = FALSE],
+  model_60$beta
+)[1, ]
+
+closest_60 <- order(split_distance)[1:3]
+
+model_60$summary |>
+  filter(topic %in% closest_60) |>
+  mutate(distance = split_distance[topic]) |>
+  arrange(distance) |>
+  select(topic, distance, prevalence, top_terms)
+```
+
+The 60-topic model has a narrower cybersecurity topic that is the closest
+match. The rest of the 20-topic version, its generic vocabulary of data,
+platforms, and real-time systems, has been spread across other, more general
+topics. Whether the narrower topics are better depends on the question.
+
+::: {.callout-tip}
+## Do not choose `k` by log likelihood or perplexity
+
+The log likelihood on the training data always improves with `k`, so it
+always picks the largest model you try. Held-out likelihood and perplexity,
+which some packages report, are better behaved, but they too tend to favor
+more topics than people find interpretable [@chang2009reading]. Use them, if
+at all, as one input among several.
 :::
+
+## What the priors do
+
+`alpha` and `eta` are Dirichlet priors. A Dirichlet prior is easiest to read
+as *pseudo-counts*: imaginary observations added to the real ones before
+estimating.
+
+- **`alpha`** adds pseudo-tokens to every topic in every document. With
+  `alpha = 0.1` and 20 topics, each document gets 2 imaginary tokens spread
+  across all topics, a light touch for abstracts of a hundred words or more.
+  Smaller `alpha` lets documents concentrate on fewer topics; larger `alpha`
+  pushes every document toward a mix of everything.
+- **`eta`** adds pseudo-tokens to every word in every topic. With
+  `eta = 0.05` and `r scales::comma(ncol(dtm))` words, each topic gets about
+  `r round(0.05 * ncol(dtm))` imaginary tokens. Smaller `eta` lets topics
+  concentrate on fewer words; larger `eta` makes topics more alike.
+
+The sums matter more than the individual values: the sum of `alpha` is the
+prior's weight against a document's real tokens, and the sum of a topic's
+`eta` is its weight against the topic's real tokens. A scalar `alpha` is
+*symmetric*: it assumes every topic is equally likely to appear in a
+document. That is rarely true, and our model has one topic, engineering and
+testing, that appears in nearly every award.
+
+## Estimating the priors
+
+`estimate_alpha` and `estimate_eta` tell tidylda to estimate the priors from
+the data as it samples, by the method of @minka2000dirichlet. Each takes a
+number `t`: the priors are re-estimated every `t` iterations, until burn-in
+ends. After burn-in they are held fixed, so that the averaged estimates of
+`theta` and `beta` all come from the same priors.
+
+- `estimate_alpha` estimates a full, *asymmetric* `alpha`: one value per
+  topic, which can differ.
+- `estimate_eta` estimates only the *magnitude* of `eta`: the shape you gave
+  it is multiplied by a single number learned from the data. A full `eta` would
+  be one parameter per word per topic, far too many to learn.
+
+Does the estimate depend on where it starts? We fit three models, from the
+default priors and from two starting points far on either side. Because
+estimation stops at burn-in, we give it a longer one:
+
+```{r}
+#| label: estimate
+starts <- tribble(
+  ~start,                       ~alpha, ~eta,
+  "Default (0.1, 0.05)",          0.1,  0.05,
+  "Large alpha, small eta",       1,    0.005,
+  "Small alpha, large eta",       0.01, 0.5
+)
+
+estimated <- starts |>
+  mutate(
+    model = map2(alpha, eta, \(alpha, eta) {
+      set.seed(1983)
+
+      tidylda(
+        data = dtm,
+        k = 20,
+        iterations = 2000,
+        burnin = 1600,
+        alpha = alpha,
+        eta = eta,
+        estimate_alpha = 10,
+        estimate_eta = 10,
+        calc_r2 = TRUE,
+        threads = 4,
+        verbose = FALSE
+      )
+    })
+  )
+```
+
+Each model records its estimates at every update in `hyperparameter_trace`:
+
+```{r}
+#| label: trace-table
+estimated$model[[1]]$hyperparameter_trace
+```
+
+`alpha_sum` is the sum of `alpha` across topics. `eta_magnitude` is the sum of
+`eta` across words, the prior's total weight in each topic.
+
+```{r}
+#| label: fig-prior-trace
+#| fig-height: 4
+#| fig-cap: "Estimates of the sum of alpha (left) and the magnitude of eta (right) at each update, from three starting points. Both axes are on a log scale."
+#| fig-alt: >
+#|   Two line charts with three lines each, over 1,600 iterations. In both,
+#|   the runs from the default priors and from large alpha and small eta
+#|   converge to the same level by about iteration 800: a sum of alpha near
+#|   1.9 and a magnitude of eta near 580. The run from small alpha and large
+#|   eta levels off by about iteration 900 at a different value: a sum of
+#|   alpha near 1.4 and a magnitude of eta near 700.
+estimated |>
+  mutate(trace = map(model, "hyperparameter_trace")) |>
+  select(start, trace) |>
+  unnest(trace) |>
+  pivot_longer(c(alpha_sum, eta_magnitude), names_to = "prior") |>
+  mutate(
+    prior = factor(
+      prior,
+      levels = c("alpha_sum", "eta_magnitude"),
+      labels = c("Sum of alpha", "Magnitude of eta")
+    )
+  ) |>
+  ggplot(aes(iteration, value, color = start)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~ prior, scales = "free_y") +
+  scale_y_log10(labels = scales::label_comma(drop0trailing = TRUE)) +
+  scale_color_manual(values = okabe_ito[c(5, 1, 6)]) +
+  labs(x = "Iteration", y = NULL, color = "Starting priors") +
+  theme_guide() +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+#| label: estimate-table
+estimated |>
+  mutate(
+    alpha_sum = map_dbl(model, \(m) sum(m$alpha)),
+    eta = map_dbl(model, \(m) m$eta),
+    r2 = map_dbl(model, "r2"),
+    coherence = map_dbl(model, \(m) mean(m$summary$coherence))
+  ) |>
+  select(start, alpha_sum, eta, r2, coherence)
+```
+
+Read the trace the way you read a log-likelihood trace in @sec-fitting:
+estimates you can use have stopped moving. All three have stopped by
+iteration 1,000. Two of them, from the defaults and from a large `alpha` with
+a small `eta`, agree, and the defaults turn out to be close to what this
+corpus supports.
+
+The third does not agree. Started with a very small `alpha` and a very large
+`eta`, the sampler settles into a different arrangement of topics, with
+documents concentrated on fewer topics and topics spread over more words,
+and the estimates settle with it. Both are stable, and by R² and coherence
+the third is, if anything, slightly better. The estimates are tied to the
+topics the sampler finds, and LDA has more than one good set of topics
+(@sec-fitting). So:
+
+- Start from reasonable values. The defaults are reasonable for documents of
+  a hundred words or more.
+- Make burn-in long enough for the trace to flatten, since estimation stops
+  there.
+- If the priors themselves are part of your findings, estimate them from more
+  than one start and report the spread.
+
+::: {.callout-note collapse="true"}
+## How the estimates work
+
+Minka's method treats the topic counts in each document as draws from a
+Dirichlet-multinomial distribution and finds the `alpha` that maximizes their
+likelihood, by a fixed-point iteration:
+
+$$
+\alpha_k \leftarrow \alpha_k \,
+\frac{\sum_d \left[\psi(n_{dk} + \alpha_k) - \psi(\alpha_k)\right]}
+     {\sum_d \left[\psi(n_d + \alpha_0) - \psi(\alpha_0)\right]}
+$$
+
+where $n_{dk}$ is the number of tokens in document $d$ assigned to topic $k$,
+$n_d$ is the document's length, $\alpha_0 = \sum_k \alpha_k$, and $\psi$ is
+the digamma function. The same idea applied to word counts in topics gives
+the magnitude of `eta`, for which tidylda solves the same equation by a
+safeguarded Newton iteration. @sec-appx-minka has the details.
+:::
+
+## An asymmetric `alpha`
+
+The estimated `alpha` is no longer one number. Each topic has its own:
+
+```{r}
+#| label: fig-alpha
+#| fig-height: 5.5
+#| fig-cap: "The estimated alpha for each topic, starting from the default priors."
+#| fig-alt: >
+#|   A horizontal bar chart of alpha for 20 topics. One topic, engineering and
+#|   testing, has an alpha several times larger than any other. The rest range
+#|   from a few hundredths to a little over a tenth.
+estimated_default <- estimated$model[[1]]
+
+estimated_labels <- label_topics(estimated_default)
+
+tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alpha) |>
+  left_join(estimated_labels, by = "topic") |>
+  ggplot(aes(alpha, fct_reorder(label, alpha))) +
+  geom_col(fill = okabe_ito[5]) +
+  labs(x = "Estimated alpha", y = NULL) +
+  theme_guide()
+```
+
+A large `alpha` for a topic means the prior expects it in almost every
+document. Engineering and testing earns the largest by far: it is the
+vocabulary of proposals in general, and it is present in nearly every award.
+The specialized topics get small values, because most awards have little or
+none of them.
+
+An asymmetric `alpha` lets a model put a catch-all topic where it belongs
+instead of spreading generic vocabulary into every other topic
+[@wallach2009rethinking]. On this corpus the effect on the topics is modest,
+because 20 topics already gave the generic vocabulary a home. The labels from
+chapter 3 still match one topic each, and R² and coherence barely move.
+
+::: {.callout-warning}
+## `optimize_alpha` is deprecated
+
+Versions before 0.1.0 had an `optimize_alpha` argument that rescaled `alpha`
+by topic size while holding its sum fixed. It now maps to
+`estimate_alpha = 1`, which estimates the sum as well. Use `estimate_alpha`
+in new code.
+:::
+
+## When to estimate
+
+Estimating the priors costs little extra time. Reasons to do it:
+
+- The defaults were chosen for no particular corpus. Estimation adapts them to
+  yours, and an asymmetric `alpha` is usually a better description of real
+  documents.
+- In transfer learning (@sec-refit), the priors carry information from one
+  model to the next, and estimating `eta`'s magnitude lets the data decide how
+  much of it to keep.
+
+Reasons to hold them fixed:
+
+- To compare models that differ in something else, such as `k` or
+  preprocessing, hold the priors fixed so that differences are not due to the
+  priors.
+- The estimates carry the Monte Carlo noise of a single chain, and they
+  depend on which set of topics that chain found. Read the trace.
+
+## Summary
+
+| Choice | Tool | Guidance |
+|---|---|---|
+| `k` | A sweep over R², coherence, and stability | Rules out extremes; choose by purpose |
+| `alpha` | `estimate_alpha = t` | Asymmetric; read `hyperparameter_trace` |
+| `eta` | `estimate_eta = t` | Magnitude only; keeps the shape you gave |
+| Burn-in | `burnin` | Estimation stops there; make it long enough to converge |
+| `optimize_alpha` | Deprecated | Use `estimate_alpha` |
+
+The model is now built and checked. The next chapter puts it to work,
+relating topics to the awards' agencies, years, and dollars.

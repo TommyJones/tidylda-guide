@@ -58,3 +58,20 @@ theme_guide <- function(base_size = 12) {
 label_log_percent <- function(x) {
   paste0(format(x * 100, scientific = FALSE, drop0trailing = TRUE, trim = TRUE), "%")
 }
+
+# Distances --------------------------------------------------------------------
+
+#' Hellinger distance between every row of one matrix and every row of another
+#'
+#' Chapter 5 introduces this function. Rows must be probability distributions
+#' over the same outcomes, such as rows of beta from two models with the same
+#' vocabulary.
+#'
+#' @param a,b Numeric matrices with the same number of columns.
+#' @return A matrix with nrow(a) rows and nrow(b) columns.
+hellinger_between <- function(a, b) {
+  a <- sqrt(a)
+  b <- sqrt(b)
+  # rows of a against rows of b
+  sqrt(pmax(outer(rowSums(a^2), rowSums(b^2), "+") - 2 * a %*% t(b), 0)) / sqrt(2)
+}
