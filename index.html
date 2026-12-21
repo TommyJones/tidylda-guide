@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Tommy Jones">
-<meta name="dcterms.date" content="2026-12-19">
+<meta name="dcterms.date" content="2026-12-21">
 
 <title>Topic Modeling with tidylda</title>
 <style>
@@ -568,7 +568,7 @@ div.csl-indent {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 19, 2026</p>
+      <p class="date">December 21, 2026</p>
     </div>
   </div>
   
@@ -595,14 +595,14 @@ div.csl-indent {
 </ul>
 <section id="how-this-guide-is-organized" class="level2">
 <h2 class="anchored" data-anchor-id="how-this-guide-is-organized">How this guide is organized</h2>
-<p>Most software documentation explains one feature at a time and saves the complete example for the end. This guide works the other way around.</p>
 <p><a href="chapters/01-whole-game.html" class="quarto-xref">Chapter&nbsp;<span>1&nbsp; A topic model in 50 lines</span></a> is a complete analysis: raw text in, topics and a finding out, in about fifty lines of code. It glosses over almost every decision. Each later chapter runs a complete analysis again, on the same data, and slows down on one part of it. You can stop after any chapter and have a working analysis; each one you read makes it a better one.</p>
 <ul>
 <li><strong>Part I, the whole game</strong>, is that first analysis.</li>
 <li><strong>Part II, doing one model well</strong>, deepens each stage of it: preparing text, reading the results, clustering documents and topics, fitting and diagnosing, choosing the number of topics and the priors, relating topics to metadata, and handling new documents.</li>
 <li><strong>Part III, transfer learning</strong>, uses tLDA to update models, follow topics through time, seed topics with expert knowledge, and move what one corpus teaches to another.</li>
-<li><strong>Part IV, research practice</strong>, covers validation, reporting, and scale.</li>
+<li><strong>Part IV, research practice</strong>, covers validation and reporting, scaling up to a full corpus, and using topic models as word embeddings.</li>
 </ul>
+<p>The appendices hold the equations behind LDA, tLDA, and prior estimation; a glossary; answers to common problems; and tables translating from topicmodels, textmineR, and stm.</p>
 <p>Every chapter has a matching script in the <code>scripts/</code> folder of the <a href="https://github.com/TommyJones/tidylda-guide">guide’s repository</a> that runs its whole analysis from raw data.</p>
 <p>The math stays out of the way. Where an equation helps, it appears in a collapsed note you can open or skip:</p>
 <div class="callout callout-style-default callout-note callout-titled">
@@ -629,13 +629,20 @@ div.csl-indent {
 </section>
 <section id="setup" class="level2">
 <h2 class="anchored" data-anchor-id="setup">Setup</h2>
-<p>You will need R 4.1 or later and the development version of tidylda, which includes the prior estimation used in later chapters:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"remotes"</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>remotes<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">"TommyJones/tidylda"</span>)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"tidyverse"</span>, <span class="st">"tidytext"</span>, <span class="st">"tok"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>You will need R 4.1 or later, the development version of tidylda, and the packages the chapters use for plots and models:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"remotes"</span>, <span class="st">"tidyverse"</span>, <span class="st">"tidytext"</span>, <span class="st">"tok"</span>, <span class="st">"broom"</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"patchwork"</span>, <span class="st">"ggrepel"</span>, <span class="st">"ggridges"</span>, <span class="st">"ggdendro"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>remotes<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">"TommyJones/tidylda@4b82f70"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The results in this guide were computed with tidylda 0.1.1.999 at commit <code>4b82f70</code>. Install that commit to reproduce them exactly. The CRAN release is older: it lacks the prior estimation used from <a href="chapters/06-choosing-k.html" class="quarto-xref"><span>6&nbsp; Choosing the number of topics and the priors</span></a> on, and its sampler has a bias corrected since (issue #85), so its numbers will differ.</p>
 <p>Then clone the guide’s repository and open it as an RStudio project, so the relative paths used throughout (<code>data/</code>, <code>R/helpers.R</code>) resolve:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/TommyJones/tidylda-guide.git</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The 5,000-award sample used in the early chapters comes with the repository. The full snapshot, used from Part III on, is downloaded the first time a chapter asks for it.</p>
+<p>Most chapters use a 5,000-award sample of 2019-2023 awards, which comes with the repository. Two chapters need more and download it the first time they run:</p>
+<ul>
+<li><a href="chapters/10-time-series.html" class="quarto-xref"><span>10&nbsp; Topics over time</span></a> and <a href="chapters/14-scaling.html" class="quarto-xref"><span>14&nbsp; Scaling up</span></a> use the full 1983-2023 snapshot, from the repository’s <a href="https://github.com/TommyJones/tidylda-guide/releases/tag/data"><code>data</code> release</a>.</li>
+<li><a href="chapters/10-time-series.html" class="quarto-xref"><span>10&nbsp; Topics over time</span></a> loads a chain of yearly models that take about 45 minutes to fit, from the <a href="https://github.com/TommyJones/tidylda-guide/releases/tag/results"><code>results</code> release</a>. <code>scripts/fit-time-series.R</code> refits them.</li>
+</ul>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
