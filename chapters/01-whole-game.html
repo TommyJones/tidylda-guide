@@ -697,7 +697,7 @@ window.Quarto = {
 <li>draw the word <span class="math inline">\(w_{d,n} \sim \text{Categorical}(\boldsymbol\beta_{z_{d,n}})\)</span>.</li>
 </ol></li>
 </ol>
-<p>Fitting the model runs that story backwards: given only the words <span class="math inline">\(w\)</span>, infer the topics <span class="math inline">\(\boldsymbol\beta\)</span> and each document’s proportions <span class="math inline">\(\boldsymbol\theta\)</span>. tidylda does this by sampling the topic assignments <span class="math inline">\(z\)</span> with a Markov chain Monte Carlo algorithm, warpLDA <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span>, and averaging over the samples. <span class="citation" data-cites="blei2003lda">Blei et al. (<a href="../references.html#ref-blei2003lda" role="doc-biblioref">2003</a>)</span> is the original paper.</p>
+<p>Fitting the model runs that story backwards: given only the words <span class="math inline">\(w\)</span>, infer the topics <span class="math inline">\(\boldsymbol\beta\)</span> and each document’s proportions <span class="math inline">\(\boldsymbol\theta\)</span>. tidylda does this by sampling the topic assignments <span class="math inline">\(z\)</span> with a Markov chain Monte Carlo algorithm in the style of warpLDA <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span>, and averaging over the samples. <span class="citation" data-cites="blei2003lda">Blei et al. (<a href="../references.html#ref-blei2003lda" role="doc-biblioref">2003</a>)</span> is the original paper.</p>
 </div>
 </div>
 </div>
