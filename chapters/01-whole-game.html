@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -780,7 +780,7 @@ window.Quarto = {
 <span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"P(word | topic)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grid of 20 horizontal bar charts, one per topic, each showing the eight words with the highest probability in that topic. Topics include drug development, cancer, patients and clinical devices, machine learning, space systems, energy, materials and manufacturing, and Air Force training, along with topics made of proposal boilerplate such as &quot;phase&quot;, &quot;ii&quot;, &quot;project&quot;, and &quot;sbir&quot;.">
+<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A grid of 20 horizontal bar charts, one per topic, each showing the eight words with the highest probability in that topic. Topics include drug development, cancer, patients and clinical devices, machine learning, space systems, energy, materials and manufacturing, and Air Force training, along with topics made of proposal boilerplate such as &quot;phase&quot;, &quot;ii&quot;, &quot;project&quot;, and &quot;sbir&quot;." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-top-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="01-whole-game_files/figure-html/fig-top-terms-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grid of 20 horizontal bar charts, one per topic, each showing the eight words with the highest probability in that topic. Topics include drug development, cancer, patients and clinical devices, machine learning, space systems, energy, materials and manufacturing, and Air Force training, along with topics made of proposal boilerplate such as &quot;phase&quot;, &quot;ii&quot;, &quot;project&quot;, and &quot;sbir&quot;.">
@@ -853,16 +853,27 @@ Figure&nbsp;1.1: The eight most probable words in each of the 20 topics.
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>theta <span class="sc">|&gt;</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(award_id <span class="sc">==</span> <span class="st">"sbir013208"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(theta, <span class="at">n =</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_labels, <span class="at">by =</span> <span class="st">"topic"</span>)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 4</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   award_id   topic theta label                        </span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;      &lt;dbl&gt; &lt;dbl&gt; &lt;chr&gt;                        </span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sbir013208     8 0.531 8: water · carbon · gas      </span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 sbir013208    14 0.221 14: energy · power · heat    </span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 sbir013208     5 0.122 5: cost · market · technology</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_labels, <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">label =</span> <span class="fu">fct_reorder</span>(label, theta)) <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(theta, label)) <span class="sc">+</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Share of the award's words (theta)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-one-award" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A horizontal bar chart of the award's share in each of the 20 topics, sorted from largest to smallest. The water, carbon, and gas topic has about 53%, the energy, power, and heat topic about 22%, the cost, market, and technology topic about 12%, and the phase, ii, and design topic about 8%. The cell biology topic has about 3%, and the other 15 topics each have well under 1%." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-one-award-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-whole-game_files/figure-html/fig-one-award-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of the award's share in each of the 20 topics, sorted from largest to smallest. The water, carbon, and gas topic has about 53%, the energy, power, and heat topic about 22%, the cost, market, and technology topic about 12%, and the phase, ii, and design topic about 8%. The cell biology topic has about 3%, and the other 15 topics each have well under 1%.">
 </div>
-<p>The model reads it as about half water, carbon, and gas — a topic of chemical processes, production, and waste — about a fifth energy and power, and a little of the cost and market language applicants use to describe commercial potential. That is about what the title suggests.</p>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-one-award-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.2: The topic mixture of one award, “AEM Water Electrolyzer for Hydrogen Production from Offshore Wind”. Each bar is a topic’s share of the award’s words.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The model reads it as about half water, carbon, and gas — a topic of chemical processes, production, and waste — about a fifth energy and power, and about a tenth the cost and market language applicants use to describe commercial potential. That is about what the title suggests. Another 8% is the Phase II proposal language from the previous section, and most topics get almost nothing: a document draws on a few topics, not all of them.</p>
 </section>
 <section id="a-finding-what-does-each-agency-fund" class="level2" data-number="1.6">
 <h2 data-number="1.6" class="anchored" data-anchor-id="a-finding-what-does-each-agency-fund"><span class="header-section-number">1.6</span> A finding: what does each agency fund?</h2>
@@ -884,13 +895,13 @@ Figure&nbsp;1.1: The eight most probable words in each of the 20 topics.
 <span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Average share</span><span class="sc">\n</span><span class="st">of an award"</span>) <span class="sc">+</span></span>
 <span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with five agencies as columns and 20 topics as rows, colored by the average share of an award's words in each topic. Health and Human Services is concentrated in the drug and cancer, patient and device, health, cell, and infection testing topics. Energy is concentrated in the water and carbon, energy, and radiation and nuclear topics. NASA is spread across space, materials, flight, and energy. Defense is spread across many topics, most of all an Air Force topic, machine learning, and space. The National Science Foundation stands out in a single topic made of the words &quot;project&quot;, &quot;phase&quot;, &quot;sbir&quot;, and &quot;broader&quot;.">
+<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A heatmap with five agencies as columns and 20 topics as rows, colored by the average share of an award's words in each topic. Health and Human Services is concentrated in the drug and cancer, patient and device, health, cell, and infection testing topics. Energy is concentrated in the water and carbon, energy, and radiation and nuclear topics. NASA is spread across space, materials, flight, and energy. Defense is spread across many topics, most of all an Air Force topic, machine learning, and space. The National Science Foundation stands out in a single topic made of the words &quot;project&quot;, &quot;phase&quot;, &quot;sbir&quot;, and &quot;broader&quot;." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="01-whole-game_files/figure-html/fig-agency-topics-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with five agencies as columns and 20 topics as rows, colored by the average share of an award's words in each topic. Health and Human Services is concentrated in the drug and cancer, patient and device, health, cell, and infection testing topics. Energy is concentrated in the water and carbon, energy, and radiation and nuclear topics. NASA is spread across space, materials, flight, and energy. Defense is spread across many topics, most of all an Air Force topic, machine learning, and space. The National Science Foundation stands out in a single topic made of the words &quot;project&quot;, &quot;phase&quot;, &quot;sbir&quot;, and &quot;broader&quot;.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1.2: The average share of an award’s language devoted to each topic, for the five agencies with the most awards.
+Figure&nbsp;1.3: The average share of an award’s language devoted to each topic, for the five agencies with the most awards.
 </figcaption>
 </figure>
 </div>
