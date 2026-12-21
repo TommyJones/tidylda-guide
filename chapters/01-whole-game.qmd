@@ -127,8 +127,10 @@ with a Markov chain Monte Carlo algorithm in the style of warpLDA
 
 We have to tell the model how many topics to look for. We will ask for 20;
 @sec-choosing-k is about how to choose. We also tell it how long to run the
-sampler (`iterations`) and to average its last 200 iterations
-(`burnin = 800`) to get its estimates. Setting a seed makes the result
+sampler (`iterations`) and how many of those iterations to run before
+averaging the results (`burnin`). In our case, we set `iterations = 1000` and
+`burnin = 800`, meaning the resulting estimates will be an average over the
+last 200 iterations of the sampler. Setting a seed makes the result
 reproducible.
 
 ```{r}
