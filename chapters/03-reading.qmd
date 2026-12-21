@@ -168,20 +168,52 @@ missed. Every corpus has more of these than the first pass finds.
 
 Neither ranking is the right one. `beta` favors words that are common
 everywhere, so several topics share *system*, *data*, and *based*. `lambda`
-favors words that belong to one topic only, which are often rare. A common
-compromise is **relevance** [@sievert2014ldavis]: a weighted average of the
-log of `beta` and the log of a word's **lift**, its probability in the topic
-divided by its probability in the corpus as a whole.
+favors words that belong to one topic only, which are often rare.
+
+## Relevance: between `beta` and `lambda`
+
+@sievert2014ldavis proposed a ranking that sits between the two, which they
+call **relevance**. It is a weighted average of the log of `beta` and the log
+of a word's **lift**, its probability in the topic divided by its probability
+in the corpus as a whole. Lift turns out to be `lambda` divided by the topic's
+share of the corpus, which is the same for every word in a topic. So within a
+topic, ranking by relevance is the same as ranking by a weighted average of
+the logs of `beta` and `lambda`. A weight of 1 gives the `beta` ranking, a
+weight of 0 gives the `lambda` ranking, and weights in between trade common
+words for distinctive ones.
+
+::: {.callout-note collapse="true"}
+## The math: relevance in terms of `beta` and `lambda`
+
+For a weight $w$ between 0 and 1, @sievert2014ldavis define the relevance of
+word $v$ to topic $k$ as
+
+$$
+r_{k,v} = w \log \beta_{k,v} + (1 - w) \log \frac{\beta_{k,v}}{P(v)} .
+$$
+
+From the `lambda` callout above, $\lambda_{k,v} = \beta_{k,v} P(k) / P(v)$,
+so $\beta_{k,v} / P(v) = \lambda_{k,v} / P(k)$ and
+
+$$
+r_{k,v} = w \log \beta_{k,v} + (1 - w) \log \lambda_{k,v} - (1 - w) \log P(k) .
+$$
+
+The last term does not depend on the word, so it does not change how a
+topic's words are ranked. Sievert and Shirley take $P(v)$ from observed word
+frequencies. Here $P(v)$ is the model's, as in tidylda's `lambda`, so rankings
+computed this way can differ slightly from those in their LDAvis package.
+:::
+
+With tidylda, relevance takes a join and one line:
 
 ```{r}
 #| label: relevance
-word_share <- Matrix::colSums(dtm) / sum(dtm)
+w <- 0.6
 
 relevance <- tidy(model, matrix = "beta") |>
-  mutate(
-    lift = beta / word_share[token],
-    relevance = 0.6 * log(beta) + 0.4 * log(lift)
-  )
+  left_join(tidy(model, matrix = "lambda"), by = c("topic", "token")) |>
+  mutate(relevance = w * log(beta) + (1 - w) * log(lambda))
 
 relevant_terms <- relevance |>
   group_by(topic) |>
@@ -192,16 +224,16 @@ relevant_terms |>
   print(n = 20)
 ```
 
-The weight of 0.6 is the value @sievert2014ldavis found worked best for people
-labeling topics. A weight of 1 gives the `beta` ranking, and lower weights
-move toward rare, distinctive words.
+A weight of 0.6 is the value @sievert2014ldavis found worked best for the
+people who labeled topics in their study. It is a starting point; try others
+and see how the words change.
 
 ::: {.callout-warning}
 ## Two different lambdas
 
-@sievert2014ldavis call the relevance weight $\lambda$, and so does the
-LDAvis package that implements it. That is not tidylda's `lambda` matrix. In
-this guide, `lambda` always means $P(\text{topic} \mid \text{word})$.
+@sievert2014ldavis call the relevance weight $\lambda$, and so does LDAvis.
+That is not tidylda's `lambda` matrix. In this guide, `lambda` always means
+$P(\text{topic} \mid \text{word})$, and the relevance weight is $w$.
 :::
 
 ## Labeling topics
@@ -486,8 +518,8 @@ posterior(model, matrix = "beta", which = t_air_force, times = 1000) |>
 
 - **`beta`**, $P(\text{word} \mid \text{topic})$, shows a topic's most common
   words. **`lambda`**, $P(\text{topic} \mid \text{word})$, shows its most
-  exclusive ones. **Relevance** balances the two, and is usually the best
-  start for labeling.
+  exclusive ones. **Relevance** is a weighted average of the logs of the
+  two, and its weight slides between them.
 - **Labels** are a judgment. Write them from the words and from exemplar
   documents, and key them to terms rather than topic numbers.
 - **Prevalence** is an average over very skewed shares. The share of

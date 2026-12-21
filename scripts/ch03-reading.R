@@ -66,13 +66,11 @@ bind_rows(
   labs(x = NULL, y = NULL) +
   theme_guide(base_size = 9)
 
-word_share <- Matrix::colSums(dtm) / sum(dtm)
+w <- 0.6
 
 relevance <- tidy(model, matrix = "beta") |>
-  mutate(
-    lift = beta / word_share[token],
-    relevance = 0.6 * log(beta) + 0.4 * log(lift)
-  )
+  left_join(tidy(model, matrix = "lambda"), by = c("topic", "token")) |>
+  mutate(relevance = w * log(beta) + (1 - w) * log(lambda))
 
 relevant_terms <- relevance |>
   group_by(topic) |>
