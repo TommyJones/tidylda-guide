@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -545,7 +545,8 @@ div.csl-indent {
   <li><a href="#the-finding-again" id="toc-the-finding-again" class="nav-link" data-scroll-target="#the-finding-again"><span class="header-section-number">2.9</span> The finding, again</a></li>
   <li><a href="#another-way-to-tokenize-subword-vocabularies" id="toc-another-way-to-tokenize-subword-vocabularies" class="nav-link" data-scroll-target="#another-way-to-tokenize-subword-vocabularies"><span class="header-section-number">2.10</span> Another way to tokenize: subword vocabularies</a></li>
   <li><a href="#packaging-the-pipeline" id="toc-packaging-the-pipeline" class="nav-link" data-scroll-target="#packaging-the-pipeline"><span class="header-section-number">2.11</span> Packaging the pipeline</a></li>
-  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">2.12</span> Summary</a></li>
+  <li><a href="#beyond-documents-contexts" id="toc-beyond-documents-contexts" class="nav-link" data-scroll-target="#beyond-documents-contexts"><span class="header-section-number">2.12</span> Beyond documents: contexts</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">2.13</span> Summary</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/02-text-to-dtm.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -1135,8 +1136,20 @@ Figure&nbsp;2.5: Frequency against rank for words and for GPT-2 subword tokens i
 </div>
 <p>From here on, a complete analysis begins with three lines: load the awards, build the matrix, fit the model.</p>
 </section>
-<section id="summary" class="level2" data-number="2.12">
-<h2 data-number="2.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">2.12</span> Summary</h2>
+<section id="beyond-documents-contexts" class="level2" data-number="2.12">
+<h2 data-number="2.12" class="anchored" data-anchor-id="beyond-documents-contexts"><span class="header-section-number">2.12</span> Beyond documents: contexts</h2>
+<p>So far each row of the matrix has been an award. Nothing in the model requires that. A topic model takes a matrix of counts, and its rows can be any unit in which words are counted together. Following <span class="citation" data-cites="jones2023latent">Jones (<a href="../references.html#ref-jones2023latent" role="doc-biblioref">2023</a>)</span>, we call a row a <strong>context</strong> rather than a document. Some ways to define one:</p>
+<ul>
+<li><strong>Whole documents</strong>, as in this chapter: an award’s title and abstract.</li>
+<li><strong>Parts of documents</strong>, such as sections, paragraphs, or sentences. Smaller contexts tend to hold fewer topics each.</li>
+<li><strong>Collections of documents</strong>, such as all of a company’s awards, or all of one agency’s awards in a year. Larger contexts tend to mix more topics.</li>
+<li><strong>Words</strong>, through a <strong>term co-occurrence matrix</strong> (TCM). Each row is a word, and each column counts how often another word appears with it: within a few positions on either side (a skip-gram window), only before or only after it, or in the same document. <a href="15-embeddings.html" class="quarto-xref"><span>Chapter 15</span></a> fits a topic model to a TCM.</li>
+</ul>
+<p>Within a context, the bag-of-words assumption still holds: the model ignores word order. But the way contexts are built can encode proximity and order. A skip-gram window counts only words that appear near each other, and counting only the words that follow a target word keeps direction.</p>
+<p>The mathematics is the same in every case. tidylda fits the same model to any of these matrices. What changes is what the results mean. Each row of <code>theta</code> describes a context’s mix of topics: what an award is about, what a sentence is about, or, for a TCM, the company a word keeps. In that last case each row of <code>theta</code> is a word embedding. Neural word embeddings can be viewed as factoring a similar matrix <span class="citation" data-cites="levy2014neural">(<a href="../references.html#ref-levy2014neural" role="doc-biblioref">Levy and Goldberg 2014</a>)</span>, and topic models fit this way give embeddings whose dimensions can be read and tend to separate a word’s different senses <span class="citation" data-cites="panigrahi2019word2sense">(<a href="../references.html#ref-panigrahi2019word2sense" role="doc-biblioref">Panigrahi et al. 2019</a>)</span>. The topics themselves can change too, since topics learned from sentences and topics learned from whole documents reflect different patterns of words occurring together. Like the other steps in this chapter, the choice of context is a choice, and it should follow from the question being asked.</p>
+</section>
+<section id="summary" class="level2" data-number="2.13">
+<h2 data-number="2.13" class="anchored" data-anchor-id="summary"><span class="header-section-number">2.13</span> Summary</h2>
 <p>The matrix this chapter built differs from chapter 1’s in four ways, each aimed at something chapter 1’s topics revealed:</p>
 <table class="table-striped caption-top table">
 <caption>How the two document-term matrices were built</caption>
@@ -1181,6 +1194,15 @@ Figure&nbsp;2.5: Frequency against rank for words and for GPT-2 subword tokens i
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
 <div id="ref-ha2002zipf" class="csl-entry" role="listitem">
 Ha, Le Quan, E. I. Sicilia-Garcia, Ji Ming, and F. J. Smith. 2002. <span>“Extension of <span>Z</span>ipf’s Law to Words and Phrases.”</span> <em>COLING 2002: The 19th International Conference on Computational Linguistics</em>. <a href="https://doi.org/10.3115/1072228.1072345">https://doi.org/10.3115/1072228.1072345</a>.
+</div>
+<div id="ref-jones2023latent" class="csl-entry" role="listitem">
+Jones, Tommy. 2023. <span>“Latent <span>D</span>irichlet Allocation for Natural Language Statistics.”</span> PhD thesis, George Mason University.
+</div>
+<div id="ref-levy2014neural" class="csl-entry" role="listitem">
+Levy, Omer, and Yoav Goldberg. 2014. <span>“Neural Word Embedding as Implicit Matrix Factorization.”</span> <em>Advances in Neural Information Processing Systems</em> 27: 2177–85.
+</div>
+<div id="ref-panigrahi2019word2sense" class="csl-entry" role="listitem">
+Panigrahi, Abhishek, Harsha Vardhan Simhadri, and Chiranjib Bhattacharyya. 2019. <span>“<span>Word2Sense</span>: Sparse Interpretable Word Embeddings.”</span> <em>Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics</em>, 5692–705. <a href="https://doi.org/10.18653/v1/P19-1570">https://doi.org/10.18653/v1/P19-1570</a>.
 </div>
 <div id="ref-schofield2017stops" class="csl-entry" role="listitem">
 Schofield, Alexandra, Måns Magnusson, and David Mimno. 2017. <span>“Pulling Out the Stops: Rethinking Stopword Removal for Topic Models.”</span> <em>Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics: Volume 2, Short Papers</em>, 432–36.
