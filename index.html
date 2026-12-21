@@ -105,9 +105,9 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -356,7 +356,7 @@ div.csl-indent {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-1-label">The whole game</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+ <span class="menu-text" id="quarto-sidebar-section-1-label">A first analysis</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
@@ -586,7 +586,7 @@ div.csl-indent {
 <p>tidylda fits Latent Dirichlet Allocation (LDA) <span class="citation" data-cites="blei2003lda">(<a href="references.html#ref-blei2003lda" role="doc-biblioref">Blei et al. 2003</a>)</span> and follows tidyverse conventions, so its output drops straight into <code>dplyr</code> and <code>ggplot2</code>. It also does several things most topic modeling software does not:</p>
 <ul>
 <li><strong>Transfer learning (tLDA).</strong> A fitted model can serve as the prior for a new one, so a model can be updated with new documents, grown with new topics, or carried forward year after year without the topics losing their identity <span class="citation" data-cites="jones2023latent">(<a href="references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>.</li>
-<li><strong>Estimated priors.</strong> The Dirichlet priors <code>alpha</code> and <code>eta</code> can be estimated from the data rather than set by hand, following the method of <span class="citation" data-cites="minka2000dirichlet">Minka (<a href="references.html#ref-minka2000dirichlet" role="doc-biblioref">2000</a>)</span>.</li>
+<li><strong>Estimated priors.</strong> The Dirichlet priors <code>alpha</code> and <code>eta</code> can be estimated from the data rather than set by hand <span class="citation" data-cites="minka2000dirichlet">(<a href="references.html#ref-minka2000dirichlet" role="doc-biblioref">Minka 2000</a>)</span>.</li>
 <li><strong>Uncertainty.</strong> The posterior distributions of a document’s topics and a topic’s words can be sampled, not just their averages.</li>
 <li><strong>Built-in diagnostics.</strong> R-squared for topic models <span class="citation" data-cites="jones2019rsquared">(<a href="references.html#ref-jones2019rsquared" role="doc-biblioref">Jones 2019</a>)</span> and probabilistic coherence come with every fit.</li>
 </ul>
@@ -594,7 +594,7 @@ div.csl-indent {
 <h2 class="anchored" data-anchor-id="how-this-guide-is-organized">How this guide is organized</h2>
 <p><a href="chapters/01-whole-game.html" class="quarto-xref">Chapter&nbsp;<span>1&nbsp; A topic model in 50 lines</span></a> is a complete analysis: raw text in, topics and a finding out, in about fifty lines of code. It glosses over almost every decision. Each later chapter runs a complete analysis again, on the same data, and slows down on one part of it. You can stop after any chapter and have a working analysis; each one you read makes it a better one.</p>
 <ul>
-<li><strong>Part I, the whole game</strong>, is that first analysis.</li>
+<li><strong>Part I, a first analysis</strong>, is that chapter.</li>
 <li><strong>Part II, doing one model well</strong>, deepens each stage of it: preparing text, reading the results, clustering documents and topics, fitting and diagnosing, choosing the number of topics and the priors, relating topics to metadata, and handling new documents.</li>
 <li><strong>Part III, transfer learning</strong>, uses tLDA to update models, follow topics through time, seed topics with expert knowledge, and move what one corpus teaches to another.</li>
 <li><strong>Part IV, research practice</strong>, covers validation and reporting, scaling up to a full corpus, and using topic models as word embeddings.</li>
