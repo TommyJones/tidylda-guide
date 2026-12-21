@@ -722,6 +722,42 @@ identical(sbir_dtm(sbir), dtm)
 From here on, a complete analysis begins with three lines: load the awards,
 build the matrix, fit the model.
 
+## Beyond documents: contexts
+
+So far each row of the matrix has been an award. Nothing in the model requires
+that. A topic model takes a matrix of counts, and its rows can be any unit in
+which words are counted together. Following @jones2023latent, we call a row a
+**context** rather than a document. Some ways to define one:
+
+- **Whole documents**, as in this chapter: an award's title and abstract.
+- **Parts of documents**, such as sections, paragraphs, or sentences. Smaller
+  contexts tend to hold fewer topics each.
+- **Collections of documents**, such as all of a company's awards, or all of
+  one agency's awards in a year. Larger contexts tend to mix more topics.
+- **Words**, through a **term co-occurrence matrix** (TCM). Each row is a
+  word, and each column counts how often another word appears with it: within
+  a few positions on either side (a skip-gram window), only before or only
+  after it, or in the same document. @sec-embeddings fits a topic model to a
+  TCM.
+
+Within a context, the bag-of-words assumption still holds: the model ignores
+word order. But the way contexts are built can encode proximity and order. A
+skip-gram window counts only words that appear near each other, and counting
+only the words that follow a target word keeps direction.
+
+The mathematics is the same in every case. tidylda fits the same model to any
+of these matrices. What changes is what the results mean. Each row of `theta`
+describes a context's mix of topics: what an award is about, what a sentence
+is about, or, for a TCM, the company a word keeps. In that last case each row
+of `theta` is a word embedding. Neural word embeddings can be viewed as
+factoring a similar matrix [@levy2014neural], and topic models fit this way
+give embeddings whose dimensions can be read and tend to separate a word's
+different senses [@panigrahi2019word2sense]. The topics themselves can change
+too, since topics learned from sentences and topics learned from whole
+documents reflect different patterns of words occurring together. Like the
+other steps in this chapter, the choice of context is a choice, and it should
+follow from the question being asked.
+
 ## Summary
 
 The matrix this chapter built differs from chapter 1's in four ways, each
