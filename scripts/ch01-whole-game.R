@@ -89,8 +89,13 @@ theta
 
 theta |>
   filter(award_id == "sbir013208") |>
-  slice_max(theta, n = 3) |>
-  left_join(topic_labels, by = "topic")
+  left_join(topic_labels, by = "topic") |>
+  mutate(label = fct_reorder(label, theta)) |>
+  ggplot(aes(theta, label)) +
+  geom_col(fill = okabe_ito[5]) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Share of the award's words (theta)", y = NULL) +
+  theme_guide()
 
 agency_topics <- theta |>
   left_join(select(sbir, award_id, agency), by = "award_id") |>

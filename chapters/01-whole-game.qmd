@@ -260,17 +260,33 @@ Take one award, a Department of Energy project titled "AEM Water Electrolyzer
 for Hydrogen Production from Offshore Wind":
 
 ```{r}
-#| label: one-award
+#| label: fig-one-award
+#| fig-height: 5
+#| fig-cap: "The topic mixture of one award, \"AEM Water Electrolyzer for Hydrogen Production from Offshore Wind\". Each bar is a topic's share of the award's words."
+#| fig-alt: >
+#|   A horizontal bar chart of the award's share in each of the 20 topics,
+#|   sorted from largest to smallest. The water, carbon, and gas topic has
+#|   about 53%, the energy, power, and heat topic about 22%, the cost, market,
+#|   and technology topic about 12%, and the phase, ii, and design topic about
+#|   8%. The cell biology topic has about 3%, and the other 15 topics each have
+#|   well under 1%.
 theta |>
   filter(award_id == "sbir013208") |>
-  slice_max(theta, n = 3) |>
-  left_join(topic_labels, by = "topic")
+  left_join(topic_labels, by = "topic") |>
+  mutate(label = fct_reorder(label, theta)) |>
+  ggplot(aes(theta, label)) +
+  geom_col(fill = okabe_ito[5]) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Share of the award's words (theta)", y = NULL) +
+  theme_guide()
 ```
 
 The model reads it as about half water, carbon, and gas — a topic of chemical
-processes, production, and waste — about a fifth energy and power,
-and a little of the cost and market language applicants use to describe
-commercial potential. That is about what the title suggests.
+processes, production, and waste — about a fifth energy and power, and about
+a tenth the cost and market language applicants use to describe commercial
+potential. That is about what the title suggests. Another 8% is the Phase II
+proposal language from the previous section, and most topics get almost
+nothing: a document draws on a few topics, not all of them.
 
 ## A finding: what does each agency fund?
 
