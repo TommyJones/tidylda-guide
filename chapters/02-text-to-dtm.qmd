@@ -56,33 +56,85 @@ of topics.
 How often each word is used follows a pattern found in nearly every body of
 text, called **Zipf's law**: the most common word is used about twice as often
 as the second, three times as often as the third, and so on. On a log-log plot
-of frequency against rank, that pattern is close to a straight line with a
-slope of −1.
+of frequency against rank, that pattern is a straight line with a slope of −1.
+
+For single words, the law holds only roughly. It holds much better when words
+and phrases are ranked together in one list [@ha2002zipf]. To see both, count
+every two-word sequence, or **bigram**, as well, and rank words and bigrams
+together:
 
 ```{r}
 #| label: fig-zipf
-#| fig-cap: "Word frequency against frequency rank, on log scales. The dashed line has slope −1, the shape Zipf's law predicts."
+#| fig-cap: "Frequency against frequency rank, on log scales, for single words alone and for words and bigrams ranked together. Each dashed line is the straight line that fits its curve best."
 #| fig-alt: >
-#|   A line falling from upper left to lower right on log-log axes, close to a
-#|   dashed reference line of slope minus one. The most frequent word makes up
-#|   a few percent of all words; tens of thousands of words are used only once
-#|   or twice.
+#|   Two falling curves on log-log axes, each with a dashed straight line
+#|   fitted to it. The curve for single words bows: it starts below its line,
+#|   runs above it from about rank 30 to rank 3,000, then drops below it in
+#|   the tail and ends near rank 49,000. The curve for words and bigrams ranked
+#|   together stays close to its line from the first rank to the last, near
+#|   rank 570,000.
 word_freq <- raw_words |>
   count(word, sort = TRUE) |>
   mutate(rank = row_number(), frequency = n / sum(n))
 
-word_freq |>
-  ggplot(aes(rank, frequency)) +
+bigram_freq <- sbir |>
+  transmute(award_id, text = paste(award_title, abstract)) |>
+  unnest_tokens(output = term, input = text, token = "ngrams", n = 2) |>
+  filter(!is.na(term)) |>
+  count(term, sort = TRUE)
+
+zipf <- bind_rows(
+  "Words" = select(word_freq, term = word, n),
+  "Words and bigrams" = bind_rows(select(word_freq, term = word, n), bigram_freq),
+  .id = "list"
+) |>
+  group_by(list) |>
+  arrange(desc(n), .by_group = TRUE) |>
+  mutate(rank = row_number(), frequency = n / sum(n)) |>
+  ungroup()
+
+# Fit a straight line on log scales to points spread evenly in log rank, so
+# the long tail does not dominate the fit
+zipf_fits <- zipf |>
+  group_by(list) |>
+  filter(rank %in% unique(round(10^seq(0, log10(n()), length.out = 200)))) |>
+  summarise(
+    fit = list(lm(log10(frequency) ~ log10(rank))),
+    intercept = coef(fit[[1]])[1],
+    slope = coef(fit[[1]])[2],
+    r_squared = summary(fit[[1]])$r.squared
+  ) |>
+  select(-fit)
+
+zipf |>
+  ggplot(aes(rank, frequency, color = list)) +
   geom_abline(
-    intercept = log10(word_freq$frequency[1]), slope = -1,
-    linetype = 2, color = "gray50"
+    data = zipf_fits,
+    aes(intercept = intercept, slope = slope, color = list),
+    linetype = 2, show.legend = FALSE
   ) +
-  geom_line(color = okabe_ito[5], linewidth = 1) +
+  geom_line(linewidth = 1) +
   scale_x_log10(labels = scales::label_comma()) +
   scale_y_log10(labels = label_log_percent) +
-  labs(x = "Rank", y = "Share of all words") +
-  theme_guide()
+  scale_color_manual(values = okabe_ito[c(5, 6)], name = NULL) +
+  labs(x = "Rank", y = "Share of all terms in the list") +
+  theme_guide() +
+  theme(legend.position = "top")
 ```
+
+```{r}
+#| label: zipf-fits
+zipf_fits
+```
+
+Single words bow away from a straight line: above it in the middle ranks,
+then falling steeply in the tail, where rare words are rarer than the law
+predicts. Ranked together with bigrams, the curve stays much closer to a
+straight line all the way down, with an R² of
+`r round(zipf_fits$r_squared[2], 3)` against
+`r round(zipf_fits$r_squared[1], 3)`. Its slope,
+`r sub("-", "−", round(zipf_fits$slope[2], 2))`, is shallower than −1 in a corpus this small,
+where many of the bigrams appear only once.
 
 Two consequences matter for topic models. At the top of the curve, a few
 words such as *the*, *of*, and *and* make up a large share of the text and say
@@ -94,9 +146,9 @@ words from the top, rare words from the bottom.
 
 Chapter 1's boilerplate topics came from template language: sentences many
 applicants write the same way, because the agency asks for them. Single words
-hide this, since *broader* or *merit* could appear anywhere. Two-word phrases,
-called **bigrams**, expose it. Count each bigram once per award, keep those
-without a stop word, and look at the most widespread:
+hide this, since *broader* or *merit* could appear anywhere. Bigrams expose
+it. Count each bigram once per award, keep those without a stop word, and look
+at the most widespread:
 
 ```{r}
 #| label: bigrams-raw

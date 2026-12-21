@@ -25,17 +25,51 @@ word_freq <- raw_words |>
   count(word, sort = TRUE) |>
   mutate(rank = row_number(), frequency = n / sum(n))
 
-word_freq |>
-  ggplot(aes(rank, frequency)) +
+bigram_freq <- sbir |>
+  transmute(award_id, text = paste(award_title, abstract)) |>
+  unnest_tokens(output = term, input = text, token = "ngrams", n = 2) |>
+  filter(!is.na(term)) |>
+  count(term, sort = TRUE)
+
+zipf <- bind_rows(
+  "Words" = select(word_freq, term = word, n),
+  "Words and bigrams" = bind_rows(select(word_freq, term = word, n), bigram_freq),
+  .id = "list"
+) |>
+  group_by(list) |>
+  arrange(desc(n), .by_group = TRUE) |>
+  mutate(rank = row_number(), frequency = n / sum(n)) |>
+  ungroup()
+
+# Fit a straight line on log scales to points spread evenly in log rank, so
+# the long tail does not dominate the fit
+zipf_fits <- zipf |>
+  group_by(list) |>
+  filter(rank %in% unique(round(10^seq(0, log10(n()), length.out = 200)))) |>
+  summarise(
+    fit = list(lm(log10(frequency) ~ log10(rank))),
+    intercept = coef(fit[[1]])[1],
+    slope = coef(fit[[1]])[2],
+    r_squared = summary(fit[[1]])$r.squared
+  ) |>
+  select(-fit)
+
+zipf |>
+  ggplot(aes(rank, frequency, color = list)) +
   geom_abline(
-    intercept = log10(word_freq$frequency[1]), slope = -1,
-    linetype = 2, color = "gray50"
+    data = zipf_fits,
+    aes(intercept = intercept, slope = slope, color = list),
+    linetype = 2, show.legend = FALSE
   ) +
-  geom_line(color = okabe_ito[5], linewidth = 1) +
+  geom_line(linewidth = 1) +
   scale_x_log10(labels = scales::label_comma()) +
   scale_y_log10(labels = label_log_percent) +
-  labs(x = "Rank", y = "Share of all words") +
-  theme_guide()
+  scale_color_manual(values = okabe_ito[c(5, 6)], name = NULL) +
+  labs(x = "Rank", y = "Share of all terms in the list") +
+  theme_guide() +
+  theme(legend.position = "top")
+
+zipf_fits
 
 sbir |>
   mutate(text = paste(award_title, abstract)) |>
