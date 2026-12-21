@@ -7,7 +7,7 @@
 # numbers, so it stays correct if the topics are renumbered.
 ```
 
-@sec-whole-game was an end to end analysis, glossing over many consequential
+@sec-whole-game was an end-to-end analysis, glossing over many consequential
 decisions. One of the most consequential decisions is how to construct the
 data you feed to the topic model.
 
