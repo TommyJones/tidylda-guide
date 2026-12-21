@@ -25,9 +25,6 @@ tidyverse conventions, so its output drops straight into `dplyr` and
 
 ## How this guide is organized
 
-Most software documentation explains one feature at a time and saves the
-complete example for the end. This guide works the other way around.
-
 [Chapter -@sec-whole-game] is a complete analysis: raw text in, topics and a
 finding out, in about fifty lines of code. It glosses over almost every
 decision. Each later chapter runs a complete analysis again, on the same data,
@@ -42,7 +39,12 @@ working analysis; each one you read makes it a better one.
 - **Part III, transfer learning**, uses tLDA to update models, follow topics
   through time, seed topics with expert knowledge, and move what one corpus
   teaches to another.
-- **Part IV, research practice**, covers validation, reporting, and scale.
+- **Part IV, research practice**, covers validation and reporting, scaling
+  up to a full corpus, and using topic models as word embeddings.
+
+The appendices hold the equations behind LDA, tLDA, and prior estimation; a
+glossary; answers to common problems; and tables translating from
+topicmodels, textmineR, and stm.
 
 Every chapter has a matching script in the `scripts/` folder of the
 [guide's repository](https://github.com/TommyJones/tidylda-guide) that runs
@@ -74,14 +76,21 @@ the snapshot was made from the raw file.
 
 ## Setup
 
-You will need R 4.1 or later and the development version of tidylda, which
-includes the prior estimation used in later chapters:
+You will need R 4.1 or later, the development version of tidylda, and the
+packages the chapters use for plots and models:
 
 ```r
-install.packages("remotes")
-remotes::install_github("TommyJones/tidylda")
-install.packages(c("tidyverse", "tidytext", "tok"))
+install.packages(c(
+  "remotes", "tidyverse", "tidytext", "tok", "broom",
+  "patchwork", "ggrepel", "ggridges", "ggdendro"
+))
+remotes::install_github("TommyJones/tidylda@4b82f70")
 ```
+
+The results in this guide were computed with tidylda 0.1.1.999 at commit
+`4b82f70`. Install that commit to reproduce them exactly. The CRAN release
+is older: it lacks the prior estimation used from @sec-choosing-k on, and its
+sampler has a bias corrected since (issue #85), so its numbers will differ.
 
 Then clone the guide's repository and open it as an RStudio project, so the
 relative paths used throughout (`data/`, `R/helpers.R`) resolve:
@@ -90,6 +99,14 @@ relative paths used throughout (`data/`, `R/helpers.R`) resolve:
 git clone https://github.com/TommyJones/tidylda-guide.git
 ```
 
-The 5,000-award sample used in the early chapters comes with the repository.
-The full snapshot, used from Part III on, is downloaded the first time a
-chapter asks for it.
+Most chapters use a 5,000-award sample of 2019-2023 awards, which comes with
+the repository. Two chapters need more and download it the first time they
+run:
+
+- @sec-time-series and @sec-scaling use the full 1983-2023 snapshot, from the
+  repository's
+  [`data` release](https://github.com/TommyJones/tidylda-guide/releases/tag/data).
+- @sec-time-series loads a chain of yearly models that take about 45 minutes
+  to fit, from the
+  [`results` release](https://github.com/TommyJones/tidylda-guide/releases/tag/results).
+  `scripts/fit-time-series.R` refits them.
