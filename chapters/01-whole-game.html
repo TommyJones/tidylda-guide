@@ -701,7 +701,7 @@ window.Quarto = {
 </div>
 </div>
 </div>
-<p>We have to tell the model how many topics to look for. We will ask for 20; <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> is about how to choose. We also tell it how long to run the sampler (<code>iterations</code>) and to average its last 200 iterations (<code>burnin = 800</code>) to get its estimates. Setting a seed makes the result reproducible.</p>
+<p>We have to tell the model how many topics to look for. We will ask for 20; <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> is about how to choose. We also tell it how long to run the sampler (<code>iterations</code>) and how many of those iterations to run before averaging the results (<code>burnin</code>). In our case, we set <code>iterations = 1000</code> and <code>burnin = 800</code>, meaning the resulting estimates will be an average over the last 200 iterations of the sampler. Setting a seed makes the result reproducible.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
