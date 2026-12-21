@@ -751,9 +751,8 @@ of these matrices. What changes is what the results mean. Each row of `theta`
 describes a context's mix of topics: what an award is about, what a sentence
 is about, or, for a TCM, the company a word keeps. In that last case each row
 of `theta` is a word embedding. Neural word embeddings can be viewed as
-factoring a similar matrix [@levy2014neural]. In the embedded topic model,
-@dieng2020tem bring the two ideas together, placing words and topics in the
-same embedding space. Topic models fit to a TCM give embeddings whose dimensions can be read and tend to separate a word's
+factoring a similar matrix [@levy2014neural], and topic models fit to a TCM
+give embeddings whose dimensions can be read and tend to separate a word's
 different senses [@panigrahi2019word2sense]. The topics themselves can change
 too, since topics learned from sentences and topics learned from whole
 documents reflect different patterns of words occurring together. Like the
