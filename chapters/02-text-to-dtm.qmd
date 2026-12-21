@@ -56,7 +56,7 @@ of topics.
 How often each word is used follows a pattern found in nearly every body of
 text, called **Zipf's law**: the most common word is used about twice as often
 as the second, three times as often as the third, and so on. On a log-log plot
-of frequency against rank, that pattern is a straight line with a slope of −1.
+of frequency against rank, that pattern is a straight line with a slope of around −1.
 
 For single words, the law holds only roughly. It holds much better when words
 and phrases are ranked together in one list [@ha2002zipf]. To see both, count
@@ -132,9 +132,7 @@ then falling steeply in the tail, where rare words are rarer than the law
 predicts. Ranked together with bigrams, the curve stays much closer to a
 straight line all the way down, with an R² of
 `r round(zipf_fits$r_squared[2], 3)` against
-`r round(zipf_fits$r_squared[1], 3)`. Its slope,
-`r sub("-", "−", round(zipf_fits$slope[2], 2))`, is shallower than −1 in a corpus this small,
-where many of the bigrams appear only once.
+`r round(zipf_fits$r_squared[1], 3)`.
 
 Two consequences matter for topic models. At the top of the curve, a few
 words such as *the*, *of*, and *and* make up a large share of the text and say
