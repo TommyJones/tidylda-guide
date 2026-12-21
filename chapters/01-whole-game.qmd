@@ -51,10 +51,11 @@ model.
 
 ## From text to a document-term matrix
 
-A topic model does not read sentences. It sees each document as a bag of word
-counts: how many times does *laser* appear in this abstract, how many times
-*vaccine*? Our first job is to build that table, called a **document-term
-matrix**, with one row per award and one column per word.
+A topic model factors a matrix of counts, and what the rows and columns count
+is a choice made before modeling. Here, as in most analyses, each row is an
+award and each column a word, which treats each award as a bag of words: how
+many times does *laser* appear in this abstract, how many times *vaccine*?
+Our first job is to build that table, called a **document-term matrix**.
 
 `unnest_tokens()` splits text into one word per row. We drop common English
 words that carry little meaning (*the*, *of*, *and*), drop anything containing
