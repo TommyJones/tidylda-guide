@@ -574,7 +574,12 @@ div.csl-indent {
 
 <p><a href="01-whole-game.html" class="quarto-xref"><span>Chapter 1</span></a> was an end-to-end analysis, glossing over many consequential decisions. One of the most consequential decisions is how to construct the data you feed to the topic model.</p>
 <p>The document-term matrix is the only thing a topic model sees. This chapter repeats chapter 1’s analysis, but builds the matrix deliberately: it looks at the corpus first, removes boilerplate at the level where it lives, keeps the numbers that carry meaning, adds two-word phrases, and prunes the vocabulary with an eye on what is lost. Then it fits the model both ways and compares. It ends with a different way to tokenize altogether: the subword vocabularies used by large language models.</p>
-<p>There are common practices for preparing text for a topic model, but little established theory behind them. Each step below is a choice made for this corpus and these questions, not a rule. A different analysis could reasonably choose differently, and some steps have alternatives we mention along the way.</p>
+<p>There are common practices for preparing text for a topic model, but little established theory behind them. The evidence that exists, along with our own experience, suggests that reshaping the vocabulary seldom improves how well a model fits. Removing stop words, for example, changes the topics little <span class="citation" data-cites="schofield2017stops">(<a href="../references.html#ref-schofield2017stops" role="doc-biblioref">Schofield et al. 2017</a>)</span>. Most of these steps are taken for practical reasons instead:</p>
+<ul>
+<li>Lowercasing, removing punctuation, and pruning rare words shrink the vocabulary, which saves memory and computing time.</li>
+<li>Removing stop words and adding phrases make the topics easier to read.</li>
+</ul>
+<p>Each step below is one of these choices, made for this corpus and these questions, not a rule. A different analysis could reasonably choose differently.</p>
 <section id="the-packages-and-the-data" class="level2" data-number="2.1">
 <h2 data-number="2.1" class="anchored" data-anchor-id="the-packages-and-the-data"><span class="header-section-number">2.1</span> The packages and the data</h2>
 <div class="cell" data-layout-align="center">
@@ -1170,7 +1175,7 @@ Figure&nbsp;2.5: Frequency against rank for words and for GPT-2 subword tokens i
 </tr>
 </tbody>
 </table>
-<p>The result is a model whose topics are all about research. Other choices at each step would give a different matrix, and possibly an equally useful model. Whatever you choose, record it and report it (<a href="13-validation.html" class="quarto-xref"><span>Chapter 13</span></a>). The next chapter takes this model and learns to read it closely.</p>
+<p>The result is a model whose topics are all about research. Other choices at each step would give a different matrix, and possibly an equally useful model. Whether a vocabulary can be prepared to fit better, rather than just to be cheaper or easier to read, is largely an open question. Whatever you choose, record it and report it (<a href="13-validation.html" class="quarto-xref"><span>Chapter 13</span></a>). The next chapter takes this model and learns to read it closely.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
