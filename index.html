@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -100,14 +100,14 @@ div.csl-indent {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -586,10 +586,7 @@ div.csl-indent {
 <p>tidylda fits Latent Dirichlet Allocation (LDA) <span class="citation" data-cites="blei2003lda">(<a href="references.html#ref-blei2003lda" role="doc-biblioref">Blei et al. 2003</a>)</span> and follows tidyverse conventions, so its output drops straight into <code>dplyr</code> and <code>ggplot2</code>. It also does several things most topic modeling software does not:</p>
 <ul>
 <li><strong>Transfer learning (tLDA).</strong> A fitted model can serve as the prior for a new one, so a model can be updated with new documents, grown with new topics, or carried forward year after year without the topics losing their identity <span class="citation" data-cites="jones2023latent">(<a href="references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>.</li>
-<li><strong>Estimated priors.</strong> The Dirichlet priors <code>alpha</code> and <code>eta</code> can be estimated from the data rather than set by hand, following
-<ol class="example" type="1">
-<li></li>
-</ol></li>
+<li><strong>Estimated priors.</strong> The Dirichlet priors <code>alpha</code> and <code>eta</code> can be estimated from the data rather than set by hand, following the method of <span class="citation" data-cites="minka2000dirichlet">Minka (<a href="references.html#ref-minka2000dirichlet" role="doc-biblioref">2000</a>)</span>.</li>
 <li><strong>Uncertainty.</strong> The posterior distributions of a document’s topics and a topic’s words can be sampled, not just their averages.</li>
 <li><strong>Built-in diagnostics.</strong> R-squared for topic models <span class="citation" data-cites="jones2019rsquared">(<a href="references.html#ref-jones2019rsquared" role="doc-biblioref">Jones 2019</a>)</span> and probabilistic coherence come with every fit.</li>
 </ul>
@@ -654,6 +651,9 @@ Jones, Tommy. 2019. <em>A Coefficient of Determination for Probabilistic Topic M
 </div>
 <div id="ref-jones2023latent" class="csl-entry" role="listitem">
 Jones, Tommy. 2023. <span>“Latent <span>D</span>irichlet Allocation for Natural Language Statistics.”</span> PhD thesis, George Mason University.
+</div>
+<div id="ref-minka2000dirichlet" class="csl-entry" role="listitem">
+Minka, Thomas P. 2000. <em>Estimating a <span>D</span>irichlet Distribution</em>. Microsoft Research.
 </div>
 </div>
 </section>
