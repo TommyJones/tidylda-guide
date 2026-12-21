@@ -16,8 +16,8 @@ tidyverse conventions, so its output drops straight into `dplyr` and
   topics, or carried forward year after year without the topics losing their
   identity [@jones2023latent].
 - **Estimated priors.** The Dirichlet priors `alpha` and `eta` can be
-  estimated from the data rather than set by hand, following
-  @minka2000dirichlet.
+  estimated from the data rather than set by hand, following the method
+  of @minka2000dirichlet.
 - **Uncertainty.** The posterior distributions of a document's topics and a
   topic's words can be sampled, not just their averages.
 - **Built-in diagnostics.** R-squared for topic models [@jones2019rsquared]
