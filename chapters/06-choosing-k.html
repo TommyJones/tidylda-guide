@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -699,7 +699,7 @@ window.Quarto = {
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-sweep" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three line charts against the number of topics, from 5 to 60. R² rises steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14 and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40, and levels off at 60." data-fig-align="center">
+<div id="fig-sweep" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Three line charts against the number of topics, from 5 to 60. R² rises steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14 and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40, and levels off at 60.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="06-choosing-k_files/figure-html/fig-sweep-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Three line charts against the number of topics, from 5 to 60. R² rises steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14 and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40, and levels off at 60.">
@@ -845,7 +845,7 @@ Figure&nbsp;6.1: R², mean probabilistic coherence, and instability across seeds
 <span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-prior-trace" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two line charts with three lines each, over 1,600 iterations. In both, the runs from the default priors and from large alpha and small eta converge to the same level by about iteration 800: a sum of alpha near 1.9 and a magnitude of eta near 580. The run from small alpha and large eta levels off by about iteration 900 at a different value: a sum of alpha near 1.4 and a magnitude of eta near 700." data-fig-align="center">
+<div id="fig-prior-trace" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two line charts with three lines each, over 1,600 iterations. In both, the runs from the default priors and from large alpha and small eta converge to the same level by about iteration 800: a sum of alpha near 1.9 and a magnitude of eta near 580. The run from small alpha and large eta levels off by about iteration 900 at a different value: a sum of alpha near 1.4 and a magnitude of eta near 700.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prior-trace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="06-choosing-k_files/figure-html/fig-prior-trace-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts with three lines each, over 1,600 iterations. In both, the runs from the default priors and from large alpha and small eta converge to the same level by about iteration 800: a sum of alpha near 1.9 and a magnitude of eta near 580. The run from small alpha and large eta levels off by about iteration 900 at a different value: a sum of alpha near 1.4 and a magnitude of eta near 700.">
@@ -918,7 +918,7 @@ Figure&nbsp;6.2: Estimates of the sum of alpha (left) and the magnitude of eta (
 <span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated alpha"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-alpha" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A horizontal bar chart of alpha for 20 topics. One topic, engineering and testing, has an alpha several times larger than any other. The rest range from a few hundredths to a little over a tenth." data-fig-align="center">
+<div id="fig-alpha" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A horizontal bar chart of alpha for 20 topics. One topic, engineering and testing, has an alpha several times larger than any other. The rest range from a few hundredths to a little over a tenth.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-alpha-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="06-choosing-k_files/figure-html/fig-alpha-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of alpha for 20 topics. One topic, engineering and testing, has an alpha several times larger than any other. The rest range from a few hundredths to a little over a tenth.">
