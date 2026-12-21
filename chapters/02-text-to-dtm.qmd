@@ -19,9 +19,19 @@ with an eye on what is lost. Then it fits the model both ways and compares. It e
 the subword vocabularies used by large language models.
 
 There are common practices for preparing text for a topic model, but little
-established theory behind them. Each step below is a choice made for this
-corpus and these questions, not a rule. A different analysis could reasonably
-choose differently, and some steps have alternatives we mention along the way.
+established theory behind them. The evidence that exists, along with our own
+experience, suggests that reshaping the vocabulary seldom improves how well a
+model fits. Removing stop words, for example, changes the topics little
+[@schofield2017stops]. Most of these steps are taken for practical reasons
+instead:
+
+- Lowercasing, removing punctuation, and pruning rare words shrink the
+  vocabulary, which saves memory and computing time.
+- Removing stop words and adding phrases make the topics easier to read.
+
+Each step below is one of these choices, made for this corpus and these
+questions, not a rule. A different analysis could reasonably choose
+differently.
 
 ## The packages and the data
 
@@ -729,5 +739,6 @@ aimed at something chapter 1's topics revealed:
 
 The result is a model whose topics are all about research. Other choices at
 each step would give a different matrix, and possibly an equally useful
-model. Whatever you choose, record it and report it (@sec-validation). The
-next chapter takes this model and learns to read it closely.
+model. Whether a vocabulary can be prepared to fit better, rather than just
+to be cheaper or easier to read, is largely an open question. Whatever you
+choose, record it and report it (@sec-validation). The next chapter takes this model and learns to read it closely.
