@@ -238,32 +238,71 @@ $P(\text{topic} \mid \text{word})$, and the relevance weight is $w$.
 
 ## Labeling topics
 
-Numbers are fine for a model; people need names. Labeling is a judgment, made
-by reading each topic's words in all three rankings and, as the next section
-shows, some of its documents. The labels below were written that way.
+Numbers are fine for a model; people need names. Labeling is a judgment. We
+wrote the labels below by reading each topic's top words under `beta`,
+`lambda`, and relevance. Reading some of each topic's documents, as the next
+section does, is a good check on them.
 
-They are kept in `R/sbir-labels.R` and attached to the model by
-`label_topics()`. Each label is keyed to a term that marks its topic, not to
-a topic number, because topic numbers are arbitrary: fit the same model with
-a different seed and similar topics come out in a different order. Keying
-labels to terms keeps them attached to the right topics.
+A label could simply be attached to a topic number. The same data, settings,
+seed, and version of tidylda give the same topics in the same order, so within
+one analysis the numbers hold. But a new version of tidylda, or a model fit
+with different priors (as in @sec-choosing-k), gives similar topics in a
+different order. So we pair each label with a **key term** that marks its
+topic, and find each key's topic in the model:
 
 ```{r}
 #| label: labels
-source("R/sbir-labels.R")
+label_keys <- tribble(
+  ~key,               ~label,
+  "requirements",     "Engineering and testing",
+  "battery",          "Energy and batteries",
+  "sensors",          "Sensors",
+  "rf",               "RF and electronics",
+  "machine learning", "Machine learning and AI",
+  "cells",            "Cell and gene biology",
+  "market",           "Markets, farms, and supply",
+  "air force",        "Air Force missions",
+  "cybersecurity",    "Software and cybersecurity",
+  "diagnostic",       "Diagnostics",
+  "manufacturing",    "Materials and manufacturing",
+  "co2",              "Water, carbon, and chemistry",
+  "laser",            "Lasers, optics, and quantum",
+  "spacecraft",       "Space",
+  "drug",             "Drugs and therapeutics",
+  "brain",            "Neuroscience and pain",
+  "students",         "Training and education",
+  "surgical",         "Medical devices and surgery",
+  "propulsion",       "Aircraft and propulsion",
+  "mental health",    "Health care and behavior"
+)
 
-sbir_label_keys
+topic_labels <- label_keys |>
+  mutate(topic = map_dbl(key, \(k) which.max(model$beta[, k]))) |>
+  select(topic, label) |>
+  arrange(topic)
 
-topic_labels <- label_topics(model)
+# Each key should pick out a different topic
+stopifnot(!anyDuplicated(topic_labels$topic))
 
 topic_labels |>
   left_join(relevant_terms, by = "topic") |>
   print(n = 20, width = Inf)
 ```
 
-`label_topics()` stops with an error if two keys land on the same topic, so a
-changed model cannot silently get the wrong labels. Later chapters use these
+If a key no longer picks out its own topic, for example after an update to
+tidylda, the check stops with an error instead of silently attaching the wrong
 labels.
+
+Later chapters use these labels. The table and the lookup are kept in
+[`R/sbir-labels.R`](https://github.com/TommyJones/tidylda-guide/blob/main/R/sbir-labels.R)
+as `sbir_label_keys` and `label_topics()`, which give the same result:
+
+```{r}
+#| label: labels-helper
+source("R/sbir-labels.R")
+
+identical(label_topics(model), topic_labels)
+```
 
 ## Exemplar documents
 

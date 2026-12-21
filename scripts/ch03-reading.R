@@ -80,15 +80,45 @@ relevant_terms <- relevance |>
 relevant_terms |>
   print(n = 20)
 
-source("R/sbir-labels.R")
+label_keys <- tribble(
+  ~key,               ~label,
+  "requirements",     "Engineering and testing",
+  "battery",          "Energy and batteries",
+  "sensors",          "Sensors",
+  "rf",               "RF and electronics",
+  "machine learning", "Machine learning and AI",
+  "cells",            "Cell and gene biology",
+  "market",           "Markets, farms, and supply",
+  "air force",        "Air Force missions",
+  "cybersecurity",    "Software and cybersecurity",
+  "diagnostic",       "Diagnostics",
+  "manufacturing",    "Materials and manufacturing",
+  "co2",              "Water, carbon, and chemistry",
+  "laser",            "Lasers, optics, and quantum",
+  "spacecraft",       "Space",
+  "drug",             "Drugs and therapeutics",
+  "brain",            "Neuroscience and pain",
+  "students",         "Training and education",
+  "surgical",         "Medical devices and surgery",
+  "propulsion",       "Aircraft and propulsion",
+  "mental health",    "Health care and behavior"
+)
 
-sbir_label_keys
+topic_labels <- label_keys |>
+  mutate(topic = map_dbl(key, \(k) which.max(model$beta[, k]))) |>
+  select(topic, label) |>
+  arrange(topic)
 
-topic_labels <- label_topics(model)
+# Each key should pick out a different topic
+stopifnot(!anyDuplicated(topic_labels$topic))
 
 topic_labels |>
   left_join(relevant_terms, by = "topic") |>
   print(n = 20, width = Inf)
+
+source("R/sbir-labels.R")
+
+identical(label_topics(model), topic_labels)
 
 theta <- tidy(model, matrix = "theta") |>
   rename(award_id = document)
