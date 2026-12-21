@@ -9,6 +9,7 @@ chapters do not depend on it.
 |---|---|---|
 | $D$, $V$, $K$ | `nrow(dtm)`, `ncol(dtm)`, `k` | documents, vocabulary size, topics |
 | $N_d$ | `rowSums(dtm)` | number of tokens in document $d$ |
+| $N$ | `sum(dtm)` | number of tokens in the corpus, $\sum_d N_d$ |
 | $\boldsymbol\theta_d$ | `theta[d, ]` | topic distribution of document $d$ |
 | $\boldsymbol\beta_k$ | `beta[k, ]` | word distribution of topic $k$ |
 | $\boldsymbol\alpha$ | `alpha` | Dirichlet prior on each $\boldsymbol\theta_d$, length $K$ |
@@ -116,8 +117,10 @@ $$
 \lambda_{kv} = P(k \mid v) = \frac{\beta_{kv}\, P(k)}{\sum_{k'} \beta_{k'v}\, P(k')},
 $$
 
-where $P(k)$ is the topic's share of all tokens, estimated from $\Theta$
-weighted by document length.
+where $P(k) = \sum_d (N_d / N)\, \theta_{dk}$ is the topic's share of all
+tokens, estimated from $\Theta$ weighted by document length. The denominator
+is $P(v)$ under the model, not word $v$'s observed frequency, so each column
+of $\Lambda$ sums to one.
 
 ## R²
 

@@ -99,9 +99,23 @@ $$
 \frac{\beta_{k,v}\, P(k)}{\sum_j \beta_{j,v}\, P(j)}
 $$
 
-where $P(k)$ is topic $k$'s share of all the words in the corpus. A word that
-is probable under topic $k$ and improbable under every other topic gets a
-`lambda` near one for topic $k$, however rare the word is.
+There is more than one way to get $P(k)$ and $P(v)$. tidylda takes both from
+the model's own estimates rather than from counts in the data. Weighting each
+document by its share of the corpus's words, $P(d) = N_d / N$, gives
+
+$$
+P(k) = \sum_d P(d)\, \theta_{d,k}
+\qquad \text{and} \qquad
+P(v) = \sum_k P(k)\, \beta_{k,v} .
+$$
+
+$P(k)$ is the share of the corpus the model attributes to topic $k$, and
+$P(v)$ is the probability of word $v$ under the model, not its observed
+frequency. Because $P(v)$ is the sum of the numerator over topics, each
+word's `lambda` sums to one across topics.
+
+A word that is probable under topic $k$ and improbable under every other topic
+gets a `lambda` near one for topic $k$, however rare the word is.
 :::
 
 The two rankings tell different stories. Here are four topics ranked both
