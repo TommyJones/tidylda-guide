@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -601,7 +601,7 @@ div.csl-indent {
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      36     169     242     274     387     914</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>An award’s title and abstract run about 242 words, and none is shorter than 36. That is plenty. Topic models struggle with very short documents, such as social media posts or titles alone, because a handful of words is weak evidence about a document’s mixture of topics.</p>
-<p>How often each word is used follows a pattern found in nearly every body of text, called <strong>Zipf’s law</strong>: the most common word is used about twice as often as the second, three times as often as the third, and so on. On a log-log plot of frequency against rank, that pattern is a straight line with a slope of −1.</p>
+<p>How often each word is used follows a pattern found in nearly every body of text, called <strong>Zipf’s law</strong>: the most common word is used about twice as often as the second, three times as often as the third, and so on. On a log-log plot of frequency against rank, that pattern is a straight line with a slope of around −1.</p>
 <p>For single words, the law holds only roughly. It holds much better when words and phrases are ranked together in one list <span class="citation" data-cites="ha2002zipf">(<a href="../references.html#ref-ha2002zipf" role="doc-biblioref">Ha et al. 2002</a>)</span>. To see both, count every two-word sequence, or <strong>bigram</strong>, as well, and rank words and bigrams together:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>word_freq <span class="ot">&lt;-</span> raw_words <span class="sc">|&gt;</span></span>
@@ -672,7 +672,7 @@ Figure&nbsp;2.1: Frequency against frequency rank, on log scales, for single wor
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Words                -0.862 -1.08      0.977</span></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Words and bigrams    -1.42  -0.910     0.995</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Single words bow away from a straight line: above it in the middle ranks, then falling steeply in the tail, where rare words are rarer than the law predicts. Ranked together with bigrams, the curve stays much closer to a straight line all the way down, with an R² of 0.995 against 0.977. Its slope, −0.91, is shallower than −1 in a corpus this small, where many of the bigrams appear only once.</p>
+<p>Single words bow away from a straight line: above it in the middle ranks, then falling steeply in the tail, where rare words are rarer than the law predicts. Ranked together with bigrams, the curve stays much closer to a straight line all the way down, with an R² of 0.995 against 0.977.</p>
 <p>Two consequences matter for topic models. At the top of the curve, a few words such as <em>the</em>, <em>of</em>, and <em>and</em> make up a large share of the text and say almost nothing about what a document is about. At the bottom, a very long tail of words appears once or twice. These are the two ends we will trim: stop words from the top, rare words from the bottom.</p>
 </section>
 <section id="boilerplate-lives-in-phrases" class="level2" data-number="2.3">
