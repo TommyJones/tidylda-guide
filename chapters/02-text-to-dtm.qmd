@@ -18,6 +18,11 @@ numbers that carry meaning, adds two-word phrases, and prunes the vocabulary
 with an eye on what is lost. Then it fits the model both ways and compares. It ends with a different way to tokenize altogether:
 the subword vocabularies used by large language models.
 
+There are common practices for preparing text for a topic model, but little
+established theory behind them. Each step below is a choice made for this
+corpus and these questions, not a rule. A different analysis could reasonably
+choose differently, and some steps have alternatives we mention along the way.
+
 ## The packages and the data
 
 ```{r}
@@ -137,8 +142,8 @@ straight line all the way down, with an R² of
 Two consequences matter for topic models. At the top of the curve, a few
 words such as *the*, *of*, and *and* make up a large share of the text and say
 almost nothing about what a document is about. At the bottom, a very long
-tail of words appears once or twice. These are the two ends we will trim: stop
-words from the top, rare words from the bottom.
+tail of words appears once or twice. It is common practice to trim both ends, and
+we will: stop words from the top, rare words from the bottom.
 
 ## Boilerplate lives in phrases
 
@@ -171,7 +176,7 @@ impact/commercial potential of this Small Business Innovation Research (SBIR)
 Phase I project…" for NSF, and "Project Summary/Abstract" for many NIH
 awards.
 
-Template sentences are best removed as sentences, before the text is split
+We remove template sentences as whole sentences, before the text is split
 into words. Removing their words one at a time would also remove *broader*,
 *mission*, and *review* everywhere else they appear. A short list of regular
 expressions does it:
@@ -262,15 +267,15 @@ sbir_stop_words <- bind_rows(
 ```
 
 One thing we do *not* do is stem or lemmatize words, reducing *cells* to
-*cell* or *developing* to *develop*. It seems tidy, but it rarely improves a
-topic model, and it can merge words with different meanings
+*cell* or *developing* to *develop*. It seems tidy, but in tests on several
+corpora it rarely improved topic models, and it can merge words with different meanings
 [@schofield2016stemmers]. A topic will usually put *cell* and *cells* together
 on its own, as chapter 1's did.
 
 ## Numbers that carry meaning
 
 Chapter 1 dropped every token containing a digit. That threw away the bare
-numbers, which we want gone, but also terms like *3d*, *co2*, and *5g*, which
+numbers, which say little about a topic, but also terms like *3d*, *co2*, and *5g*, which
 are some of the most specific in the corpus:
 
 ```{r}
@@ -316,8 +321,10 @@ term_counts <- bind_rows(unigrams, bigrams) |>
 ```
 
 A document that mentions *machine learning* now counts *machine*, *learning*,
-and *machine learning*. That double counting is common practice and does
-little harm. The bigram gives the model a sharper clue than either word alone.
+and *machine learning*. We chose to keep all three, so the model gets the
+phrase as a sharper clue without losing the single words. Another common
+choice is to replace the two words with the phrase, so each token is counted
+once.
 
 ## Pruning the vocabulary
 
@@ -350,9 +357,12 @@ cuts the vocabulary to
 of its full size while keeping
 `r scales::percent(pruning$share_of_text[pruning$min_docs == 5])` of the
 text. A word used in only one or two documents tells the model almost nothing
-about which words go together, so little is lost. Bigrams are rarer by nature,
-and far more of them occur only once, so we hold them to a higher bar. We keep
-single words used in at least 5 awards and bigrams used in at least 10:
+about which words go together, so little is lost. Where to draw the line is
+a judgment call, and five is ours. For bigrams we chose a higher cutoff of 10,
+to keep phrases that appear in only a handful of awards from crowding the
+vocabulary. That is our choice, not a standard practice: one cutoff for every
+term is more common and just as defensible. We keep single words used in at
+least 5 awards and bigrams used in at least 10:
 
 ```{r}
 #| label: dtm
@@ -717,5 +727,7 @@ aimed at something chapter 1's topics revealed:
 
 : How the two document-term matrices were built {.striped}
 
-The result is a model whose topics are all about research. The next chapter
-takes that model and learns to read it closely.
+The result is a model whose topics are all about research. Other choices at
+each step would give a different matrix, and possibly an equally useful
+model. Whatever you choose, record it and report it (@sec-validation). The
+next chapter takes this model and learns to read it closely.
