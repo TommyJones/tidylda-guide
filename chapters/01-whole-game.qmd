@@ -120,8 +120,8 @@ for each document $d$:
 Fitting the model runs that story backwards: given only the words $w$, infer
 the topics $\boldsymbol\beta$ and each document's proportions
 $\boldsymbol\theta$. tidylda does this by sampling the topic assignments $z$
-with a Markov chain Monte Carlo algorithm, warpLDA [@chen2016warplda], and
-averaging over the samples. @blei2003lda is the original paper.
+with a Markov chain Monte Carlo algorithm in the style of warpLDA
+[@chen2016warplda], and averaging over the samples. @blei2003lda is the original paper.
 :::
 
 We have to tell the model how many topics to look for. We will ask for 20;

@@ -29,7 +29,8 @@ run them in parallel with `threads = 1` each (@sec-scaling). Results do not
 depend on `threads`.
 
 **Results differ from an earlier version of tidylda.** Version 0.1.0 replaced
-the Gibbs sampler with warpLDA, and the next release corrects a bias in it
+the Gibbs sampler with one in the style of warpLDA, and the development
+version changes how it proposes and accepts moves, to remove a bias
 (issue #85). Models fitted with one version will not be reproduced exactly by
 another. Record `packageVersion("tidylda")`
 with every analysis (@sec-validation).

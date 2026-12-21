@@ -83,5 +83,6 @@ has 100 tokens, though it may have fewer distinct terms.
 **Topic family.** A group of related topics, found by clustering topics. See
 @sec-clustering.
 
-**warpLDA.** The fast Metropolis-Hastings sampler tidylda uses to fit LDA
-[@chen2016warplda]. See @sec-fitting.
+**warpLDA.** A fast Metropolis-Hastings sampler for LDA
+[@chen2016warplda]. tidylda's sampler is in its style, with modified
+proposals and acceptance probabilities. See @sec-fitting.

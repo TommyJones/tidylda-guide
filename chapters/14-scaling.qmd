@@ -132,9 +132,9 @@ k_timing
 ```
 
 Time grows slowly with `k`: ten times the topics takes well under ten times
-as long. warpLDA's cost per iteration is roughly
-proportional to the number of tokens, not to the number of topics, which is
-the main reason tidylda uses it (@sec-fitting). Memory grows faster. A model
+as long. The sampler's cost per iteration grows with the number of tokens,
+not with the number of topics, which is the main reason tidylda uses a
+sampler in the style of warpLDA (@sec-fitting). Memory grows faster. A model
 holds several matrices the size of `beta`, `k` by the vocabulary size, plus
 `theta`, documents by `k`. At 200 topics and 50,000 terms, each `beta`-sized
 matrix is 80 MB. Plan memory for the largest `k` you will try, times the

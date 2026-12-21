@@ -64,20 +64,31 @@ where $v = w_{dn}$ and the superscript $-dn$ means "not counting this
 token." The first factor favors topics already common in the document; the
 second, topics in which this word is already common.
 
-## warpLDA
+## A sampler in the style of warpLDA
 
 Each Gibbs step costs time proportional to $K$, because it computes the
 conditional for every topic. warpLDA [@chen2016warplda] replaces it with
 Metropolis-Hastings steps that cost $O(1)$ per token. It alternates two
 cheap proposals, one drawn in proportion to the document factor and one in
-proportion to the word factor, and accepts or rejects each so that the chain
-still targets the posterior above. It also reorders the work so that a pass
-visits tokens document by document and then word by word, which keeps memory
-access local and makes the sampler fast in practice.
+proportion to the word factor, and accepts or rejects each. It also
+reorders the work so that a pass visits tokens document by document and then
+word by word, which keeps memory access local and makes the sampler fast in
+practice. Its authors frame it as Monte Carlo EM for a maximum a posteriori
+estimate of $\Theta$ and $B$, not as a sampler from the posterior above, and
+show agreement with collapsed Gibbs sampling only empirically.
 
-tidylda's version extends warpLDA to asymmetric $\boldsymbol\alpha$ and
-matrix $\boldsymbol\eta$, and corrects the acceptance probabilities so that
-the sampler targets the exact posterior (issue #85). `mh_steps` sets the
+tidylda's sampler is in the style of warpLDA: it keeps the same two-pass
+structure and cost, extends it to asymmetric $\boldsymbol\alpha$ and matrix
+$\boldsymbol\eta$, and changes both steps. Acceptance probabilities leave
+out the token being moved, and each document's and each word's proposals are
+drawn as a Pólya urn rather than independently. The development
+version is designed so that the chain converges to the exact posterior,
+assuming the topic totals $n_k$ are current when each token is resampled.
+tidylda updates those totals once per pass, so that results do not depend on
+the number of threads, which relaxes the assumption in the same way as other
+parallel LDA samplers. The argument has not yet been formally written up or
+independently verified; on simulated corpora, the sampler agrees with an
+exact collapsed Gibbs sampler (issue #85). `mh_steps` sets the
 number of proposals per token per pass.
 
 ## From counts to `theta` and `beta`
