@@ -16,8 +16,8 @@ tidyverse conventions, so its output drops straight into `dplyr` and
   topics, or carried forward year after year without the topics losing their
   identity [@jones2023latent].
 - **Estimated priors.** The Dirichlet priors `alpha` and `eta` can be
-  estimated from the data rather than set by hand, following the method
-  of @minka2000dirichlet.
+  estimated from the data rather than set by hand
+  [@minka2000dirichlet].
 - **Uncertainty.** The posterior distributions of a document's topics and a
   topic's words can be sampled, not just their averages.
 - **Built-in diagnostics.** R-squared for topic models [@jones2019rsquared]
@@ -31,7 +31,7 @@ decision. Each later chapter runs a complete analysis again, on the same data,
 and slows down on one part of it. You can stop after any chapter and have a
 working analysis; each one you read makes it a better one.
 
-- **Part I, the whole game**, is that first analysis.
+- **Part I, a first analysis**, is that chapter.
 - **Part II, doing one model well**, deepens each stage of it: preparing
   text, reading the results, clustering documents and topics, fitting and
   diagnosing, choosing the number of topics and the priors, relating topics to

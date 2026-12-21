@@ -12,7 +12,7 @@ book:
   repo-actions: [edit, issue]
   chapters:
     - index.qmd
-    - part: "The whole game"
+    - part: "A first analysis"
       chapters:
         - chapters/01-whole-game.qmd
     - part: "Doing one model well"
