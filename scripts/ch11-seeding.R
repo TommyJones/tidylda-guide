@@ -52,10 +52,12 @@ make_eta <- function(strength) {
 
 strengths <- c(10, 100, 1000)
 
-seeded_models <- map(strengths, \(strength) {
+seeded_models <- list()
+
+for (strength in strengths) {
   set.seed(1983)
 
-  tidylda(
+  seeded_models[[as.character(strength)]] <- tidylda(
     data = dtm,
     k = k,
     iterations = 1000,
@@ -65,8 +67,7 @@ seeded_models <- map(strengths, \(strength) {
     threads = 4,
     verbose = FALSE
   )
-}) |>
-  set_names(strengths)
+}
 
 diagnose_seeds <- function(model) {
   imap_dfr(seeds, \(terms, subject) {

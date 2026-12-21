@@ -28,9 +28,7 @@ model <- tidylda(
 
 topic_labels <- label_topics(model)
 
-make_word_intrusion <- function(model, n_words = 5, seed = 1) {
-  set.seed(seed)
-
+make_word_intrusion <- function(model, n_words = 5) {
   beta <- tidy(model, matrix = "beta")
 
   top_words <- beta |>
@@ -60,6 +58,7 @@ make_word_intrusion <- function(model, n_words = 5, seed = 1) {
   })
 }
 
+set.seed(1)
 word_tasks <- make_word_intrusion(model)
 
 head(word_tasks)
@@ -72,9 +71,7 @@ head(word_tasks)
 #   group_by(task) |>
 #   summarise(model_precision = mean(choice == intruder))
 
-make_topic_intrusion <- function(model, documents, n_tasks = 20, seed = 1) {
-  set.seed(seed)
-
+make_topic_intrusion <- function(model, documents, n_tasks = 20) {
   topic_words <- model$summary |>
     select(topic, top_terms)
 
@@ -99,6 +96,7 @@ make_topic_intrusion <- function(model, documents, n_tasks = 20, seed = 1) {
     )
 }
 
+set.seed(1)
 topic_tasks <- make_topic_intrusion(model, sbir)
 
 topic_tasks |>

@@ -193,7 +193,6 @@ dtm_basic <- raw_words |>
   cast_sparse(award_id, word, n)
 
 fit_model <- function(data) {
-  set.seed(1983)
   tidylda(
     data = data,
     k = 20,
@@ -204,8 +203,10 @@ fit_model <- function(data) {
   )
 }
 
+set.seed(1983)
 model_basic <- fit_model(dtm_basic)
 
+set.seed(1983)
 model <- fit_model(dtm)
 
 # The topic in model m with the most probability on the given terms

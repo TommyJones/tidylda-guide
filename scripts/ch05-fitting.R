@@ -117,10 +117,12 @@ identical(threaded_model$beta, model$beta)
 
 identical(threaded_model$theta, model$theta)
 
-other_seeds <- map(c(1, 2), \(seed) {
+other_seeds <- list()
+
+for (seed in c(1, 2)) {
   set.seed(seed)
 
-  tidylda(
+  other_seeds[[seed]] <- tidylda(
     data = dtm,
     k = 20,
     iterations = 1000,
@@ -128,7 +130,7 @@ other_seeds <- map(c(1, 2), \(seed) {
     threads = 4,
     verbose = FALSE
   )
-})
+}
 
 hellinger_between <- function(a, b) {
   a <- sqrt(a)

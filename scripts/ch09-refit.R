@@ -55,23 +55,22 @@ updated_model
 
 weights <- c(0.01, 0.03, 0.1, 0.3, 1, 3, 10, NA)
 
-weight_sweep <- tibble(prior_weight = weights) |>
-  mutate(
-    model = map(prior_weight, \(a) {
-      set.seed(1983)
+weight_sweep <- tibble(prior_weight = weights, model = vector("list", length(weights)))
 
-      refit(
-        object = base_model,
-        new_data = dtm_new,
-        iterations = 1000,
-        burnin = 800,
-        prior_weight = a,
-        calc_r2 = TRUE,
-        threads = 4,
-        verbose = FALSE
-      )
-    })
+for (i in seq_along(weights)) {
+  set.seed(1983)
+
+  weight_sweep$model[[i]] <- refit(
+    object = base_model,
+    new_data = dtm_new,
+    iterations = 1000,
+    burnin = 800,
+    prior_weight = weights[i],
+    calc_r2 = TRUE,
+    threads = 4,
+    verbose = FALSE
   )
+}
 
 pad_beta <- function(beta, vocabulary) {
   padded <- matrix(0, nrow(beta), length(vocabulary), dimnames = list(rownames(beta), vocabulary))

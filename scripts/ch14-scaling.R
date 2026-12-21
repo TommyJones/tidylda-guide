@@ -18,10 +18,11 @@ dim(dtm)
 
 sum(dtm)
 
+set.seed(1)
+
 thread_timing <- tibble(threads = c(1, 2, 4, 8, 16)) |>
   mutate(
     seconds = map_dbl(threads, \(n) {
-      set.seed(1)
       system.time(
         tidylda(dtm, k = 20, iterations = 100, threads = n, verbose = FALSE)
       )[["elapsed"]]
@@ -45,18 +46,23 @@ thread_timing |>
 thread_timing |>
   mutate(speedup = seconds[1] / seconds)
 
-# # Fit a sweep over k with one model per core, using the parallel package
+# # Fit a sweep over k with one model per core, using the parallel package.
+# # With this generator, set.seed() gives each worker its own reproducible
+# # random number stream.
 # library(parallel)
 # 
+# RNGkind("L'Ecuyer-CMRG")
+# set.seed(1983)
+# 
 # models <- mclapply(c(10, 20, 30, 40), \(k) {
-#   set.seed(k)
 #   tidylda(dtm, k = k, iterations = 1000, burnin = 800, threads = 1, verbose = FALSE)
 # }, mc.cores = 4)
+
+set.seed(1)
 
 k_timing <- tibble(k = c(20, 100, 200)) |>
   mutate(
     timed = map(k, \(k) {
-      set.seed(1)
       seconds <- system.time(
         model <- tidylda(dtm, k = k, iterations = 100, threads = 8, verbose = FALSE)
       )[["elapsed"]]

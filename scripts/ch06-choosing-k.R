@@ -29,22 +29,23 @@ model <- tidylda(
 
 topic_labels <- label_topics(model)
 
-sweep <- expand_grid(k = c(5, 10, 20, 30, 40, 60), seed = c(1, 2)) |>
-  mutate(
-    model = map2(k, seed, \(k, seed) {
-      set.seed(seed)
+sweep <- expand_grid(k = c(5, 10, 20, 30, 40, 60), seed = c(1, 2))
 
-      tidylda(
-        data = dtm,
-        k = k,
-        iterations = 1000,
-        burnin = 800,
-        calc_r2 = TRUE,
-        threads = 4,
-        verbose = FALSE
-      )
-    })
+sweep$model <- vector("list", nrow(sweep))
+
+for (i in seq_len(nrow(sweep))) {
+  set.seed(sweep$seed[i])
+
+  sweep$model[[i]] <- tidylda(
+    data = dtm,
+    k = sweep$k[i],
+    iterations = 1000,
+    burnin = 800,
+    calc_r2 = TRUE,
+    threads = 4,
+    verbose = FALSE
   )
+}
 
 stability <- sweep |>
   group_by(k) |>
@@ -107,25 +108,25 @@ starts <- tribble(
 )
 
 estimated <- starts |>
-  mutate(
-    model = map2(alpha, eta, \(alpha, eta) {
-      set.seed(1983)
+  mutate(model = vector("list", n()))
 
-      tidylda(
-        data = dtm,
-        k = 20,
-        iterations = 2000,
-        burnin = 1600,
-        alpha = alpha,
-        eta = eta,
-        estimate_alpha = 10,
-        estimate_eta = 10,
-        calc_r2 = TRUE,
-        threads = 4,
-        verbose = FALSE
-      )
-    })
+for (i in seq_len(nrow(estimated))) {
+  set.seed(1983)
+
+  estimated$model[[i]] <- tidylda(
+    data = dtm,
+    k = 20,
+    iterations = 2000,
+    burnin = 1600,
+    alpha = estimated$alpha[i],
+    eta = estimated$eta[i],
+    estimate_alpha = 10,
+    estimate_eta = 10,
+    calc_r2 = TRUE,
+    threads = 4,
+    verbose = FALSE
   )
+}
 
 estimated$model[[1]]$hyperparameter_trace
 

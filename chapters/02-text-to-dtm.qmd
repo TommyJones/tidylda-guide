@@ -416,12 +416,12 @@ dtm_basic <- raw_words |>
   cast_sparse(award_id, word, n)
 ```
 
-Then one function that fits a model the way chapter 1 did, applied to each:
+Then one function that fits a model the way chapter 1 did, applied to each
+with the same seed:
 
 ```{r}
 #| label: fit
 fit_model <- function(data) {
-  set.seed(1983)
   tidylda(
     data = data,
     k = 20,
@@ -432,8 +432,10 @@ fit_model <- function(data) {
   )
 }
 
+set.seed(1983)
 model_basic <- fit_model(dtm_basic)
 
+set.seed(1983)
 model <- fit_model(dtm)
 ```
 

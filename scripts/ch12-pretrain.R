@@ -49,9 +49,7 @@ pretrained <- tidylda(
   verbose = FALSE
 )
 
-fit_small <- function(approach, seed) {
-  set.seed(seed)
-
+fit_small <- function(approach) {
   switch(
     approach,
     "From scratch" = tidylda(
@@ -80,8 +78,15 @@ approaches <- c(
   "Fine-tuned, weight 0.1, +10 topics"
 )
 
-small_models <- expand_grid(approach = approaches, seed = c(1, 2)) |>
-  mutate(model = map2(approach, seed, fit_small))
+small_models <- expand_grid(approach = approaches, seed = c(1, 2))
+
+small_models$model <- vector("list", nrow(small_models))
+
+for (i in seq_len(nrow(small_models))) {
+  set.seed(small_models$seed[i])
+
+  small_models$model[[i]] <- fit_small(small_models$approach[i])
+}
 
 align_columns <- function(dtm, vocabulary) {
   missing_terms <- setdiff(vocabulary, colnames(dtm))
