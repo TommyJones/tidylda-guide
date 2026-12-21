@@ -591,41 +591,46 @@ window.Quarto = {
 <td>number of tokens in document <span class="math inline">\(d\)</span></td>
 </tr>
 <tr class="odd">
+<td><span class="math inline">\(N\)</span></td>
+<td><code>sum(dtm)</code></td>
+<td>number of tokens in the corpus, <span class="math inline">\(\sum_d N_d\)</span></td>
+</tr>
+<tr class="even">
 <td><span class="math inline">\(\boldsymbol\theta_d\)</span></td>
 <td><code>theta[d, ]</code></td>
 <td>topic distribution of document <span class="math inline">\(d\)</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="math inline">\(\boldsymbol\beta_k\)</span></td>
 <td><code>beta[k, ]</code></td>
 <td>word distribution of topic <span class="math inline">\(k\)</span></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="math inline">\(\boldsymbol\alpha\)</span></td>
 <td><code>alpha</code></td>
 <td>Dirichlet prior on each <span class="math inline">\(\boldsymbol\theta_d\)</span>, length <span class="math inline">\(K\)</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="math inline">\(\boldsymbol\eta_k\)</span></td>
 <td><code>eta</code> (a row, if a matrix)</td>
 <td>Dirichlet prior on <span class="math inline">\(\boldsymbol\beta_k\)</span>, length <span class="math inline">\(V\)</span></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="math inline">\(z_{dn}\)</span></td>
 <td><code>augment()</code></td>
 <td>topic of the <span class="math inline">\(n\)</span>-th token of document <span class="math inline">\(d\)</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="math inline">\(n_{dk}\)</span></td>
 <td><code>counts$Cd</code></td>
 <td>tokens in document <span class="math inline">\(d\)</span> assigned to topic <span class="math inline">\(k\)</span></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="math inline">\(n_{kv}\)</span></td>
 <td><code>counts$Cv</code> (transposed)</td>
 <td>tokens of word <span class="math inline">\(v\)</span> assigned to topic <span class="math inline">\(k\)</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="math inline">\(n_k\)</span></td>
 <td></td>
 <td>tokens assigned to topic <span class="math inline">\(k\)</span>, <span class="math inline">\(\sum_v n_{kv}\)</span></td>
@@ -682,7 +687,7 @@ P(z_{dn} = k \mid \mathbf z_{-dn}, \mathbf w) \;\propto\;
 <p><span class="math display">\[
 \lambda_{kv} = P(k \mid v) = \frac{\beta_{kv}\, P(k)}{\sum_{k'} \beta_{k'v}\, P(k')},
 \]</span></p>
-<p>where <span class="math inline">\(P(k)\)</span> is the topic’s share of all tokens, estimated from <span class="math inline">\(\Theta\)</span> weighted by document length.</p>
+<p>where <span class="math inline">\(P(k) = \sum_d (N_d / N)\, \theta_{dk}\)</span> is the topic’s share of all tokens, estimated from <span class="math inline">\(\Theta\)</span> weighted by document length. The denominator is <span class="math inline">\(P(v)\)</span> under the model, not word <span class="math inline">\(v\)</span>’s observed frequency, so each column of <span class="math inline">\(\Lambda\)</span> sums to one.</p>
 </section>
 <section id="r²" class="level2" data-number="A.7">
 <h2 data-number="A.7" class="anchored" data-anchor-id="r²"><span class="header-section-number">A.7</span> R²</h2>

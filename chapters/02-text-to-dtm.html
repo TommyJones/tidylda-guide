@@ -659,7 +659,7 @@ div.csl-indent {
 <span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-zipf" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two falling curves on log-log axes, each with a dashed straight line fitted to it. The curve for single words bows: it starts below its line, runs above it from about rank 30 to rank 3,000, then drops below it in the tail and ends near rank 49,000. The curve for words and bigrams ranked together stays close to its line from the first rank to the last, near rank 570,000.">
+<div id="fig-zipf" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two falling curves on log-log axes, each with a dashed straight line fitted to it. The curve for single words bows: it starts below its line, runs above it from about rank 30 to rank 3,000, then drops below it in the tail and ends near rank 49,000. The curve for words and bigrams ranked together stays close to its line from the first rank to the last, near rank 570,000." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-zipf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="02-text-to-dtm_files/figure-html/fig-zipf-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two falling curves on log-log axes, each with a dashed straight line fitted to it. The curve for single words bows: it starts below its line, runs above it from about rank 30 to rank 3,000, then drops below it in the tail and ends near rank 49,000. The curve for words and bigrams ranked together stays close to its line from the first rank to the last, near rank 570,000.">
@@ -765,7 +765,7 @@ Figure&nbsp;2.1: Frequency against frequency rank, on log scales, for single wor
 <span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Share of awards using the word"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-doc-freq" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A horizontal bar chart of the 25 words that appear in the largest share of awards. &quot;Phase&quot; leads, in more than half of all awards, followed by system, develop, based, technology, development, project, and ii, each in roughly a third to two fifths of awards. Much of the list describes proposals rather than research topics.">
+<div id="fig-doc-freq" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A horizontal bar chart of the 25 words that appear in the largest share of awards. &quot;Phase&quot; leads, in more than half of all awards, followed by system, develop, based, technology, development, project, and ii, each in roughly a third to two fifths of awards. Much of the list describes proposals rather than research topics." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-doc-freq-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="02-text-to-dtm_files/figure-html/fig-doc-freq-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of the 25 words that appear in the largest share of awards. &quot;Phase&quot; leads, in more than half of all awards, followed by system, develop, based, technology, development, project, and ii, each in roughly a third to two fifths of awards. Much of the list describes proposals rather than research topics.">
@@ -918,23 +918,24 @@ Figure&nbsp;2.2: The 25 words, after removing standard stop words, that appear i
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_docs <span class="sc">&gt;=</span> <span class="dv">5</span>) <span class="sc">|&gt;</span></span>
 <span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_sparse</span>(award_id, word, n)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Then one function that fits a model the way chapter 1 did, applied to each:</p>
+<p>Then one function that fits a model the way chapter 1 did, applied to each with the same seed:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>fit_model <span class="ot">&lt;-</span> <span class="cf">function</span>(data) {</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> data,</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">20</span>,</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> data,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>model_basic <span class="ot">&lt;-</span> <span class="fu">fit_model</span>(dtm_basic)</span>
 <span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">fit_model</span>(dtm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">fit_model</span>(dtm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The new model’s topics:</p>
 <div class="cell" data-layout-align="center">
@@ -952,7 +953,7 @@ Figure&nbsp;2.2: The 25 words, after removing standard stop words, that appear i
 <span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"P(term | topic)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grid of 20 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, Air Force missions, machine learning, materials and manufacturing, space missions, and health care. Bigrams such as &quot;air force&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;.">
+<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A grid of 20 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, Air Force missions, machine learning, materials and manufacturing, space missions, and health care. Bigrams such as &quot;air force&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-top-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="02-text-to-dtm_files/figure-html/fig-top-terms-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grid of 20 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, Air Force missions, machine learning, materials and manufacturing, space missions, and health care. Bigrams such as &quot;air force&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;.">
@@ -1012,7 +1013,7 @@ Figure&nbsp;2.3: The eight most probable terms in each topic of the model fit to
 <span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Average share</span><span class="sc">\n</span><span class="st">of an award"</span>) <span class="sc">+</span></span>
 <span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with five agencies as columns and 20 topics as rows. Health and Human Services is concentrated in drugs and clinical studies, patients and devices, and health care. Energy is concentrated in lasers and optics and in water and carbon. NASA is concentrated in space and in materials. Defense is spread across many topics, led by the Air Force topic. The National Science Foundation has no single dominant topic.">
+<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A heatmap with five agencies as columns and 20 topics as rows. Health and Human Services is concentrated in drugs and clinical studies, patients and devices, and health care. Energy is concentrated in lasers and optics and in water and carbon. NASA is concentrated in space and in materials. Defense is spread across many topics, led by the Air Force topic. The National Science Foundation has no single dominant topic." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="02-text-to-dtm_files/figure-html/fig-agency-topics-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with five agencies as columns and 20 topics as rows. Health and Human Services is concentrated in drugs and clinical studies, patients and devices, and health care. Energy is concentrated in lasers and optics and in water and carbon. NASA is concentrated in space and in materials. Defense is spread across many topics, led by the Air Force topic. The National Science Foundation has no single dominant topic.">
@@ -1103,7 +1104,7 @@ Figure&nbsp;2.4: The average share of an award’s language devoted to each topi
 <span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-zipf-bpe" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two falling lines on log-log axes. The line for words extends past 40,000 ranks. The line for GPT-2 tokens tracks it at the top but ends before 30,000 ranks, because rare words are split into pieces that are reused.">
+<div id="fig-zipf-bpe" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two falling lines on log-log axes. The line for words extends past 40,000 ranks. The line for GPT-2 tokens tracks it at the top but ends before 30,000 ranks, because rare words are split into pieces that are reused." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-zipf-bpe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="02-text-to-dtm_files/figure-html/fig-zipf-bpe-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two falling lines on log-log axes. The line for words extends past 40,000 ranks. The line for GPT-2 tokens tracks it at the top but ends before 30,000 ranks, because rare words are split into pieces that are reused.">
