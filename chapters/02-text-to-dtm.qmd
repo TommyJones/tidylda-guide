@@ -757,7 +757,7 @@ different senses [@panigrahi2019word2sense]. The topics themselves can change
 too, since topics learned from sentences and topics learned from whole
 documents reflect different patterns of words occurring together. Like the
 other steps in this chapter, the choice of context is a choice, and it should
-follow from the question being asked.
+follow from a project's goals.
 
 ## Summary
 
