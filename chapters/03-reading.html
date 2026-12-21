@@ -565,12 +565,13 @@ window.Quarto = {
   <ul>
   <li><a href="#the-model" id="toc-the-model" class="nav-link active" data-scroll-target="#the-model"><span class="header-section-number">3.1</span> The model</a></li>
   <li><a href="#two-ways-to-read-a-topics-words" id="toc-two-ways-to-read-a-topics-words" class="nav-link" data-scroll-target="#two-ways-to-read-a-topics-words"><span class="header-section-number">3.2</span> Two ways to read a topic’s words</a></li>
-  <li><a href="#labeling-topics" id="toc-labeling-topics" class="nav-link" data-scroll-target="#labeling-topics"><span class="header-section-number">3.3</span> Labeling topics</a></li>
-  <li><a href="#exemplar-documents" id="toc-exemplar-documents" class="nav-link" data-scroll-target="#exemplar-documents"><span class="header-section-number">3.4</span> Exemplar documents</a></li>
-  <li><a href="#how-much-of-the-corpus-is-each-topic" id="toc-how-much-of-the-corpus-is-each-topic" class="nav-link" data-scroll-target="#how-much-of-the-corpus-is-each-topic"><span class="header-section-number">3.5</span> How much of the corpus is each topic?</a></li>
-  <li><a href="#topics-within-a-document" id="toc-topics-within-a-document" class="nav-link" data-scroll-target="#topics-within-a-document"><span class="header-section-number">3.6</span> Topics within a document</a></li>
-  <li><a href="#how-sure-is-the-model" id="toc-how-sure-is-the-model" class="nav-link" data-scroll-target="#how-sure-is-the-model"><span class="header-section-number">3.7</span> How sure is the model?</a></li>
-  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">3.8</span> Summary</a></li>
+  <li><a href="#relevance-between-beta-and-lambda" id="toc-relevance-between-beta-and-lambda" class="nav-link" data-scroll-target="#relevance-between-beta-and-lambda"><span class="header-section-number">3.3</span> Relevance: between <code>beta</code> and <code>lambda</code></a></li>
+  <li><a href="#labeling-topics" id="toc-labeling-topics" class="nav-link" data-scroll-target="#labeling-topics"><span class="header-section-number">3.4</span> Labeling topics</a></li>
+  <li><a href="#exemplar-documents" id="toc-exemplar-documents" class="nav-link" data-scroll-target="#exemplar-documents"><span class="header-section-number">3.5</span> Exemplar documents</a></li>
+  <li><a href="#how-much-of-the-corpus-is-each-topic" id="toc-how-much-of-the-corpus-is-each-topic" class="nav-link" data-scroll-target="#how-much-of-the-corpus-is-each-topic"><span class="header-section-number">3.6</span> How much of the corpus is each topic?</a></li>
+  <li><a href="#topics-within-a-document" id="toc-topics-within-a-document" class="nav-link" data-scroll-target="#topics-within-a-document"><span class="header-section-number">3.7</span> Topics within a document</a></li>
+  <li><a href="#how-sure-is-the-model" id="toc-how-sure-is-the-model" class="nav-link" data-scroll-target="#how-sure-is-the-model"><span class="header-section-number">3.8</span> How sure is the model?</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">3.9</span> Summary</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/03-reading.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -700,7 +701,7 @@ P(v) = \sum_k P(k)\, \beta_{k,v} .
 <span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-beta-lambda" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two columns of horizontal bar charts, one row per topic, for four topics. Ranked by beta, the topics lead with common words such as design, system, cost, market, air, force, data, and software. Ranked by lambda, they lead with rare, specific words: national stock numbers and reverse engineering; farmers, farms, and crops; defense-related and dual-purpose; and cyber, blockchain, and digital twin." data-fig-align="center">
+<div id="fig-beta-lambda" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two columns of horizontal bar charts, one row per topic, for four topics. Ranked by beta, the topics lead with common words such as design, system, cost, market, air, force, data, and software. Ranked by lambda, they lead with rare, specific words: national stock numbers and reverse engineering; farmers, farms, and crops; defense-related and dual-purpose; and cyber, blockchain, and digital twin.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-beta-lambda-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="03-reading_files/figure-html/fig-beta-lambda-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two columns of horizontal bar charts, one row per topic, for four topics. Ranked by beta, the topics lead with common words such as design, system, cost, market, air, force, data, and software. Ranked by lambda, they lead with rare, specific words: national stock numbers and reverse engineering; farmers, farms, and crops; defense-related and dual-purpose; and cyber, blockchain, and digital twin.">
@@ -713,48 +714,75 @@ Figure&nbsp;3.1: The top eight words in four topics, ranked by <code>beta</code>
 </div>
 </div>
 <p>By <code>beta</code>, topic 1 is <em>design</em>, <em>system</em>, <em>testing</em>: a generic engineering topic. By <code>lambda</code> it is <em>nsn</em>, <em>reverse engineering</em>, and <em>technical data</em>. NSN stands for National Stock Number, and those words come from a cluster of Defense Logistics Agency awards to reverse-engineer spare parts. By <code>beta</code>, topic 7 is about costs and markets. By <code>lambda</code> it is about <em>farmers</em>, <em>farms</em>, and <em>crops</em>: much of the Department of Agriculture’s portfolio has landed in it. And topic 8’s <code>lambda</code> words are <em>defense related</em>, <em>related dual</em>, and <em>dual purpose</em>: pieces of another template sentence, “The Air Force also wants innovative defense-related dual-purpose technologies…”, that chapter 2’s boilerplate list missed. Every corpus has more of these than the first pass finds.</p>
-<p>Neither ranking is the right one. <code>beta</code> favors words that are common everywhere, so several topics share <em>system</em>, <em>data</em>, and <em>based</em>. <code>lambda</code> favors words that belong to one topic only, which are often rare. A common compromise is <strong>relevance</strong> <span class="citation" data-cites="sievert2014ldavis">(<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">Sievert and Shirley 2014</a>)</span>: a weighted average of the log of <code>beta</code> and the log of a word’s <strong>lift</strong>, its probability in the topic divided by its probability in the corpus as a whole.</p>
+<p>Neither ranking is the right one. <code>beta</code> favors words that are common everywhere, so several topics share <em>system</em>, <em>data</em>, and <em>based</em>. <code>lambda</code> favors words that belong to one topic only, which are often rare.</p>
+</section>
+<section id="relevance-between-beta-and-lambda" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="relevance-between-beta-and-lambda"><span class="header-section-number">3.3</span> Relevance: between <code>beta</code> and <code>lambda</code></h2>
+<p><span class="citation" data-cites="sievert2014ldavis">Sievert and Shirley (<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">2014</a>)</span> proposed a ranking that sits between the two, which they call <strong>relevance</strong>. It is a weighted average of the log of <code>beta</code> and the log of a word’s <strong>lift</strong>, its probability in the topic divided by its probability in the corpus as a whole. Lift turns out to be <code>lambda</code> divided by the topic’s share of the corpus, which is the same for every word in a topic. So within a topic, ranking by relevance is the same as ranking by a weighted average of the logs of <code>beta</code> and <code>lambda</code>. A weight of 1 gives the <code>beta</code> ranking, a weight of 0 gives the <code>lambda</code> ranking, and weights in between trade common words for distinctive ones.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>The math: relevance in terms of <code>beta</code> and <code>lambda</code>
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For a weight <span class="math inline">\(w\)</span> between 0 and 1, <span class="citation" data-cites="sievert2014ldavis">Sievert and Shirley (<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">2014</a>)</span> define the relevance of word <span class="math inline">\(v\)</span> to topic <span class="math inline">\(k\)</span> as</p>
+<p><span class="math display">\[
+r_{k,v} = w \log \beta_{k,v} + (1 - w) \log \frac{\beta_{k,v}}{P(v)} .
+\]</span></p>
+<p>From the <code>lambda</code> callout above, <span class="math inline">\(\lambda_{k,v} = \beta_{k,v} P(k) / P(v)\)</span>, so <span class="math inline">\(\beta_{k,v} / P(v) = \lambda_{k,v} / P(k)\)</span> and</p>
+<p><span class="math display">\[
+r_{k,v} = w \log \beta_{k,v} + (1 - w) \log \lambda_{k,v} - (1 - w) \log P(k) .
+\]</span></p>
+<p>The last term does not depend on the word, so it does not change how a topic’s words are ranked. Sievert and Shirley take <span class="math inline">\(P(v)\)</span> from observed word frequencies. Here <span class="math inline">\(P(v)\)</span> is the model’s, as in tidylda’s <code>lambda</code>, so rankings computed this way can differ slightly from those in their LDAvis package.</p>
+</div>
+</div>
+</div>
+<p>With tidylda, relevance takes a join and one line:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>word_share <span class="ot">&lt;-</span> Matrix<span class="sc">::</span><span class="fu">colSums</span>(dtm) <span class="sc">/</span> <span class="fu">sum</span>(dtm)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fl">0.6</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>relevance <span class="ot">&lt;-</span> <span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"beta"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">lift =</span> beta <span class="sc">/</span> word_share[token],</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">relevance =</span> <span class="fl">0.6</span> <span class="sc">*</span> <span class="fu">log</span>(beta) <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> <span class="fu">log</span>(lift)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>relevant_terms <span class="ot">&lt;-</span> relevance <span class="sc">|&gt;</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(relevance, <span class="at">n =</span> <span class="dv">6</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">terms =</span> <span class="fu">paste</span>(token, <span class="at">collapse =</span> <span class="st">", "</span>))</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>relevant_terms <span class="sc">|&gt;</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">20</span>)</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 20 × 2</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    topic terms                                                           </span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;dbl&gt; &lt;chr&gt;                                                           </span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1     1 design, testing, system, test, requirements, engineering        </span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2     2 energy, power, heat, storage, battery, fuel                     </span></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3     3 sensor, sensors, system, sensing, monitoring, detection         </span></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4     4 rf, power, frequency, radio, communications, low                </span></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5     5 data, learning, machine, machine learning, ai, models           </span></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6     6 cell, cells, protein, gene, rna, genetic                        </span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7     7 market, cost, industry, supply, food, costs                     </span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8     8 force, air, air force, mission, defense, military               </span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9     9 data, software, security, network, cyber, platform              </span></span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10    10 diagnostic, sample, detection, assay, diagnosis, samples        </span></span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11    11 manufacturing, materials, material, composite, coating, additive</span></span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12    12 water, carbon, gas, co2, waste, chemical                        </span></span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 13    13 laser, quantum, ray, optical, beam, detector                    </span></span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 14    14 space, spacecraft, lunar, robotic, missions, nasa               </span></span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 15    15 drug, cancer, therapeutic, studies, efficacy, treatment         </span></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 16    16 brain, pain, ad, opioid, disease, cognitive                     </span></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 17    17 training, students, virtual, reality, skills, vr                </span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 18    18 patients, surgical, device, blood, tissue, surgery              </span></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 19    19 aircraft, flight, vehicles, propulsion, vehicle, engine         </span></span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 20    20 health, care, app, intervention, patient, home</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"lambda"</span>), <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"topic"</span>, <span class="st">"token"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">relevance =</span> w <span class="sc">*</span> <span class="fu">log</span>(beta) <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">-</span> w) <span class="sc">*</span> <span class="fu">log</span>(lambda))</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>relevant_terms <span class="ot">&lt;-</span> relevance <span class="sc">|&gt;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(relevance, <span class="at">n =</span> <span class="dv">6</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">terms =</span> <span class="fu">paste</span>(token, <span class="at">collapse =</span> <span class="st">", "</span>))</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>relevant_terms <span class="sc">|&gt;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">20</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 20 × 2</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    topic terms                                                           </span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;dbl&gt; &lt;chr&gt;                                                           </span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1     1 design, testing, system, test, requirements, engineering        </span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2     2 energy, power, heat, storage, battery, fuel                     </span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3     3 sensor, sensors, system, sensing, monitoring, detection         </span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4     4 rf, power, frequency, radio, communications, low                </span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5     5 data, learning, machine, machine learning, ai, models           </span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6     6 cell, cells, protein, gene, rna, genetic                        </span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7     7 market, cost, industry, supply, food, costs                     </span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8     8 force, air, air force, mission, defense, military               </span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9     9 data, software, security, network, cyber, platform              </span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10    10 diagnostic, sample, detection, assay, diagnosis, samples        </span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11    11 manufacturing, materials, material, composite, coating, additive</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12    12 water, carbon, gas, co2, waste, chemical                        </span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 13    13 laser, quantum, ray, optical, beam, detector                    </span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 14    14 space, spacecraft, lunar, robotic, missions, nasa               </span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 15    15 drug, cancer, therapeutic, studies, efficacy, treatment         </span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 16    16 brain, pain, ad, opioid, disease, cognitive                     </span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 17    17 training, students, virtual, reality, skills, vr                </span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 18    18 patients, surgical, device, blood, tissue, surgery              </span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 19    19 aircraft, flight, vehicles, propulsion, vehicle, engine         </span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 20    20 health, care, app, intervention, patient, home</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The weight of 0.6 is the value <span class="citation" data-cites="sievert2014ldavis">Sievert and Shirley (<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">2014</a>)</span> found worked best for people labeling topics. A weight of 1 gives the <code>beta</code> ranking, and lower weights move toward rare, distinctive words.</p>
+<p>A weight of 0.6 is the value <span class="citation" data-cites="sievert2014ldavis">Sievert and Shirley (<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">2014</a>)</span> found worked best for the people who labeled topics in their study. It is a starting point; try others and see how the words change.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -765,12 +793,12 @@ Figure&nbsp;3.1: The top eight words in four topics, ranked by <code>beta</code>
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><span class="citation" data-cites="sievert2014ldavis">Sievert and Shirley (<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">2014</a>)</span> call the relevance weight <span class="math inline">\(\lambda\)</span>, and so does the LDAvis package that implements it. That is not tidylda’s <code>lambda</code> matrix. In this guide, <code>lambda</code> always means <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>.</p>
+<p><span class="citation" data-cites="sievert2014ldavis">Sievert and Shirley (<a href="../references.html#ref-sievert2014ldavis" role="doc-biblioref">2014</a>)</span> call the relevance weight <span class="math inline">\(\lambda\)</span>, and so does LDAvis. That is not tidylda’s <code>lambda</code> matrix. In this guide, <code>lambda</code> always means <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>, and the relevance weight is <span class="math inline">\(w\)</span>.</p>
 </div>
 </div>
 </section>
-<section id="labeling-topics" class="level2" data-number="3.3">
-<h2 data-number="3.3" class="anchored" data-anchor-id="labeling-topics"><span class="header-section-number">3.3</span> Labeling topics</h2>
+<section id="labeling-topics" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="labeling-topics"><span class="header-section-number">3.4</span> Labeling topics</h2>
 <p>Numbers are fine for a model; people need names. Labeling is a judgment, made by reading each topic’s words in all three rankings and, as the next section shows, some of its documents. The labels below were written that way.</p>
 <p>They are kept in <code>R/sbir-labels.R</code> and attached to the model by <code>label_topics()</code>. Each label is keyed to a term that marks its topic, not to a topic number, because topic numbers are arbitrary: fit the same model with a different seed and similar topics come out in a different order. Keying labels to terms keeps them attached to the right topics.</p>
 <div class="cell" data-layout-align="center">
@@ -854,8 +882,8 @@ Figure&nbsp;3.1: The top eight words in four topics, ranked by <code>beta</code>
 </div>
 <p><code>label_topics()</code> stops with an error if two keys land on the same topic, so a changed model cannot silently get the wrong labels. Later chapters use these labels.</p>
 </section>
-<section id="exemplar-documents" class="level2" data-number="3.4">
-<h2 data-number="3.4" class="anchored" data-anchor-id="exemplar-documents"><span class="header-section-number">3.4</span> Exemplar documents</h2>
+<section id="exemplar-documents" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="exemplar-documents"><span class="header-section-number">3.5</span> Exemplar documents</h2>
 <p>Words are only half of a topic. The awards with the largest share of a topic, its highest <code>theta</code>, show what the topic looks like in practice. Here are the top three for each of the four topics above:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>theta <span class="ot">&lt;-</span> <span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"theta"</span>) <span class="sc">|&gt;</span></span>
@@ -902,8 +930,8 @@ Figure&nbsp;3.1: The top eight words in four topics, ranked by <code>beta</code>
 </div>
 <p>The engineering topic’s best examples are Defense Logistics Agency awards whose titles are mostly stock numbers, as <code>lambda</code> had already hinted. Reading exemplars is the fastest way to catch a topic that is not what its top words suggest, and to find strange documents: duplicated awards, abstracts that are only a title, text in the wrong field. It is worth reading several for every topic before writing labels.</p>
 </section>
-<section id="how-much-of-the-corpus-is-each-topic" class="level2" data-number="3.5">
-<h2 data-number="3.5" class="anchored" data-anchor-id="how-much-of-the-corpus-is-each-topic"><span class="header-section-number">3.5</span> How much of the corpus is each topic?</h2>
+<section id="how-much-of-the-corpus-is-each-topic" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="how-much-of-the-corpus-is-each-topic"><span class="header-section-number">3.6</span> How much of the corpus is each topic?</h2>
 <p>Each topic’s <strong>prevalence</strong>, as reported in the model’s summary, is its share of all the words in the corpus. An average can hide a lot. A topic that is 10% of every award and a topic that is all of one award in ten have the same prevalence. A second number tells them apart: the share of awards in which the topic makes up at least a tenth of the text.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>prevalence <span class="ot">&lt;-</span> theta <span class="sc">|&gt;</span></span>
@@ -922,7 +950,7 @@ Figure&nbsp;3.1: The top eight words in four topics, ranked by <code>beta</code>
 <span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-prevalence" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with one row per topic label. For every topic, the share of awards in which the topic is at least 10% of the text is larger than the topic's overall prevalence, by a factor between about one and a half and five. Drugs and therapeutics has the highest prevalence but one of the smallest gaps. Engineering and testing, machine learning, and Air Force missions are substantial in more than a fifth of awards; neuroscience and training, in under a tenth." data-fig-align="center">
+<div id="fig-prevalence" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dot plot with one row per topic label. For every topic, the share of awards in which the topic is at least 10% of the text is larger than the topic's overall prevalence, by a factor between about one and a half and five. Drugs and therapeutics has the highest prevalence but one of the smallest gaps. Engineering and testing, machine learning, and Air Force missions are substantial in more than a fifth of awards; neuroscience and training, in under a tenth.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prevalence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="03-reading_files/figure-html/fig-prevalence-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with one row per topic label. For every topic, the share of awards in which the topic is at least 10% of the text is larger than the topic's overall prevalence, by a factor between about one and a half and five. Drugs and therapeutics has the highest prevalence but one of the smallest gaps. Engineering and testing, machine learning, and Air Force missions are substantial in more than a fifth of awards; neuroscience and training, in under a tenth.">
@@ -936,8 +964,8 @@ Figure&nbsp;3.2: Each topic’s prevalence, its share of all words (dark points)
 </div>
 <p>Every topic is substantial in more awards than its prevalence suggests, because most awards mix several topics. How much more varies. Drugs and therapeutics has the highest prevalence, yet it is substantial in relatively few awards: it fills most of the awards it appears in. Air Force missions is the opposite, a modest share of many Defense awards. Yet most of the time a given topic is nearly absent from a given award: across all topics and awards, the median <code>theta</code> is 0.3%. Topic shares are very skewed, which matters when we average or regress them in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>.</p>
 </section>
-<section id="topics-within-a-document" class="level2" data-number="3.6">
-<h2 data-number="3.6" class="anchored" data-anchor-id="topics-within-a-document"><span class="header-section-number">3.6</span> Topics within a document</h2>
+<section id="topics-within-a-document" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="topics-within-a-document"><span class="header-section-number">3.7</span> Topics within a document</h2>
 <p><code>theta</code> says how much of a document belongs to each topic. Sometimes you want to see which words carry each topic. <code>augment()</code> adds a topic to each document-word pair. It takes a tidy table with one row for every occurrence of a word in a document, which <code>uncount()</code> makes from the counts in the document-term matrix:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>award <span class="ot">&lt;-</span> <span class="st">"sbir013208"</span></span>
@@ -1019,11 +1047,11 @@ Figure&nbsp;3.2: Each topic’s prevalence, its share of all words (dark points)
 </div>
 </div>
 </section>
-<section id="how-sure-is-the-model" class="level2" data-number="3.7">
-<h2 data-number="3.7" class="anchored" data-anchor-id="how-sure-is-the-model"><span class="header-section-number">3.7</span> How sure is the model?</h2>
+<section id="how-sure-is-the-model" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="how-sure-is-the-model"><span class="header-section-number">3.8</span> How sure is the model?</h2>
 <p>Every number so far is an average over the sampler’s last 200 iterations: a single best estimate. A Bayesian model also says how uncertain each estimate is. <code>posterior()</code> draws samples from the posterior distribution of a document’s <code>theta</code> or a topic’s <code>beta</code>.</p>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1032,7 +1060,7 @@ Figure&nbsp;3.2: Each topic’s prevalence, its share of all words (dark points)
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Given the topic assigned to each word, the posterior of a document’s topic proportions is a Dirichlet distribution:</p>
 <p><span class="math display">\[
@@ -1092,7 +1120,7 @@ Figure&nbsp;3.2: Each topic’s prevalence, its share of all words (dark points)
 <span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Share of the award"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-posterior-theta" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Ridgeline density plots in two panels, one for a short award and one for a long award, each showing four topics. The densities for the short award are wide, spanning tens of percentage points. The densities for the long award are narrow peaks." data-fig-align="center">
+<div id="fig-posterior-theta" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Ridgeline density plots in two panels, one for a short award and one for a long award, each showing four topics. The densities for the short award are wide, spanning tens of percentage points. The densities for the long award are narrow peaks.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-posterior-theta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="03-reading_files/figure-html/fig-posterior-theta-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Ridgeline density plots in two panels, one for a short award and one for a long award, each showing four topics. The densities for the short award are wide, spanning tens of percentage points. The densities for the long award are narrow peaks.">
@@ -1126,7 +1154,7 @@ Figure&nbsp;3.3: Posterior distributions of the four largest topic shares for a 
 <span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"P(term | topic)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-posterior-beta" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A point-range plot of ten words, each with a median probability and a short horizontal interval. The intervals are narrow relative to the differences between words." data-fig-align="center">
+<div id="fig-posterior-beta" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A point-range plot of ten words, each with a median probability and a short horizontal interval. The intervals are narrow relative to the differences between words.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-posterior-beta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="03-reading_files/figure-html/fig-posterior-beta-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range plot of ten words, each with a median probability and a short horizontal interval. The intervals are narrow relative to the differences between words.">
@@ -1139,10 +1167,10 @@ Figure&nbsp;3.4: Posterior medians and 90% intervals for the probabilities of th
 </div>
 </div>
 </section>
-<section id="summary" class="level2" data-number="3.8">
-<h2 data-number="3.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">3.8</span> Summary</h2>
+<section id="summary" class="level2" data-number="3.9">
+<h2 data-number="3.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">3.9</span> Summary</h2>
 <ul>
-<li><strong><code>beta</code></strong>, <span class="math inline">\(P(\text{word} \mid \text{topic})\)</span>, shows a topic’s most common words. <strong><code>lambda</code></strong>, <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>, shows its most exclusive ones. <strong>Relevance</strong> balances the two, and is usually the best start for labeling.</li>
+<li><strong><code>beta</code></strong>, <span class="math inline">\(P(\text{word} \mid \text{topic})\)</span>, shows a topic’s most common words. <strong><code>lambda</code></strong>, <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>, shows its most exclusive ones. <strong>Relevance</strong> is a weighted average of the logs of the two, and its weight slides between them.</li>
 <li><strong>Labels</strong> are a judgment. Write them from the words and from exemplar documents, and key them to terms rather than topic numbers.</li>
 <li><strong>Prevalence</strong> is an average over very skewed shares. The share of documents in which a topic is substantial tells a fuller story.</li>
 <li><strong><code>augment()</code></strong> assigns words to topics without regard to their document. <code>theta</code> is the document-level answer.</li>
