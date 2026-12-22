@@ -84,11 +84,11 @@ install.packages(c(
   "remotes", "tidyverse", "tidytext", "tok", "broom",
   "patchwork", "ggrepel", "ggridges", "ggdendro"
 ))
-remotes::install_github("TommyJones/tidylda@4b82f70")
+remotes::install_github("TommyJones/tidylda@59a4d69")
 ```
 
 The results in this guide were computed with tidylda 0.1.1.999 at commit
-`4b82f70`. Install that commit to reproduce them exactly. The CRAN release
+`59a4d69`. Install that commit to reproduce them exactly. The CRAN release
 is older: it lacks the prior estimation used from @sec-choosing-k on, and its
 sampler has a bias corrected since (issue #85), so its numbers will differ.
 

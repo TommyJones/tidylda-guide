@@ -25,7 +25,7 @@ fit_time <- system.time(
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
-    likelihood_every = 10,
+    calc_likelihood = 10,
     verbose = FALSE
   )
 )

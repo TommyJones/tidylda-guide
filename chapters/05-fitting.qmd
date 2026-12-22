@@ -9,7 +9,8 @@ with a different seed?
 ## The model
 
 The same three steps as before. This time we keep the fitting time, and we
-ask for the log likelihood at every tenth iteration, which is the default:
+ask for the log likelihood at every tenth iteration with
+`calc_likelihood = 10`, which is the default:
 
 ```{r}
 #| label: packages
@@ -39,7 +40,7 @@ fit_time <- system.time(
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
-    likelihood_every = 10,
+    calc_likelihood = 10,
     verbose = FALSE
   )
 )
@@ -458,7 +459,7 @@ and compare against a default run before relying on it.
 | `iterations` | Passes over every token | 1,000 is a reasonable start; check the trace |
 | `burnin` | Iterations discarded before averaging | Always set it; leave a margin past where the trace flattens |
 | `log_likelihood` | Convergence trace | Read `log_joint`; never compare models with it |
-| `likelihood_every` | How often the trace is recorded | Default 10; costs nothing in fit |
+| `calc_likelihood` | How often the trace is recorded | Default 10; 0 turns it off; does not change the model |
 | `calc_r2` | Variance in word counts explained | Low in absolute terms; useful for comparisons |
 | `summary$coherence` | Do a topic's top words co-occur? | Flags weak topics; still read them |
 | `set.seed()` | Reproducibility | Report it; check key topics across seeds |
