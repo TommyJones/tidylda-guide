@@ -92,6 +92,34 @@ phase_means |>
   arrange(desc(abs(difference))) |>
   head(5)
 
+reference <- topic_labels$topic[topic_labels$label == "Generic proposal language"]
+
+topic_terms <- paste0("topic_", setdiff(seq_len(nrow(model$beta)), reference))
+
+# One row per award, one column per topic, with shares in units of 10 points
+award_topics <- function(theta_long) {
+  theta_long |>
+    transmute(award_id, topic = paste0("topic_", topic), theta = 10 * theta) |>
+    pivot_wider(names_from = topic, values_from = theta) |>
+    left_join(covariates, by = "award_id")
+}
+
+size_formula <- reformulate(
+  c(topic_terms, "phase * agency", "factor(year)"),
+  response = "log(award_amount)"
+)
+
+awards <- award_topics(theta)
+
+without_topics <- lm(log(award_amount) ~ phase * agency + factor(year), data = awards)
+
+with_topics <- lm(size_formula, data = awards)
+
+c(
+  without_topics = summary(without_topics)$r.squared,
+  with_topics = summary(with_topics)$r.squared
+)
+
 theta_draws <- posterior(
   model,
   matrix = "theta",
@@ -101,20 +129,17 @@ theta_draws <- posterior(
 
 theta_draws
 
-year_effects <- theta_draws |>
+size_effects <- theta_draws |>
   rename(award_id = document) |>
-  left_join(covariates, by = "award_id") |>
-  group_by(sample, topic) |>
-  group_modify(\(draw, key) {
-    tidy(lm(theta ~ year + agency + phase, data = draw))
-  }) |>
+  group_by(sample) |>
+  group_modify(\(draw, key) tidy(lm(size_formula, data = award_topics(draw)))) |>
   ungroup() |>
-  filter(term == "year")
+  filter(term %in% topic_terms)
 
-draws <- n_distinct(year_effects$sample)
+draws <- n_distinct(size_effects$sample)
 
-year_trends <- year_effects |>
-  group_by(topic) |>
+size_coefficients <- size_effects |>
+  group_by(term) |>
   summarise(
     within = mean(std.error^2),
     between = var(estimate),
@@ -124,19 +149,37 @@ year_trends <- year_effects |>
   mutate(
     low = estimate - 1.96 * sqrt(total),
     high = estimate + 1.96 * sqrt(total),
-    between_share = (1 + 1 / draws) * between / total
+    between_share = (1 + 1 / draws) * between / total,
+    topic = as.integer(str_remove(term, "topic_"))
   ) |>
   left_join(topic_labels, by = "topic")
 
-year_trends |>
+size_coefficients |>
+  mutate(across(c(estimate, low, high), \(x) exp(x) - 1)) |>
   ggplot(aes(estimate, fct_reorder(label, estimate))) +
   geom_vline(xintercept = 0, color = "gray50") +
   geom_pointrange(aes(xmin = low, xmax = high), color = okabe_ito[5]) +
-  scale_x_continuous(labels = \(x) paste0(x * 100, " pts")) +
-  labs(x = "Change in share per year (percentage points)", y = NULL) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Change in award size per 10 points of topic share", y = NULL) +
   theme_guide()
 
-summary(year_trends$between_share)
+sbir |>
+  filter(agency == "Department of Defense", !is.na(branch)) |>
+  mutate(branch = fct_lump_n(branch, 4)) |>
+  group_by(branch, phase) |>
+  summarise(median_amount = median(award_amount), .groups = "drop") |>
+  pivot_wider(names_from = phase, values_from = median_amount)
+
+summary(size_coefficients$between_share)
+
+# How the averaged coefficients compare with a regression on theta itself
+point_estimates <- tidy(with_topics) |>
+  filter(term %in% topic_terms) |>
+  select(term, point = estimate)
+
+size_coefficients |>
+  left_join(point_estimates, by = "term") |>
+  summarise(slope_through_origin = sum(estimate * point) / sum(point^2))
 
 dollars <- theta |>
   group_by(topic) |>

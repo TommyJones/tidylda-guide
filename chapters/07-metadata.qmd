@@ -14,8 +14,9 @@ or set them aside as your own work requires.
 
 1. **Prevalence by group:** how topic shares differ between groups of
    awards.
-2. **Regression:** how topic shares change over time, holding agency and
-   phase fixed, with the uncertainty in `theta` carried through.
+2. **Topics as predictors:** whether awards on some subjects tend to be
+   larger, holding phase, agency, and year fixed, with the uncertainty in
+   `theta` carried through.
 3. **Dollars by topic:** an estimate of how much money goes to each topic and
    each family of topics.
 
@@ -155,21 +156,65 @@ about composites and materials and about solar power. The differences are
 about a percentage point at most. Comparisons of means like this one are a
 good first look, but they confound everything that differs between the
 groups. Phase II awards are not spread across agencies in the same way as
-Phase I awards, so some of the gap could be an agency difference. Regression
-is one way to separate them.
+Phase I awards, so some of the gap could be an agency difference. A
+regression on phase and agency together is one way to separate them. The
+next section uses regression for a different question.
 
-## Regression on topic shares
+## Topics as predictors of award size
 
-Suppose we want to know which topics grew from 2019 to 2023, holding agency
-and phase fixed. One approach is to regress each topic's share of each award
-on the award's year, agency, and phase. The coefficient on year is then the
-change in the topic's share per year.
+So far the topics have been the outcome. They can also be predictors. Phase
+and agency set most of an award's size. Phase II awards are several times
+larger than Phase I, and each agency has its own typical amounts. Holding
+those fixed, do awards on some subjects tend to be larger than others?
 
-This treats `theta` as data. But `theta` is an estimate, and @sec-reading
-showed that it is uncertain, especially for short abstracts. `posterior()`
-gives draws of `theta` that reflect that uncertainty. Running the regression
-once per draw, and combining the results, carries it through to the
-coefficients.
+One way to ask is to regress the log of each award's amount on its topic
+shares, along with phase, agency, their interaction, and year. Two choices
+make the coefficients easier to read. Shares are multiplied by 10, so a
+coefficient describes 10 more percentage points of a topic. One topic is
+also left out, because an award's shares sum to one and the 50 of them
+together would duplicate the intercept. I leave out generic proposal
+language. Each coefficient then describes moving 10 points of an award's
+language from generic phrasing to that topic.
+
+```{r}
+#| label: size-setup
+reference <- topic_labels$topic[topic_labels$label == "Generic proposal language"]
+
+topic_terms <- paste0("topic_", setdiff(seq_len(nrow(model$beta)), reference))
+
+# One row per award, one column per topic, with shares in units of 10 points
+award_topics <- function(theta_long) {
+  theta_long |>
+    transmute(award_id, topic = paste0("topic_", topic), theta = 10 * theta) |>
+    pivot_wider(names_from = topic, values_from = theta) |>
+    left_join(covariates, by = "award_id")
+}
+
+size_formula <- reformulate(
+  c(topic_terms, "phase * agency", "factor(year)"),
+  response = "log(award_amount)"
+)
+
+awards <- award_topics(theta)
+
+without_topics <- lm(log(award_amount) ~ phase * agency + factor(year), data = awards)
+
+with_topics <- lm(size_formula, data = awards)
+
+c(
+  without_topics = summary(without_topics)$r.squared,
+  with_topics = summary(with_topics)$r.squared
+)
+```
+
+Phase, agency, and year explain most of the variation in award size, and
+the topics add only a little. Individual topics can still matter, though.
+
+This regression treats `theta` as data. But `theta` is an estimate, and
+@sec-reading showed that it is uncertain, especially for short abstracts.
+`posterior()` gives draws of `theta` that reflect that uncertainty. Running
+the regression once per draw, and combining the results, carries it through
+to the coefficients.
 
 ```{r}
 #| label: theta-draws
@@ -183,34 +228,31 @@ theta_draws <- posterior(
 theta_draws
 ```
 
-That is `r scales::comma(nrow(theta_draws))` rows: 100 draws of
-50 topics for 5,000 awards. Now 5,000 regressions, one per draw per topic:
+That is `r scales::comma(nrow(theta_draws))` rows: 100 draws of 50 topics
+for 5,000 awards. Now one regression per draw:
 
 ```{r}
 #| label: regressions
-year_effects <- theta_draws |>
+size_effects <- theta_draws |>
   rename(award_id = document) |>
-  left_join(covariates, by = "award_id") |>
-  group_by(sample, topic) |>
-  group_modify(\(draw, key) {
-    tidy(lm(theta ~ year + agency + phase, data = draw))
-  }) |>
+  group_by(sample) |>
+  group_modify(\(draw, key) tidy(lm(size_formula, data = award_topics(draw)))) |>
   ungroup() |>
-  filter(term == "year")
+  filter(term %in% topic_terms)
 ```
 
-I combine the draws with **Rubin's rules**, the same rules used to
-combine analyses of multiply imputed data [@rubin1987multiple]. The estimate
-is the average across draws. Its variance has two parts: the average variance
+I combine the draws with **Rubin's rules**, the same rules used to combine
+analyses of multiply imputed data [@rubin1987multiple]. The estimate is the
+average across draws. Its variance has two parts, the average variance
 *within* each regression, which is ordinary sampling uncertainty, and the
 variance *between* draws, which is the uncertainty in `theta`.
 
 ```{r}
 #| label: rubin
-draws <- n_distinct(year_effects$sample)
+draws <- n_distinct(size_effects$sample)
 
-year_trends <- year_effects |>
-  group_by(topic) |>
+size_coefficients <- size_effects |>
+  group_by(term) |>
   summarise(
     within = mean(std.error^2),
     between = var(estimate),
@@ -220,7 +262,8 @@ year_trends <- year_effects |>
   mutate(
     low = estimate - 1.96 * sqrt(total),
     high = estimate + 1.96 * sqrt(total),
-    between_share = (1 + 1 / draws) * between / total
+    between_share = (1 + 1 / draws) * between / total,
+    topic = as.integer(str_remove(term, "topic_"))
   ) |>
   left_join(topic_labels, by = "topic")
 ```
@@ -244,75 +287,133 @@ accurate than the normal approximation used here.
 :::
 
 ```{r}
-#| label: fig-trends
+#| label: fig-size
 #| fig-height: 11
-#| fig-cap: "Change in each topic's share of an award per year, 2019 to 2023, controlling for agency and phase, with 95% intervals combining sampling and posterior uncertainty."
+#| fig-cap: "Change in award size associated with 10 more percentage points of each topic, in place of generic proposal language, holding phase, agency, and year fixed. Intervals are 95% and combine sampling and posterior uncertainty."
 #| fig-alt: >
-#|   A point-range chart of 50 topics. AI and robotics grows the most, by
-#|   about 0.3 percentage points per year, followed by space, military
-#|   operations, and research programs and partnerships, all with intervals
-#|   above zero. Lasers and quantum, Air Force missions, and simulation and
-#|   modeling have intervals below zero, lasers and quantum falling by about
-#|   0.3 points per year. The rest overlap zero.
-year_trends |>
+#|   A point-range chart of 49 topics. Most intervals overlap zero. Air Force
+#|   missions is far below the rest, at about minus 15 percent. Several
+#|   topics, led by water, PFAS, and waste and by cybersecurity and networks,
+#|   are between about minus 3 and minus 6 percent, with intervals below
+#|   zero. Brain and
+#|   neurology is highest, at about 6 percent, followed by engineering and
+#|   testing at about 3 percent.
+size_coefficients |>
+  mutate(across(c(estimate, low, high), \(x) exp(x) - 1)) |>
   ggplot(aes(estimate, fct_reorder(label, estimate))) +
   geom_vline(xintercept = 0, color = "gray50") +
   geom_pointrange(aes(xmin = low, xmax = high), color = okabe_ito[5]) +
-  scale_x_continuous(labels = \(x) paste0(x * 100, " pts")) +
-  labs(x = "Change in share per year (percentage points)", y = NULL) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Change in award size per 10 points of topic share", y = NULL) +
   theme_guide()
 ```
 
-A handful of topics have intervals that exclude zero. AI and
-robotics gained about 0.3 percentage points of the average award per year,
-and space, military operations, and research programs and partnerships
-gained smaller amounts. Lasers and quantum, Air Force missions, and
-simulation and modeling lost ground. With 50 topics, two or
-three 95% intervals would clear zero by chance alone, so any one of these
-could be a false positive. Five years is a short window, and @sec-time-series
-looks at forty.
+Most topics have no clear association with award size once phase, agency,
+and year are fixed. A few do. Brain and neurology goes with awards about 6%
+larger per 10 points, and engineering and testing about 3% larger. Water
+and waste, cybersecurity, maintenance and supply chains, solar power, heat
+and thermal systems, and training and education go with awards roughly 4% to 6%
+smaller. With
+49 coefficients, two or three would exclude zero by chance alone.
+
+Air Force missions stands apart, at about 15% smaller per 10 points. That is
+not likely to be about the subject. Within the Department of Defense, the
+branches pay different amounts:
+
+```{r}
+#| label: branches
+sbir |>
+  filter(agency == "Department of Defense", !is.na(branch)) |>
+  mutate(branch = fct_lump_n(branch, 4)) |>
+  group_by(branch, phase) |>
+  summarise(median_amount = median(award_amount), .groups = "drop") |>
+  pivot_wider(names_from = phase, values_from = median_amount)
+```
+
+In this sample the Air Force's median Phase I award is about half the
+Navy's, and its Phase II awards are smaller too. The regression knows the
+agency but not the branch, and the Air Force topic is a good proxy for the
+Air Force. The coefficient measures the branch as much as the subject. A
+topic can stand in for any metadata left out of a model, so I would give a
+topic's coefficient the same skepticism as any other regression coefficient
+and look for what else it might be measuring.
 
 How much did the posterior draws add?
 
 ```{r}
 #| label: between-share
-summary(year_trends$between_share)
+summary(size_coefficients$between_share)
+
+# How the averaged coefficients compare with a regression on theta itself
+point_estimates <- tidy(with_topics) |>
+  filter(term %in% topic_terms) |>
+  select(term, point = estimate)
+
+size_coefficients |>
+  left_join(point_estimates, by = "term") |>
+  summarise(slope_through_origin = sum(estimate * point) / sum(point^2))
 ```
 
-In this case, very little. For most topics the variance between draws is a
-few percent of the total, and at most about 15%. With 5,000 awards, the
-uncertainty in any one award's `theta` largely averages out, and ordinary
-sampling uncertainty dominates. That will not always be true. With few
-documents, short documents, or a regression on a small subgroup, the
-uncertainty in `theta` can matter, so it is worth checking.
+Some. The variance between draws is typically about an eighth of the
+total. The averaged
+coefficients are also about 8% smaller than the ones from the regression on
+`theta` itself. Noise in a predictor, unlike noise in an outcome, pulls its
+coefficient toward zero, and each draw is a noisier version of `theta` than
+`theta` is. Neither estimate is clearly the better one. The draws widen
+the intervals to include the uncertainty in `theta` but shrink the
+coefficients a little, while the regression on `theta` avoids the shrinkage
+but understates the uncertainty. Here the difference does not change any conclusion. With short
+documents or a small sample it could.
+
+::: {.callout-note collapse="true"}
+## Why the draws shrink the coefficients
+
+Suppose an award's true topic share is $x$ and a posterior draw is
+$\tilde x = x + u$, with $u$ noise independent of $x$. In a simple
+regression of $y$ on $\tilde x$, the slope is attenuated by the factor
+
+$$
+\lambda = \frac{\operatorname{Var}(x)}{\operatorname{Var}(x) + \operatorname{Var}(u)},
+$$
+
+the classic errors-in-variables result [@carroll2006measurement]. Multiple
+imputation of a predictor avoids this only when the imputations are drawn
+with the outcome in the model, and `posterior()` knows nothing about award
+amounts. Regressing on `theta`, the posterior mean, is closer in spirit to
+regression calibration, which replaces a mismeasured predictor with its
+expected value given the data. Neither approach is exact here, because the
+topic model is not the true model of how abstracts are written.
+:::
 
 ::: {.callout-tip}
 ## Topic shares are compositional
 
 An award's topic shares sum to one, so a topic can only gain at the expense
-of others. A linear regression on each share separately is easy to read, as
-here, but it ignores that constraint: its fitted values can fall outside 0 to
-1, and the coefficients across topics are not independent. For predictions
-rather than average trends, consider a fractional or Dirichlet regression,
-or a log-ratio transformation of `theta`.
+of others. As a predictor, that means one topic has to be left out, and
+every coefficient is relative to it. Choosing a different reference changes
+what each coefficient means but not the fit. Generic proposal language is a
+natural reference here, because moving words away from it means an award
+says more about its subject. A log-ratio transformation of `theta` is
+another way to handle the constraint.
 :::
 
 ::: {.callout-note collapse="true"}
-## Structural topic models, an alternative
+## Fitting topics and covariates together
 
-The approach here is two-stage: fit the topics, then regress on them. The
-topics are found without any knowledge of the covariates. The structural
-topic model [STM, @roberts2014stm] instead puts covariates inside the model,
-letting agency or year shift topic prevalence, or even topic vocabulary,
-while the topics are estimated.
+The approach here is two-stage. The topics are found first, without any
+knowledge of award size or agency, and then used in a regression. Other
+models fit the two together. Supervised LDA [@blei2007supervised] fits topics
+jointly with an outcome, so the topics are shaped partly by what predicts
+it. The structural topic model [STM, @roberts2014stm] goes the other way,
+letting covariates such as agency or year shift topic prevalence, or even
+topic vocabulary, while the topics are estimated.
 
-STM may suit you better when the covariates are the point of the analysis
-and you want the model to borrow strength across groups, or when you want
-vocabulary itself to vary by group. The two-stage approach may suit you
-better when you want one set of topics that does not depend on your choice
-of covariates, when you want to try many different regressions on the same
-topics, or when you need tidylda's transfer learning (Part III). Neither is
-the right choice in general.
+A joint model may suit you better when one outcome or set of covariates is
+the point of the analysis. The two-stage approach may suit you better when
+you want one set of topics that does not depend on any particular question,
+when you want to run many different analyses on the same topics, or when
+you need tidylda's transfer learning (Part III). Neither is the right choice
+in general.
 :::
 
 ## Dollars by topic
@@ -422,8 +523,8 @@ every proposal uses. One option is to leave these topics out and divide each
 award's dollars among its remaining topics. Another is to report them as
 they are. Either way, say in your write-up how you handled them.
 
-The posterior intervals are narrow for the same reason as before. Summing
-over thousands of awards averages away the uncertainty in each. The
+The posterior intervals are narrow, because summing over thousands of
+awards averages away the uncertainty in each. The
 intervals also leave out two sources of uncertainty that are probably
 larger, the proportionality assumption and the choice of model. A different
 seed or a different `k` draws the boundaries between topics differently
@@ -547,11 +648,14 @@ be on firmer ground.
   questions and your data.
 - Join `theta` to metadata with `tidy(model, matrix = "theta")` and a
   `left_join()`. Everything after that is ordinary data analysis.
-- Group means are a first look. Regression is one way to separate
-  covariates that move together.
+- Group means are a first look.
+- Topic shares can be predictors as well as outcomes. Leave one topic out as
+  the reference, and remember that a topic can stand in for metadata the
+  model leaves out.
 - `posterior()` draws carry the uncertainty in `theta` into any downstream
-  analysis: repeat it per draw and combine with Rubin's rules. With thousands
-  of documents the added uncertainty is often small, but check.
+  analysis. Repeat the analysis per draw and combine with Rubin's rules.
+  When `theta` is a predictor, the draws also shrink coefficients slightly
+  toward zero, so compare them with the regression on `theta` itself.
 - Dollars by topic, $\sum_d \theta_{dk} \times \text{amount}_d$, rest on the
   assumption that language is proportional to money. Summing over topic
   families may be less sensitive to topic boundaries, and the intervals do
