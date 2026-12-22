@@ -1,18 +1,17 @@
 # Choosing the number of topics and the priors {#sec-choosing-k}
 
-Three settings shape an LDA model before it sees any data: the number of
-topics `k`, and the two priors, `alpha` and `eta`. Chapters 2 to 5 used
-`k = 50`, `alpha = 0.1`, and `eta = 0.05`. This chapter shows where 50 came
-from and looks at the priors.
+Three settings shape an LDA model before it sees any data. They are the
+number of topics, `k`, and the two priors, `alpha` and `eta`. Chapters 2 to 5
+used `k = 50`, `alpha = 0.1`, and `eta = 0.05`. This chapter shows where 50
+came from and looks at the priors.
 
-There is no established method for choosing these settings. No agreed-upon
-statistic will choose them for you, and how to choose them from the data is
-still an open research question. One thing can be said with confidence: `k`
-and the priors work together. Priors that suit 20 topics do not suit 200, so
-a comparison of values of `k` under fixed priors is partly a comparison of how
-well those priors suit each `k`. So we search them together, estimating the
-priors at every `k`. To explain them, the chapter then takes the number of
-topics and the priors in turn.
+There is no established method for choosing these settings, and how to
+choose them from the data is still an open research question. However, I am
+confident of one thing. `k` and the priors work together. Priors that suit
+20 topics do not suit 200. As a result, comparing values of `k` under fixed
+priors partly compares how well those priors suit each `k`. So we search
+them together, estimating the priors at every `k`. For ease of explanation,
+the chapter then takes the number of topics and the priors in turn.
 
 ## The model
 
@@ -58,7 +57,7 @@ estimated from the data as the sampler runs (@sec-estimating-priors explains
 how). Every fit starts from the default priors and runs 2,000 iterations,
 re-estimating the priors every 10 until burn-in ends at 1,600. That is 81
 fits, about half an hour of computing with the three seeds running side by
-side on a 24-core machine, so a separate script,
+side on a 24-core machine. So a separate script,
 [`scripts/sweep-k.R`](https://github.com/TommyJones/tidylda-guide/blob/main/scripts/sweep-k.R),
 runs them, and the chapter loads the results. The heart of the script, for
 one seed:
@@ -96,24 +95,25 @@ sweep$runs
 ```
 
 The range is wide on purpose. Over a narrow range, a measure can look flat
-or still rising, and the place where it peaks or turns down stays out of
-view.
+or still rising, and we would not see where it peaks or turns down.
+Anecdotally, I have sometimes needed a long range of `k` to see the shape of
+the curve.
 
 ## The number of topics
 
 Several measures are in common use. Each measures something different, and
 none is established as the way to choose `k`.
 
-- **Log likelihood** of the training data: how much probability the model
-  gives the corpus it was fit to. Held-out likelihood and perplexity, computed
+- **Log likelihood** of the training data. This is how much probability the
+  model gives the corpus it was fit to. Held-out likelihood and perplexity, computed
   on documents the model did not see, are common variants. tidylda does not
   compute them, but @sec-new-documents shows how to hold documents out.
-- **R²** (@sec-fitting): the share of the variation in word counts the model
-  explains.
-- **Probabilistic coherence** (@sec-fitting): whether each topic's top words
-  appear together in documents.
-- **Stability**: whether a topic reappears when the model is fit with another
-  seed. For each topic we take the Hellinger distance to its closest match in
+- **R²** (@sec-fitting). This is the share of the variation in word counts
+  the model explains.
+- **Probabilistic coherence** (@sec-fitting). This measures whether each
+  topic's top words appear together in documents.
+- **Stability**. This measures whether a topic reappears when the model is
+  fit with another seed. For each topic we take the Hellinger distance to its closest match in
   each other seed's model with the same `k`, and average them. Lower is more
   stable.
 
@@ -165,24 +165,24 @@ sweep_metrics |>
 ```
 
 Log likelihood and R² rise across the whole range. A model with more topics
-has more parameters, and it fits the data it was trained on more closely, so
-on their own these two measures favor the largest model tried. They are
-still used to choose `k`: the rise can level off, and held-out versions can
-turn down, and either is taken as a sign of enough topics. Here neither
+has more parameters, and it fits the data it was trained on more closely. On
+their own, then, these two measures favor the largest model tried. Even so,
+people use them to choose `k`. The rise can level off, or a held-out version
+can turn down, and either is taken as a sign of enough topics. Here neither
 levels off within 300 topics.
 
 Mean coherence behaves differently. It rises to an uneven top between about
 20 and 75 topics and then declines. Instability rises with `k` throughout.
-Part of that rise may simply be that more topics are narrower and closer to
-one another, and so harder to match one to one across seeds.
+Part of that rise may be because more topics are narrower and closer to one
+another, which makes them harder to match one to one across seeds.
 
-A mean can hide how a model's topics differ. When `k` is larger than a
-corpus supports, a common pattern is that the extra topics come out with
+However, a mean can hide how a model's topics differ. In my experience, when
+`k` is larger than a corpus supports, the extra topics come out with
 coherence near zero, while the coherent ones stay much the same from run to
-run. So instead of averaging coherence, count each model's topics above a
-low bar, 0.05. Broad but genuine topics, such as engineering and testing,
-tend to score around 0.08, so the bar is meant to exclude only topics with
-almost no coherence:
+run. So instead of averaging coherence, we count each model's topics above a
+low bar of 0.05. Broad but genuine topics, such as engineering and testing,
+tend to score around 0.08. The bar is meant to exclude only topics with
+almost no coherence.
 
 ```{r}
 #| label: coherence-counts
@@ -231,26 +231,28 @@ share_plot <- coherence_counts |>
 counts_plot + share_plot
 ```
 
-The count never levels off. Every model in the sweep, up to 300 topics, has
-more coherent topics than the one before it. What changes is the share that
-falls below the bar: about one in twenty up to 45 topics, one in ten around
-100, and nearly one in five at 300. By this measure the corpus supports many
-more than 50 topics, which is plausible for a collection as varied as five
-years of SBIR research. Even so, the answer is a region rather than a number,
-because the share below the bar creeps up gradually instead of jumping at a
-particular `k`.
+The number of coherent topics never levels off. Every model in the sweep, up
+to 300 topics, has more coherent topics than the one before it. However, the
+share of topics below the bar also grows. It is about one in twenty up to 45
+topics, one in ten around 100 topics, and nearly one in five at 300 topics.
+By this measure, the corpus supports many more than 50 topics. This is
+plausible for a collection as varied as five years of SBIR research. Yet the
+share below the bar increases gradually and does not jump at any particular
+`k`. So this evidence points to a region of values for `k` rather than a
+single number.
 
 Not every topic below the bar is a mixture of unrelated words. Two of the
 three 50-topic models have a topic of generic proposal language, led by
 words such as "current" and "approach". In one of them it makes up a tenth
-of the average award. Its words appear in almost every award,
-so they appear together no more often than chance would predict, and
-coherence scores the topic near zero. The other topics below the bar are
-small mixtures, such as one of storage, blood, and ice.
+of the average award. Its words appear in almost every award, so they appear
+together no more often than chance would predict. As a result, coherence
+scores the topic near zero. The other topics below the bar are small
+mixtures, such as one of storage, blood, and ice.
 
-Are the coherent topics the stable ones? Here is the average distance from a
-topic to its closest match in the other seeds' models, by coherence, for
-models of several sizes:
+If the coherent topics are the ones the data support, they should also be
+the stable ones. The table below gives the average distance from a topic to
+its closest match in the other seeds' models, by coherence, for models of
+several sizes.
 
 ```{r}
 #| label: stability-by-coherence
@@ -262,23 +264,23 @@ sweep$topics |>
   pivot_wider(names_from = coherence, values_from = match_distance)
 ```
 
-At 25 topics, coherence and stability are unrelated: almost every topic is
+At 25 topics, coherence and stability are unrelated. Almost every topic is
 coherent, and they are all about equally stable. From 50 topics up, the
 topics below 0.05 are the least likely to reappear when the model is fit
-with another seed, and the most coherent topics are the most likely. The
-coherent topics are the ones the data pin down; the low-coherence ones vary
-from run to run.
+with another seed, and the most coherent topics are the most likely. In
+other words, the data pin down the coherent topics, while the low-coherence
+ones vary from run to run.
 
 ### Fit and interpretability
 
 @chang2009reading found that models with a better held-out likelihood can
-have topics that people find harder to interpret, and their result is often
-cited as a reason to choose `k` by how readable the topics are. Their study
-measured one thing, human judgments of word lists, on a few corpora. It
-treats interpretability as the goal. This guide takes a different view: look
-for a model that fits the data well, then do the work of interpreting it.
-Choosing among models mainly by how easy their topics are to read leans
-toward picking the results you hoped for, which is not good statistical
+have topics that people find harder to interpret. Their result is often
+cited as a reason to choose `k` by how readable the topics are. Yet their
+study measured one thing, human judgments of word lists, on a few corpora,
+and it treats interpretability as the goal. I take a different view. Look
+for a model that fits the data well, and then do the work of interpreting
+it. Choosing among models mainly by how easy their topics are to read leans
+toward picking the results you hoped for. That is not good statistical
 practice.
 
 ## The priors
@@ -286,33 +288,34 @@ practice.
 ### What the priors do
 
 `alpha` and `eta` are Dirichlet priors. A Dirichlet prior is easiest to read
-as *pseudo-counts*: imaginary observations added to the real ones before
+as *pseudo-counts*, imaginary observations added to the real ones before
 estimating.
 
 - **`alpha`** adds pseudo-tokens to every topic in every document. With
   `alpha = 0.1` and 50 topics, each document gets 5 imaginary tokens spread
-  across all topics, a light touch for abstracts of a hundred words or more.
-  Smaller `alpha` lets documents concentrate on fewer topics; larger `alpha`
+  across all topics. That is light for abstracts of a hundred words or more.
+  Smaller `alpha` lets documents concentrate on fewer topics. Larger `alpha`
   pushes every document toward a mix of everything.
 - **`eta`** adds pseudo-tokens to every word in every topic. With
   `eta = 0.05` and `r scales::comma(ncol(dtm))` words, each topic gets about
   `r round(0.05 * ncol(dtm))` imaginary tokens. Smaller `eta` lets topics
-  concentrate on fewer words; larger `eta` makes topics more alike.
+  concentrate on fewer words. Larger `eta` makes topics more alike.
 
-Both priors can be read as shapes: `alpha` is proportional to the average
+Both priors can be read as shapes. `alpha` is proportional to the average
 distribution of topics across documents, and `eta` to the average
-distribution of tokens across topics. @jones2023latent proves that `eta`
-should be proportional to the corpus's word frequencies, while `alpha` could
-have any shape. Zipf's law should hold within every topic, so each topic's
-words follow a power law like the corpus's, but a collection of documents
-could mix its topics in any proportions. tidylda estimates every value of
+distribution of tokens across topics. In my dissertation, I proved that
+`eta` should be proportional to the corpus's word frequencies, while `alpha`
+could have any shape [@jones2023latent]. This makes intuitive sense. Zipf's
+law should hold within every topic, so each topic's words follow a power law
+like the corpus's. A collection of documents, on the other hand, could mix
+its topics in any proportions. tidylda estimates every value of
 `alpha`, and only the magnitude of `eta`, keeping the shape you give it. This
 book uses a flat `eta`, the same value for every word.
 
 ### The priors change with `k`
 
-The sweep estimated the priors at every `k`. Here are the estimates, averaged
-over seeds:
+The sweep estimated the priors at every `k`. @fig-sweep-priors shows the
+estimates, averaged over seeds.
 
 ```{r}
 #| label: fig-sweep-priors
@@ -343,10 +346,11 @@ prior_plot(alpha_sum, "Sum of alpha") + prior_plot(eta, "eta")
 
 Both priors move steadily with `k`, over more than an order of magnitude.
 The sum of `alpha` grows, but more slowly than `k`, so each topic's share of
-it falls: about 0.11 per topic at 5 topics, 0.065 at 50, and 0.033 at 300.
-`eta` falls almost in proportion to `k`. One way to read this: with more
-topics, each topic is fit to fewer tokens, so a fixed `eta` would weigh more
-and more heavily against the data, and the estimate shrinks to keep pace.
+it falls. It is about 0.11 per topic at 5 topics, 0.065 at 50, and 0.033 at
+300. `eta` falls almost in proportion to `k`. One way to read this is that,
+with more topics, each topic is fit to fewer tokens. A fixed `eta` would then
+weigh more and more heavily against the data, and the estimate shrinks to
+keep pace.
 
 The defaults, `alpha = 0.1` and `eta = 0.05`, suit some values of `k` better
 than others. The estimated `eta` is close to 0.05 at about 20 topics, and
@@ -358,20 +362,21 @@ which is why we estimated them.
 
 `estimate_alpha` and `estimate_eta` tell tidylda to estimate the priors from
 the data as it samples, by the method of @minka2000dirichlet. Each takes a
-number `t`: the priors are re-estimated every `t` iterations, until burn-in
+number `t`. The priors are re-estimated every `t` iterations until burn-in
 ends. After burn-in they are held fixed, so that the averaged estimates of
 `theta` and `beta` all come from the same priors.
 
-- `estimate_alpha` estimates a full, *asymmetric* `alpha`: one value per
+- `estimate_alpha` estimates a full, *asymmetric* `alpha`, with one value per
   topic, which can differ.
-- `estimate_eta` estimates only the *magnitude* of `eta`: the shape you gave
+- `estimate_eta` estimates only the *magnitude* of `eta`. The shape you gave
   it is multiplied by a single number learned from the data. A full `eta` would
-  be one parameter per word per topic, far too many to learn.
+  be one parameter per word per topic, far too many to learn. We have some
+  theory to guide us anyway [@jones2023latent].
 
-Does the estimate depend on where it starts? We fit three 50-topic models,
-from the default priors and from two starting points far on either side.
-Because estimation stops at burn-in, we give it a longer one, as in the
-sweep:
+To see whether the estimates depend on where they start, we fit three
+50-topic models. One starts from the default priors, and two start far on
+either side of them. Because estimation stops at burn-in, we give it a
+longer one, as in the sweep.
 
 ```{r}
 #| label: estimate
@@ -404,7 +409,7 @@ for (i in seq_len(nrow(estimated))) {
 }
 ```
 
-Each model records its estimates at every update in `hyperparameter_trace`:
+Each model records its estimates at every update in `hyperparameter_trace`.
 
 ```{r}
 #| label: trace-table
@@ -461,19 +466,19 @@ estimated |>
   select(start, alpha_sum, eta, r2, coherence)
 ```
 
-Read the trace the way you read a log-likelihood trace in @sec-fitting:
-estimates you can use have stopped moving. From the defaults, the estimates
+We read this trace the same way as a log-likelihood trace in @sec-fitting.
+Estimates we can use have stopped moving. From the defaults, the estimates
 level off within a few hundred iterations, at a sum of `alpha` of about 3.4
 and an `eta` of about 0.021. The other two runs start much farther away.
 After 1,600 iterations they have closed most of the distance, but not all of
-it: they end on either side of the default run, and the run from a large
+it. They end on either side of the default run, and the run from a large
 `alpha` is still drifting.
 
-All three explain the data equally well, with the same R². Their mean
-coherence differs more, from 0.137 to 0.166, because each run settled into a
-somewhat different set of topics. The estimates are tied to the topics the
-sampler finds, and LDA has more than one good set of topics (@sec-fitting).
-So:
+All three explain the data equally well, with the same R². However, their
+mean coherence differs more, from 0.137 to 0.166, because each run settled
+into a somewhat different set of topics. The estimates are tied to the topics
+the sampler finds, and LDA has more than one good set of topics
+(@sec-fitting). This leads to three recommendations.
 
 - Start from reasonable values. The defaults are reasonable for documents of
   a hundred words or more.
@@ -504,7 +509,8 @@ safeguarded Newton iteration. @sec-appx-minka has the details.
 
 ### An asymmetric `alpha`
 
-The estimated `alpha` is no longer one number. Each topic has its own:
+The estimated `alpha` is no longer one number. Each topic has its own
+(@fig-alpha).
 
 ```{r}
 #| label: fig-alpha
@@ -532,28 +538,29 @@ tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alp
 ```
 
 A large `alpha` for a topic means the prior expects it in almost every
-document; a small one lets most documents leave it out. The estimates follow
+document. A small one lets most documents leave it out. The estimates follow
 how widely each topic is used. The largest belongs to a topic of generic
-proposal language, the words an abstract uses whatever its subject, and the
-next to broad engineering topics. The smallest belong to specialized
+proposal language, the words an abstract uses whatever its subject. The next
+largest belong to broad engineering topics. The smallest belong to specialized
 subjects, such as vaccines and medical imaging, that an award either is
-about or is not. @wallach2009rethinking found the same pattern: with an
+about or is not. @wallach2009rethinking found the same pattern. With an
 asymmetric `alpha`, words common to every document gather in a few topics
 with a large `alpha`.
 
 Estimating the priors also changed the topics. Most have a close match in
-chapter 3's model, but not all: this model has a topic of generic proposal
+chapter 3's model, but not all. This model has a topic of generic proposal
 language, one about risk and safety, and one about research programs and
-partnerships, and it combines or splits some others. So it has labels of its
+partnerships. It also combines or splits some others. So it has labels of its
 own, written the same way as in @sec-reading and kept in `R/sbir-labels.R`.
 
-The sum of the estimates, about 3.4, is lower than the default's 5, so the
-data favor documents concentrated on somewhat fewer topics than the default
-assumes.
+The sum of the estimates, about 3.4, is lower than the default's 5. In other
+words, the data favor documents concentrated on somewhat fewer topics than
+the default assumes.
 
 ## Choosing a model for this book
 
-The evidence points to a region rather than a number.
+The evidence points to a region of values for `k` rather than a single
+number.
 
 - Mean coherence is highest between about 20 and 75 topics.
 - The share of topics with almost no coherence stays near 5% up to about 45
@@ -561,20 +568,20 @@ The evidence points to a region rather than a number.
 - The number of coherent topics keeps rising to 300, so larger models are
   defensible too.
 
-The rest of the book uses 50 topics. That is in the middle of the region
-where mean coherence is highest, and about nine in ten of its topics clear
-the bar. It is also few enough to read, label, and plot, which is a practical
-reason, not a statistical one. A study of this corpus that needed finer
-distinctions, such as between kinds of cancer research, could justify a
-model with a hundred topics or more, and should report its evidence the same
-way.
+I chose 50 topics for the rest of the book. Fifty is in the middle of the
+region where mean coherence is highest, and about nine in ten of its topics
+clear the bar. It is also few enough to read, label, and plot. That is a
+practical reason rather than a statistical one. A study of this corpus that
+needed finer distinctions, such as between kinds of cancer research, could
+justify a model with a hundred topics or more. It should report its evidence
+the same way.
 
-From here on, the book also uses the estimated priors: the 50-topic model
-fit from the default starting values above, with its own labels. At 50
-topics the data favor a smaller `eta` and a smaller, asymmetric `alpha` than
-the defaults, and the search that chose 50 estimated the priors too.
-Chapters 2 to 5 kept the defaults so that each could change one thing at a
-time.
+From here on, the book also uses the estimated priors. Specifically, it uses
+the 50-topic model fit from the default starting values above, with its own
+labels. At 50 topics the data favor a smaller `eta` and a smaller, asymmetric
+`alpha` than the defaults, and the search that chose 50 estimated the priors
+too. Chapters 2 to 5 kept the defaults so that each could change one thing
+at a time.
 
 ::: {.callout-warning}
 ## `optimize_alpha` is deprecated
@@ -587,22 +594,29 @@ in new code.
 
 ## When to estimate
 
-Estimating the priors costs little extra time. Reasons to do it:
+There is no widely adopted guidance on when to estimate the priors and when
+to fix them. What follows are the considerations I weigh. I hope research
+now under way will make firmer advice possible.
 
-- The defaults were chosen for no particular corpus. Estimation adapts them to
-  yours, and an asymmetric `alpha` is usually a better description of real
-  documents.
-- In transfer learning (@sec-refit), the priors carry information from one
-  model to the next, and estimating `eta`'s magnitude lets the data decide how
-  much of it to keep.
+Each update of the estimates is cheap. However, estimation needs a burn-in
+long enough for the estimates to settle, which in this book doubled the
+iterations. There are two main reasons to estimate.
 
-Reasons to hold them fixed:
+- The defaults were chosen for no particular corpus. Estimation adapts them
+  to yours, and an asymmetric `alpha` is usually a better description of
+  real documents.
+- In transfer learning (@sec-refit), a new corpus can mix the old topics in
+  different proportions. Estimating `alpha` lets the data say how.
+
+There are also two reasons to hold them fixed.
 
 - To compare models that differ in preprocessing, holding the priors fixed
-  keeps the differences from being due to the priors. For `k`, the priors and
-  `k` work together, which is why this chapter estimated them together.
+  keeps the differences from being due to the priors. This does not apply
+  to `k`, because `k` and the priors work together. That is why this chapter
+  estimated them together.
 - The estimates carry the Monte Carlo noise of a single chain, and they
-  depend on which set of topics that chain found. Read the trace.
+  depend on which set of topics that chain found. So check the trace before
+  relying on them.
 
 ## Summary
 
