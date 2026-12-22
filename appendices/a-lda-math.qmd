@@ -14,7 +14,7 @@ chapters do not depend on it.
 | $\boldsymbol\beta_k$ | `beta[k, ]` | word distribution of topic $k$ |
 | $\boldsymbol\alpha$ | `alpha` | Dirichlet prior on each $\boldsymbol\theta_d$, length $K$ |
 | $\boldsymbol\eta_k$ | `eta` (a row, if a matrix) | Dirichlet prior on $\boldsymbol\beta_k$, length $V$ |
-| $z_{dn}$ | `augment()` | topic of the $n$-th token of document $d$ |
+| $z_{dn}$ | | topic of the $n$-th token of document $d$, sampled during fitting |
 | $n_{dk}$ | `counts$Cd` | tokens in document $d$ assigned to topic $k$ |
 | $n_{kv}$ | `counts$Cv` (transposed) | tokens of word $v$ assigned to topic $k$ |
 | $n_k$ | | tokens assigned to topic $k$, $\sum_v n_{kv}$ |

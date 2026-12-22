@@ -422,12 +422,20 @@ of how `augment()` works:
 ::: {.callout-important}
 ## What `augment()` does and does not use
 
-`augment()` assigns each word to its most probable topic using `lambda`,
-$P(\text{topic} \mid \text{word})$, which does not depend on the document.
-So the same word gets the same topic in every document: *power* is assigned
-to the same topic in a battery award and in a laser award. It is a quick way
-to see which words a topic draws on, not a reading of each word in its
-context. For how a particular document divides among topics, use `theta`.
+For each word in a document, `augment()` multiplies two probabilities: the
+word's share of the document, $P(\text{word} \mid \text{document})$, and
+`lambda`, $P(\text{topic} \mid \text{word})$. With `type = "prob"`, it
+returns that product for every topic. Summed over a document's distinct
+words, the products give exactly the topic shares that `predict()` returns
+with `method = "dot"` (@sec-new-documents).
+
+With `type = "class"`, it returns the topic with the largest product. A word's
+share of the document is the same for every topic, so the choice depends only
+on `lambda`, which does not depend on the document. The same word gets the
+same topic in every document: *power* is assigned to the same topic in a
+battery award and in a laser award. It is a quick way to see which words a
+topic draws on, not a reading of each word in its context. For how a
+particular document divides among topics, use `theta`.
 :::
 
 ## How sure is the model?
@@ -563,8 +571,8 @@ posterior(model, matrix = "beta", which = t_air_force, times = 1000) |>
   documents, and key them to terms rather than topic numbers.
 - **Prevalence** is an average over very skewed shares. The share of
   documents in which a topic is substantial tells a fuller story.
-- **`augment()`** assigns words to topics without regard to their document.
-  `theta` is the document-level answer.
+- **`augment()`** with `type = "class"` gives a word the same topic in every
+  document. `theta` is the document-level answer.
 - **`posterior()`** measures uncertainty. Short documents are much less
   certain than long ones.
 
