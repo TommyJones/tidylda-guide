@@ -105,13 +105,13 @@ award_topics <- function(theta_long) {
 }
 
 size_formula <- reformulate(
-  c(topic_terms, "phase * agency", "factor(year)"),
+  c(topic_terms, "phase * agency", "year"),
   response = "log(award_amount)"
 )
 
 awards <- award_topics(theta)
 
-without_topics <- lm(log(award_amount) ~ phase * agency + factor(year), data = awards)
+without_topics <- lm(log(award_amount) ~ phase * agency + year, data = awards)
 
 with_topics <- lm(size_formula, data = awards)
 
@@ -133,8 +133,7 @@ size_effects <- theta_draws |>
   rename(award_id = document) |>
   group_by(sample) |>
   group_modify(\(draw, key) tidy(lm(size_formula, data = award_topics(draw)))) |>
-  ungroup() |>
-  filter(term %in% topic_terms)
+  ungroup()
 
 draws <- n_distinct(size_effects$sample)
 
@@ -149,12 +148,21 @@ size_coefficients <- size_effects |>
   mutate(
     low = estimate - 1.96 * sqrt(total),
     high = estimate + 1.96 * sqrt(total),
+    p.value = 2 * pnorm(-abs(estimate) / sqrt(total)),
     between_share = (1 + 1 / draws) * between / total,
-    topic = as.integer(str_remove(term, "topic_"))
+    topic = as.integer(str_extract(term, "(?<=^topic_)[0-9]+"))
   ) |>
   left_join(topic_labels, by = "topic")
 
+glance(with_topics) |>
+  select(r.squared, adj.r.squared, sigma, nobs)
+
 size_coefficients |>
+  filter(!term %in% topic_terms) |>
+  select(term, estimate, low, high, p.value)
+
+size_coefficients |>
+  filter(term %in% topic_terms, low > 0 | high < 0) |>
   mutate(across(c(estimate, low, high), \(x) exp(x) - 1)) |>
   ggplot(aes(estimate, fct_reorder(label, estimate))) +
   geom_vline(xintercept = 0, color = "gray50") +
@@ -170,7 +178,10 @@ sbir |>
   summarise(median_amount = median(award_amount), .groups = "drop") |>
   pivot_wider(names_from = phase, values_from = median_amount)
 
-summary(size_coefficients$between_share)
+size_coefficients |>
+  filter(term %in% topic_terms) |>
+  pull(between_share) |>
+  summary()
 
 # How the averaged coefficients compare with a regression on theta itself
 point_estimates <- tidy(with_topics) |>
@@ -178,7 +189,7 @@ point_estimates <- tidy(with_topics) |>
   select(term, point = estimate)
 
 size_coefficients |>
-  left_join(point_estimates, by = "term") |>
+  inner_join(point_estimates, by = "term") |>
   summarise(slope_through_origin = sum(estimate * point) / sum(point^2))
 
 dollars <- theta |>

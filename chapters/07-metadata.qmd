@@ -168,7 +168,8 @@ larger than Phase I, and each agency has its own typical amounts. Holding
 those fixed, do awards on some subjects tend to be larger than others?
 
 One way to ask is to regress the log of each award's amount on its topic
-shares, along with phase, agency, their interaction, and year. Two choices
+shares, along with phase, agency, their interaction, and a linear trend in
+year. Two choices
 make the coefficients easier to read. Shares are multiplied by 10, so a
 coefficient describes 10 more percentage points of a topic. One topic is
 also left out, because an award's shares sum to one and the 50 of them
@@ -191,13 +192,13 @@ award_topics <- function(theta_long) {
 }
 
 size_formula <- reformulate(
-  c(topic_terms, "phase * agency", "factor(year)"),
+  c(topic_terms, "phase * agency", "year"),
   response = "log(award_amount)"
 )
 
 awards <- award_topics(theta)
 
-without_topics <- lm(log(award_amount) ~ phase * agency + factor(year), data = awards)
+without_topics <- lm(log(award_amount) ~ phase * agency + year, data = awards)
 
 with_topics <- lm(size_formula, data = awards)
 
@@ -237,8 +238,7 @@ size_effects <- theta_draws |>
   rename(award_id = document) |>
   group_by(sample) |>
   group_modify(\(draw, key) tidy(lm(size_formula, data = award_topics(draw)))) |>
-  ungroup() |>
-  filter(term %in% topic_terms)
+  ungroup()
 ```
 
 I combine the draws with **Rubin's rules**, the same rules used to combine
@@ -262,8 +262,9 @@ size_coefficients <- size_effects |>
   mutate(
     low = estimate - 1.96 * sqrt(total),
     high = estimate + 1.96 * sqrt(total),
+    p.value = 2 * pnorm(-abs(estimate) / sqrt(total)),
     between_share = (1 + 1 / draws) * between / total,
-    topic = as.integer(str_remove(term, "topic_"))
+    topic = as.integer(str_extract(term, "(?<=^topic_)[0-9]+"))
   ) |>
   left_join(topic_labels, by = "topic")
 ```
@@ -286,19 +287,54 @@ $t$ distribution with degrees of freedom from Rubin's formula is more
 accurate than the normal approximation used here.
 :::
 
+Here is the model, leaving the topics out of the table for now. The fit
+statistics come from the regression on `theta`, and the coefficients and
+their 95% intervals are combined across the draws. The outcome is the log of
+the award amount, so a coefficient $b$ means awards about $e^b - 1$ larger,
+in proportion.
+
+```{r}
+#| label: size-model
+glance(with_topics) |>
+  select(r.squared, adj.r.squared, sigma, nobs)
+
+size_coefficients |>
+  filter(!term %in% topic_terms) |>
+  select(term, estimate, low, high, p.value)
+```
+
+The topics add about two points of R², from
+`r round(summary(without_topics)$r.squared, 3)` to
+`r round(summary(with_topics)$r.squared, 3)`. The residual standard
+deviation of 0.44 on the log scale means a typical award is within a
+factor of about 1.5 of its predicted size.
+
+The controls behave as expected. The reference group is a Phase I award from
+the Department of Defense. A Defense Phase II award is about ten times
+larger ($e^{2.27} \approx 9.7$). At Phase I, Health and Human Services and
+the National Science Foundation pay a little over twice what Defense pays,
+Energy almost twice, and NASA about a fifth more. The negative interactions
+say that Phase II is a smaller step up at those agencies. At Health and
+Human Services, for example, Phase II awards are about five times Phase I
+($e^{2.27 - 0.60}$). Award sizes grew about 2.5% a year from 2019 to 2023,
+which may reflect rising award limits and inflation over the period.
+The intercept is the predicted log amount in year 0 and has no useful
+meaning on its own.
+
+The figure shows only the topics whose intervals exclude zero.
+
 ```{r}
 #| label: fig-size
-#| fig-height: 11
-#| fig-cap: "Change in award size associated with 10 more percentage points of each topic, in place of generic proposal language, holding phase, agency, and year fixed. Intervals are 95% and combine sampling and posterior uncertainty."
+#| fig-height: 4.5
+#| fig-cap: "Change in award size associated with 10 more percentage points of a topic, in place of generic proposal language, holding phase, agency, and year fixed. Only topics whose 95% intervals exclude zero are shown. Intervals combine sampling and posterior uncertainty."
 #| fig-alt: >
-#|   A point-range chart of 49 topics. Most intervals overlap zero. Air Force
-#|   missions is far below the rest, at about minus 15 percent. Several
-#|   topics, led by water, PFAS, and waste and by cybersecurity and networks,
-#|   are between about minus 3 and minus 6 percent, with intervals below
-#|   zero. Brain and
-#|   neurology is highest, at about 6 percent, followed by engineering and
-#|   testing at about 3 percent.
+#|   A point-range chart of the 12 topics whose intervals exclude zero. Air
+#|   Force missions is far below the rest, at about minus 15 percent. Nine
+#|   others are between about minus 3 and minus 6 percent, led by water,
+#|   PFAS, and waste. Engineering and testing, at about 3 percent, and brain
+#|   and neurology, at about 6 percent, are above zero.
 size_coefficients |>
+  filter(term %in% topic_terms, low > 0 | high < 0) |>
   mutate(across(c(estimate, low, high), \(x) exp(x) - 1)) |>
   ggplot(aes(estimate, fct_reorder(label, estimate))) +
   geom_vline(xintercept = 0, color = "gray50") +
@@ -308,13 +344,18 @@ size_coefficients |>
   theme_guide()
 ```
 
-Most topics have no clear association with award size once phase, agency,
-and year are fixed. A few do. Brain and neurology goes with awards about 6%
-larger per 10 points, and engineering and testing about 3% larger. Water
-and waste, cybersecurity, maintenance and supply chains, solar power, heat
-and thermal systems, and training and education go with awards roughly 4% to 6%
-smaller. With
-49 coefficients, two or three would exclude zero by chance alone.
+Of the 49 topics,
+`r sum(size_coefficients$term %in% topic_terms & (size_coefficients$low > 0 | size_coefficients$high < 0))`
+have intervals that exclude zero. These topics seem to
+matter. For the other
+`r sum(size_coefficients$term %in% topic_terms & size_coefficients$low <= 0 & size_coefficients$high >= 0)`,
+the evidence is consistent with no association with award size. Brain and
+neurology goes with awards about 6% larger per 10 points, and engineering
+and testing about 3% larger. The rest go with smaller awards, from about 3%
+smaller for drones, cost and commercialization, and manufacturing to about
+6% smaller for water and waste. With 49 coefficients, two or three would
+exclude zero by chance alone, and several of these intervals come close to
+zero.
 
 Air Force missions stands apart, at about 15% smaller per 10 points. That is
 not likely to be about the subject. Within the Department of Defense, the
@@ -342,7 +383,10 @@ How much did the posterior draws add?
 
 ```{r}
 #| label: between-share
-summary(size_coefficients$between_share)
+size_coefficients |>
+  filter(term %in% topic_terms) |>
+  pull(between_share) |>
+  summary()
 
 # How the averaged coefficients compare with a regression on theta itself
 point_estimates <- tidy(with_topics) |>
@@ -350,7 +394,7 @@ point_estimates <- tidy(with_topics) |>
   select(term, point = estimate)
 
 size_coefficients |>
-  left_join(point_estimates, by = "term") |>
+  inner_join(point_estimates, by = "term") |>
   summarise(slope_through_origin = sum(estimate * point) / sum(point^2))
 ```
 
