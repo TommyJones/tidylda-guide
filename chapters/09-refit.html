@@ -618,18 +618,21 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>dtm_train <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The base model is the one <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with <code>alpha</code> and <code>eta</code> estimated from the data:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>base_model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm_train,</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">50</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">threads =</span> <span class="dv">4</span>,</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">2000</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">1600</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimate_alpha =</span> <span class="dv">10</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This time the 2023 matrix is pruned too, because its new vocabulary will become part of the model. A single year has fewer documents than four, so we lower the thresholds to match:</p>
 <div class="cell" data-layout-align="center">
@@ -668,27 +671,27 @@ window.Quarto = {
 <span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     burnin = 800, prior_weight = 1, calc_r2 = TRUE, threads = 4, </span></span>
 <span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     verbose = FALSE)</span></span>
 <span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The model's R-squared is  0.1133 </span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The model's R-squared is  0.1154 </span></span>
 <span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most prevalent topics are:</span></span>
 <span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
 <span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
 <span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    13       6.19    0.372  studies, drug, therapeutic, clinical, efficacy, ...</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2     7       3.67    0.255  carbon, co2, process, waste, gas, ...              </span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    37       3.42    0.0786 data, software, information, analysis, platform, .…</span></span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    36       3.24    0.0602 health, based, students, mobile, program, ...      </span></span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    18       3.13    0.0878 system, design, testing, test, performance, ...    </span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    10      10.6     0.0532 current, due, improve, significant, reduce, ...    </span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    13       5.85    0.418  drug, studies, therapeutic, efficacy, treatment, .…</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    18       5.78    0.0878 system, design, testing, test, performance, ...    </span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    40       4.89    0.0646 research, market, team, product, support, ...      </span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    37       3.58    0.0786 data, software, information, analysis, platform, .…</span></span>
 <span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span>
 <span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most coherent topics are:</span></span>
 <span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
 <span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
 <span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    23       2.88     0.377 learning, machine, ai, machine learning, data, ... </span></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    13       6.19     0.372 studies, drug, therapeutic, clinical, efficacy, ...</span></span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     8       1.44     0.324 cancer, tumor, patients, treatment, mri, ...       </span></span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    20       1.35     0.300 battery, energy, batteries, ion, lithium, ...      </span></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    30       3.05     0.262 care, clinical, patient, test, patients, ...       </span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     8       1.25     0.527 cancer, tumor, patients, clinical, treatment, ...  </span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    13       5.85     0.418 drug, studies, therapeutic, efficacy, treatment, .…</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    23       2.66     0.366 learning, machine, ai, machine learning, intellige…</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    28       2.58     0.330 disease, patients, clinical, pain, treatment, ...  </span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    20       0.96     0.300 battery, energy, batteries, ion, lithium, ...      </span></span>
 <span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Three things about the result:</p>
@@ -790,10 +793,10 @@ window.Quarto = {
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>drift_plot <span class="sc">+</span> r2_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-weight" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.5 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.07 at 10. With NA, drift is largest, around 0.6. On the right, R² on the 2023 awards falls as the weight rises, from about 0.148 at 0.01 to 0.107 at 10, and is highest with NA, about 0.154." data-fig-align="center">
+<div id="fig-weight" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-weight-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="09-refit_files/figure-html/fig-weight-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.5 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.07 at 10. With NA, drift is largest, around 0.6. On the right, R² on the 2023 awards falls as the weight rises, from about 0.148 at 0.01 to 0.107 at 10, and is highest with NA, about 0.154.">
+<img src="09-refit_files/figure-html/fig-weight-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-weight-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior weight (each dot is a topic). Right: R² of the updated model on the 2023 awards.
@@ -827,14 +830,14 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(before, after), <span class="at">names_to =</span> <span class="st">"model"</span>, <span class="at">values_to =</span> <span class="st">"top_terms"</span>) <span class="sc">|&gt;</span></span>
 <span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">width =</span> <span class="cn">Inf</span>)</span>
 <span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 4</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic drift model  top_terms                                      </span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;  &lt;chr&gt;                                          </span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    20 0.151 before battery, energy, ion, batteries, lithium, ...  </span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    20 0.151 after  battery, energy, batteries, ion, lithium, ...  </span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    40 0.149 before food, production, products, product, field, ...</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    40 0.149 after  food, production, products, product, field, ...</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    19 0.146 before tissue, liver, human, wound, healing, ...      </span></span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6    19 0.146 after  tissue, liver, human, wound, healing, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic drift model  top_terms                                           </span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;  &lt;chr&gt;                                               </span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    35 0.184 before food, production, soil, agricultural, plant, ...    </span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    35 0.184 after  food, production, agricultural, soil, plant, ...    </span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    38 0.160 before engine, wind, turbine, engines, water, ...          </span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    38 0.160 after  engine, wind, turbine, weather, engines, ...        </span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     2 0.157 before nuclear, sample, electron, reactors, microscopy, ...</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6     2 0.157 after  nuclear, sample, fusion, reactors, electron, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Even for the topics that moved most, the top terms barely change. The movement is in the long tail of each topic, including the words new in 2023. Which new words did the model absorb, and where?</p>
 <div class="cell" data-layout-align="center">
@@ -861,20 +864,20 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 12 × 5</span></span>
 <span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    token             count topic lambda top_terms                               </span></span>
 <span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;             &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;chr&gt;                                   </span></span>
-<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 hsv                  26    31  0.893 infection, infections, vaccine, virus, …</span></span>
-<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 produced water       22     7  0.932 carbon, co2, process, waste, gas, ...   </span></span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 molten salt          21     2  0.894 heat, temperature, thermal, cooling, nu…</span></span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 adbs                 18    15  0.851 device, surgical, patients, surgery, sy…</span></span>
-<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 als                  18    29  0.856 brain, ad, cognitive, disease, patients…</span></span>
-<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 fa                   18    40  0.892 food, production, products, product, fi…</span></span>
-<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 c56                  17    14  0.583 energy, power, cost, fuel, solar, ...   </span></span>
-<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 deorbit              17    22  0.865 control, system, propulsion, systems, l…</span></span>
-<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 tn                   17    15  0.846 device, surgical, patients, surgery, sy…</span></span>
-<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 scd                  16    13  0.771 studies, drug, therapeutic, clinical, e…</span></span>
-<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11 synthetic biology    16    24  0.836 drug, human, gene, platform, dna, ...   </span></span>
-<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12 isam                 15    27  0.809 space, force, air, air force, defense, …</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 hsv                  26    31  0.951 vaccine, virus, viral, covid, hiv, ...  </span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 produced water       22     7  0.963 water, waste, process, production, carb…</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 molten salt          21     2  0.946 nuclear, sample, fusion, reactors, elec…</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 adbs                 18    15  0.931 device, surgical, surgery, patients, ti…</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 als                  18    28  0.936 disease, patients, clinical, pain, trea…</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 fa                   18    35  0.951 food, production, agricultural, soil, p…</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 c56                  17    14  0.881 energy, fuel, power, storage, solar, ...</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 deorbit              17    22  0.952 space, propulsion, spacecraft, control,…</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 tn                   17    15  0.928 device, surgical, surgery, patients, ti…</span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 scd                  16    13  0.905 drug, studies, therapeutic, efficacy, t…</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11 synthetic biology    16    24  0.930 drug, protein, platform, human, gene, .…</span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12 isam                 15    22  0.942 space, propulsion, spacecraft, control,…</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each new word goes to the topic most likely to have produced it, given the documents it appears in. The prior for new words is flat and small, so the data place them. Most placements make sense: “hsv” joins the infection and vaccine topic, “molten salt” the heat and thermal topic, “produced water” the carbon topic, “deorbit” the control and propulsion topic, and “isam” (in-space servicing, assembly, and manufacturing) a topic about space and the Air Force. Abbreviations such as “fa” and “tn” are placed by the documents that use them, whatever they stand for: here “fa” lands in the food topic.</p>
+<p>Each new word goes to the topic most likely to have produced it, given the documents it appears in. The prior for new words is flat and small, so the data place them. Most placements make sense: “hsv” joins the vaccine and virus topic, “molten salt” a topic about nuclear reactors, “produced water” the water and waste topic, and “deorbit” and “isam” (in-space servicing, assembly, and manufacturing) the space and propulsion topic. Abbreviations such as “fa” and “tn” are placed by the documents that use them, whatever they stand for: here “fa” lands in the food and agriculture topic.</p>
 </section>
 <section id="adding-topics" class="level2" data-number="9.6">
 <h2 data-number="9.6" class="anchored" data-anchor-id="adding-topics"><span class="header-section-number">9.6</span> Adding topics</h2>
@@ -898,19 +901,19 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>expanded_model<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
 <span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="fu">nrow</span>(base_model<span class="sc">$</span>beta))</span>
 <span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 4</span></span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                         </span></span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                             </span></span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    51       1.25    0.0372 debris, direct, characterization, device, seq, ...</span></span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    52       1.41    0.0510 fusion, target, detection, plasma, pcr, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                    </span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                        </span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    51       0.82    0.0321 pump, filter, escape, line, transmission, ...</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    52       0.98    0.0253 target, human, models, valve, na, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tail</span>(expanded_model<span class="sc">$</span>hyperparameter_trace, <span class="dv">3</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 3</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   iteration alpha_sum eta_magnitude</span></span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       &lt;int&gt;     &lt;dbl&gt;         &lt;dbl&gt;</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1       780       5.2          174.</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2       790       5.2          187.</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3       800       5.2          172.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1       780      3.54          157.</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2       790      3.54          151.</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3       800      3.54          139.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>In <code>refit()</code>, <code>estimate_eta</code> applies only to the added topics. The old topics’ prior magnitude is what <code>prior_weight</code> sets, so estimating it would override your choice. <code>estimate_alpha</code>, by contrast, re-estimates <code>alpha</code> for every topic, because a new corpus can mix the topics in different proportions.</p>
 <p>The two new topics are small and less coherent than the old ones. One year of awards, already well described by 50 topics, leaves little for them. A new topic is most useful when a new subject actually arrives, which over a decade or more it does, and <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a> adds one each year.</p>

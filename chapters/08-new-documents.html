@@ -586,46 +586,50 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dtm_test)</span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]   949 69993</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The model is the one <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with <code>alpha</code> and <code>eta</code> estimated from the data, fit to the training years only:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm_train,</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">50</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">threads =</span> <span class="dv">4</span>,</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>model</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; A Latent Dirichlet Allocation Model of  50 topics,  4051  documents, and  10208  tokens:</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tidylda(data = dtm_train, k = 50, iterations = 1000, burnin = 800, </span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     calc_r2 = TRUE, threads = 4, verbose = FALSE)</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The model's R-squared is  0.1236 </span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most prevalent topics are:</span></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    13       5.57    0.362  drug, studies, therapeutic, clinical, efficacy, ...</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    18       3.37    0.0597 system, design, testing, test, performance, ...    </span></span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    37       3.22    0.0787 data, software, information, analysis, platform, .…</span></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    36       3.19    0.0310 health, based, mobile, program, students, ...      </span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    30       2.97    0.273  care, clinical, patient, test, patients, ...       </span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most coherent topics are:</span></span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    23       2.53     0.372 learning, machine, ai, machine learning, data, ... </span></span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    13       5.57     0.362 drug, studies, therapeutic, clinical, efficacy, ...</span></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     8       1.51     0.289 cancer, tumor, patients, treatment, mri, ...       </span></span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    30       2.97     0.273 care, clinical, patient, test, patients, ...       </span></span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    29       1.82     0.268 brain, ad, cognitive, disease, patients, ...       </span></span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">2000</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">1600</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimate_alpha =</span> <span class="dv">10</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>model</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; A Latent Dirichlet Allocation Model of  50 topics,  4051  documents, and  10208  tokens:</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tidylda(data = dtm_train, k = 50, iterations = 2000, burnin = 1600, </span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     calc_r2 = TRUE, threads = 4, verbose = FALSE, estimate_alpha = 10, </span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     estimate_eta = 10)</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The model's R-squared is  0.124 </span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most prevalent topics are:</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    10      10.4     0.0705 current, improve, due, significant, reduce, ...    </span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    18       6.19    0.0597 system, design, testing, test, performance, ...    </span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    13       5.2     0.371  drug, studies, therapeutic, efficacy, treatment, .…</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    40       4.46    0.0448 research, market, team, product, support, ...      </span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    37       3.46    0.0787 data, software, information, analysis, platform, .…</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most coherent topics are:</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     8       1.37     0.468 cancer, tumor, patients, treatment, clinical, ...  </span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    23       2.28     0.385 learning, machine, ai, machine learning, intellige…</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    13       5.2      0.371 drug, studies, therapeutic, efficacy, treatment, .…</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    27       1.48     0.337 air, force, air force, defense, solutions, ...     </span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    28       2.65     0.318 disease, patients, clinical, pain, treatment, ...  </span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This is a different model from earlier chapters, fitted to four years instead of five, so its topics are similar but not identical. We will refer to them by their top terms.</p>
 </section>
@@ -706,8 +710,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 2</span></span>
 <span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   method median_distance</span></span>
 <span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;            &lt;dbl&gt;</span></span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 dot              0.391</span></span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 mh               0.135</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 dot              0.365</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 mh               0.122</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>recovery <span class="sc">|&gt;</span></span>
@@ -717,10 +721,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Hellinger distance from fitted theta"</span>, <span class="at">y =</span> <span class="st">"Awards"</span>) <span class="sc">+</span></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-recovery" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two histograms. Distances for the Metropolis-Hastings method cluster between 0.1 and 0.15. Distances for the dot method cluster near 0.4, far to the right." data-fig-align="center">
+<div id="fig-recovery" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two histograms. Distances for the Metropolis-Hastings method cluster between 0.1 and 0.15. Distances for the dot method cluster between 0.3 and 0.4, far to the right." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-recovery-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="08-new-documents_files/figure-html/fig-recovery-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two histograms. Distances for the Metropolis-Hastings method cluster between 0.1 and 0.15. Distances for the dot method cluster near 0.4, far to the right.">
+<img src="08-new-documents_files/figure-html/fig-recovery-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two histograms. Distances for the Metropolis-Hastings method cluster between 0.1 and 0.15. Distances for the dot method cluster between 0.3 and 0.4, far to the right.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-recovery-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;8.1: Hellinger distance between each training award’s fitted theta and its predicted theta, by prediction method.
@@ -741,10 +745,10 @@ Figure&nbsp;8.1: Hellinger distance between each training award’s fitted theta
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 2</span></span>
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   method average_largest_topic</span></span>
 <span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                  &lt;dbl&gt;</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 mh                     0.332</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 dot                    0.140</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 mh                     0.306</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 dot                    0.154</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On the 2023 awards, the sampler gives each award’s largest topic, on average, more than twice the share the dot method does. Every generic word pulls the dot method’s average toward the broad topics. Use the dot method for a quick look, or to rank documents when only the order matters; use the sampler for anything you will report.</p>
+<p>On the 2023 awards, the sampler gives each award’s largest topic, on average, about twice the share the dot method does. Every generic word pulls the dot method’s average toward the broad topics. Use the dot method for a quick look, or to rank documents when only the order matters; use the sampler for anything you will report.</p>
 </section>
 <section id="held-out-fit" class="level2" data-number="8.4">
 <h2 data-number="8.4" class="anchored" data-anchor-id="held-out-fit"><span class="header-section-number">8.4</span> Held-out fit</h2>
@@ -786,8 +790,8 @@ Figure&nbsp;8.1: Hellinger distance between each training award’s fitted theta
 <span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   data                     r2</span></span>
 <span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                 &lt;dbl&gt;</span></span>
 <span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Training (2019-2022) 0.124 </span></span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Test (2023), mh      0.110 </span></span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Test (2023), dot     0.0713</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Test (2023), mh      0.111 </span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Test (2023), dot     0.0795</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The model explains nearly as much of the 2023 awards as of the awards it was trained on. A large drop would mean the topics overfit the training years, or that the new documents are about something else. With the dot method’s smeared mixtures, held-out R² is much lower, another sign that its estimates are poorer.</p>
 <p>Held-out R² is also a fairer way to compare models than training R², because a model cannot score well on documents it has not seen merely by having more parameters. Comparing models of different <code>k</code> on a held-out set is a good complement to the sweep in <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>.</p>
@@ -810,7 +814,7 @@ Figure&nbsp;8.1: Hellinger distance between each training award’s fitted theta
 <span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(predicted_class)</span>
 <span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; sbir000031 sbir000032 sbir000044 sbir000049 sbir000053 sbir000062 </span></span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;         42         18         50         31         44         31</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;          7         18         18         31         10         31</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Use it with care: as <a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a> showed, most awards mix several topics, and a single label hides that.</p>
 <p><code>type = "distribution"</code> returns draws from each document’s posterior, in the same format as <code>posterior()</code>, so that the uncertainty methods of <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> extend to new documents:</p>
@@ -828,16 +832,16 @@ Figure&nbsp;8.1: Hellinger distance between each training award’s fitted theta
 <span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 10,000 × 4</span></span>
 <span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    document   topic sample    theta</span></span>
 <span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;      &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 sbir000031     1      1 2.04e-15</span></span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 sbir000031     1      2 4.77e- 4</span></span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 sbir000031     1      3 1.17e- 4</span></span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 sbir000031     1      4 1.63e- 4</span></span>
-<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 sbir000031     1      5 7.95e- 4</span></span>
-<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 sbir000031     1      6 7.67e- 5</span></span>
-<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 sbir000031     1      7 2.24e- 9</span></span>
-<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 sbir000031     1      8 1.62e- 2</span></span>
-<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 sbir000031     1      9 4.32e- 6</span></span>
-<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031     1     10 2.08e- 3</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 sbir000031     1      1 8.78e-19</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 sbir000031     1      2 4.55e- 5</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 sbir000031     1      3 7.60e- 4</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 sbir000031     1      4 1.87e-11</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 sbir000031     1      5 8.46e-11</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 sbir000031     1      6 2.19e- 3</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 sbir000031     1      7 8.33e-10</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 sbir000031     1      8 9.24e- 6</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 sbir000031     1      9 1.31e- 3</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031     1     10 1.24e- 5</span></span>
 <span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 9,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
@@ -898,10 +902,10 @@ Figure&nbsp;8.1: Hellinger distance between each training award’s fitted theta
 <span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-shift" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by air, force, and air force rises the most, from about 2.8% to 4.0%, followed by the topic led by carbon, co2, and process, from about 1.9% to 2.8%. The topic led by laser, optical, and quantum falls the most, from about 2.7% to 2.0%." data-fig-align="center">
+<div id="fig-shift" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by current, improve, and due, the largest at about 9% to 10%, rises the most, by about 1.3 points, followed by the topic led by research, market, and team, from about 4.0% to 5.0%. The topic led by laser, quantum, and optical falls the most, from about 2.4% to 1.7%." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-shift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="08-new-documents_files/figure-html/fig-shift-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by air, force, and air force rises the most, from about 2.8% to 4.0%, followed by the topic led by carbon, co2, and process, from about 1.9% to 2.8%. The topic led by laser, optical, and quantum falls the most, from about 2.7% to 2.0%.">
+<img src="08-new-documents_files/figure-html/fig-shift-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by current, improve, and due, the largest at about 9% to 10%, rises the most, by about 1.3 points, followed by the topic led by research, market, and team, from about 4.0% to 5.0%. The topic led by laser, quantum, and optical falls the most, from about 2.4% to 1.7%.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-shift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;8.2: Each topic’s average share of the training awards (2019 to 2022) and of the 2023 awards, both predicted with the sampler. Topics are named by their top three terms.
@@ -910,7 +914,7 @@ Figure&nbsp;8.2: Each topic’s average share of the training awards (2019 to 20
 </div>
 </div>
 </div>
-<p>Most topics move by less than half a point between the training years and 2023. The largest gains are about a point, in a topic about the Air Force and military personnel and a topic about carbon and CO₂; the laser, optical, and quantum topic loses the most. This model was fit to 2019 to 2022 only, so its topics are not quite the same as those in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, and its changes should not be read as the same trends. They are changes in how much of the program each topic accounts for. The topics themselves are held fixed by <code>predict()</code>, and the held-out R² says they still fit 2023 well. Over decades they would not: new subjects appear, and the language of old ones changes. Part III is about models that change with the corpus.</p>
+<p>Most topics move by less than half a point between the training years and 2023. The largest gains, about a point each, are in the topic of generic proposal language and a topic about research, markets, and teams; the laser and quantum topic loses the most. A rise in the generic-language topic is a change in how the 2023 abstracts were written, not necessarily in what they were about. This model was fit to 2019 to 2022 only, so its topics are not quite the same as those in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, and its changes should not be read as the same trends. They are changes in how much of the program each topic accounts for. The topics themselves are held fixed by <code>predict()</code>, and the held-out R² says they still fit 2023 well. Over decades they would not: new subjects appear, and the language of old ones changes. Part III is about models that change with the corpus.</p>
 </section>
 <section id="summary" class="level2" data-number="8.8">
 <h2 data-number="8.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">8.8</span> Summary</h2>
