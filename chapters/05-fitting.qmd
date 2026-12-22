@@ -236,6 +236,17 @@ effectively zero. A word that happened to have no tokens in a topic at the
 final iteration gets only its prior; averaged over 200 iterations, it gets
 credit for every time it was there. Always set `burnin`.
 
+::: {.callout-tip collapse="true"}
+## `mh_steps`: an experimental speed control
+
+`mh_steps` sets how many Metropolis-Hastings proposals each token gets per
+iteration (default 1). Extra steps are cheaper than extra iterations, because
+the setup work of an iteration is paid once however many proposals there
+are. Whether a short run with several steps fits as well as a long run with
+one has not been established, so treat it as an experiment, check the trace,
+and compare against a default run before relying on it.
+:::
+
 ## How good is the model?
 
 tidylda reports two measures of quality, one for the model as a whole and one
@@ -442,17 +453,6 @@ This has two consequences for research. Report the seed, so others can
 reproduce your model exactly. And before drawing a conclusion from a
 particular topic, check that it survives a different seed. @sec-choosing-k
 uses stability across seeds as one criterion for choosing `k`.
-
-::: {.callout-tip collapse="true"}
-## `mh_steps`: an experimental speed control
-
-`mh_steps` sets how many Metropolis-Hastings proposals each token gets per
-iteration (default 1). Extra steps are cheaper than extra iterations, because
-the setup work of an iteration is paid once however many proposals there
-are. Whether a short run with several steps fits as well as a long run with
-one has not been established, so treat it as an experiment, check the trace,
-and compare against a default run before relying on it.
-:::
 
 ## Summary
 
