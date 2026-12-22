@@ -234,9 +234,10 @@ comparison
 #|   Three dot plots with four approaches as rows. Held-out R² is highest for
 #|   the model from scratch and the fine-tuned model with ten added topics,
 #|   near 0.08, and lower for the two fine-tuned models without added topics.
-#|   Coherence is similar for all four. Instability is about 0.36 from
-#|   scratch, 0.15 with added topics, and under 0.05 for the fine-tuned models
-#|   without added topics.
+#|   Coherence is similar for all four, slightly higher for the fine-tuned
+#|   models without added topics. Instability is about 0.36 from scratch,
+#|   0.17 with added topics, and under 0.05 for the fine-tuned models without
+#|   added topics.
 comparison |>
   pivot_longer(c(r2, coherence, instability), names_to = "measure") |>
   mutate(
@@ -260,7 +261,8 @@ The comparison is not one-sided.
   awards, while many of the pretrained topics, drugs or Air Force missions,
   have nothing to describe in them. Adding ten topics during fine-tuning
   closes the gap.
-- **Coherence** is about the same across approaches.
+- **Coherence** is similar across approaches, a little higher for the
+  fine-tuned models without added topics.
 - **Stability** is where fine-tuning wins, by a wide margin. Two models from
   scratch on 100 awards share little; two fine-tuned models are nearly
   identical. Adding topics brings back some instability, since the new topics
@@ -306,8 +308,8 @@ tibble(
 ```
 
 The topics Energy awards use most have shifted toward how Energy awards
-describe those subjects: "fuel" enters the power and heat topic, "quantum" the
-lasers and optics topic, and "energy" the cost and market topic. Each is
+describe those subjects: "quantum" enters the power and energy topic, "gas"
+the water and carbon topic, and "fuel" the heat and thermal topic. Each is
 still recognizably the topic it was, which is what makes the comparison
 possible.
 
