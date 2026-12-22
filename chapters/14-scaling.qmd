@@ -182,8 +182,8 @@ every award from 2019 to 2023:
 #| fig-cap: "Estimated dollars by topic, all SBIR and STTR awards from 2019 to 2023. Topics are named by their top three terms."
 #| fig-alt: >
 #|   A horizontal bar chart of 20 topics, sorted by estimated dollars, which
-#|   range from under half a billion to about two billion dollars. The
-#|   largest topics are described in the text.
+#|   range from about 0.55 to 1.6 billion dollars. The largest topics are
+#|   described in the text.
 topic_names <- model$summary |>
   mutate(name = map_chr(str_split(top_terms, ", "), \(t) paste(t[1:3], collapse = ", "))) |>
   select(topic, name)
@@ -211,8 +211,8 @@ program_dollars |>
   head(5)
 ```
 
-The topic about Air Force and space missions accounts for the most money,
-followed by software and data systems, then drug and clinical research. The
+The topic about Air Force missions accounts for the most money, followed by
+machine learning and data, space systems, and drug research. The
 total is
 `r scales::label_dollar(scale = 1e-9, suffix = " billion", accuracy = 0.1)(sum(program_dollars$dollars))`,
 every dollar of the five years, divided among the topics. The caveats of
