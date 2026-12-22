@@ -299,13 +299,15 @@ estimating.
   `r round(0.05 * ncol(dtm))` imaginary tokens. Smaller `eta` lets topics
   concentrate on fewer words; larger `eta` makes topics more alike.
 
-The sums matter more than the individual values: the sum of `alpha` is the
-prior's weight against a document's real tokens, and the sum of a topic's
-`eta` is its weight against the topic's real tokens. A scalar `alpha` is
-*symmetric*: it assumes every topic is equally likely to appear in a
-document. That is rarely true: our model has broad topics, such as
-engineering and testing, that appear in a large share of awards, and
-specialized ones that appear in few.
+Both priors can be read as shapes: `alpha` is proportional to the average
+distribution of topics across documents, and `eta` to the average
+distribution of tokens across topics. @jones2023latent proves that `eta`
+should be proportional to the corpus's word frequencies, while `alpha` could
+have any shape. Zipf's law should hold within every topic, so each topic's
+words follow a power law like the corpus's, but a collection of documents
+could mix its topics in any proportions. tidylda estimates every value of
+`alpha`, and only the magnitude of `eta`, keeping the shape you give it. This
+book uses a flat `eta`, the same value for every word.
 
 ### The priors change with `k`
 
