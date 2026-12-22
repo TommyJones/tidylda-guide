@@ -602,7 +602,7 @@ window.Quarto = {
 <p>Every model so far has been fitted with the same incantation: <code>iterations = 1000, burnin = 800</code>, one thread, seed 1983. This chapter opens it up. What does the sampler do with those iterations? How do you know it has done enough of them? How good is the result, and how much of it would change with a different seed?</p>
 <section id="the-model" class="level2" data-number="5.1">
 <h2 data-number="5.1" class="anchored" data-anchor-id="the-model"><span class="header-section-number">5.1</span> The model</h2>
-<p>The same three steps as before. This time we keep the fitting time, and we ask for the log likelihood at every tenth iteration, which is the default:</p>
+<p>The same three steps as before. This time we keep the fitting time, and we ask for the log likelihood at every tenth iteration with <code>calc_likelihood = 10</code>, which is the default:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
@@ -628,7 +628,7 @@ window.Quarto = {
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">likelihood_every =</span> <span class="dv">10</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_likelihood =</span> <span class="dv">10</span>,</span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -893,7 +893,7 @@ Figure&nbsp;5.2: Each topic’s coherence against its prevalence.
 <span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(threaded_model<span class="sc">$</span>theta, model<span class="sc">$</span>theta)</span>
 <span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Four threads took 15 seconds, against 36 for one. tidylda defaults to one thread so that it never takes cores you did not ask for, which matters when you fit many models in parallel yourself. From here on, the guide uses four.</p>
+<p>Four threads took 16 seconds, against 36 for one. tidylda defaults to one thread so that it never takes cores you did not ask for, which matters when you fit many models in parallel yourself. From here on, the guide uses four.</p>
 <p>A <em>different</em> seed gives a different model. How different? We fit two more, and for each topic in our model, find its closest topic in each of the others by Hellinger distance (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>):</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>other_seeds <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
@@ -1008,9 +1008,9 @@ Figure&nbsp;5.3: For each topic, the Hellinger distance to its closest topic in 
 <td>Read <code>log_joint</code>; never compare models with it</td>
 </tr>
 <tr class="even">
-<td><code>likelihood_every</code></td>
+<td><code>calc_likelihood</code></td>
 <td>How often the trace is recorded</td>
-<td>Default 10; costs nothing in fit</td>
+<td>Default 10; 0 turns it off; does not change the model</td>
 </tr>
 <tr class="odd">
 <td><code>calc_r2</code></td>
