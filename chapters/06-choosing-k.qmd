@@ -1,17 +1,22 @@
 # Choosing the number of topics and the priors {#sec-choosing-k}
 
 Three settings shape an LDA model before it sees any data: the number of
-topics `k`, and the two priors, `alpha` and `eta`. We have used `k = 20`,
-`alpha = 0.1`, and `eta = 0.05` throughout without asking where they came
-from. This chapter asks.
+topics `k`, and the two priors, `alpha` and `eta`. Chapters 2 to 5 used
+`k = 50`, `alpha = 0.1`, and `eta = 0.05`. This chapter shows where 50 came
+from and looks at the priors.
 
-For `k`, there is no agreed-upon statistic that will choose it for you. How
-to choose `k` from the data is still an open research question. For now, a
-sweep over `k` shows the trade-offs, and the choice depends on what the
-topics are for. For the priors, tidylda can do better than a guess: it can estimate
-them from the data.
+There is no established method for choosing these settings. No agreed-upon
+statistic will choose them for you, and how to choose them from the data is
+still an open research question. One thing can be said with confidence: `k`
+and the priors work together. Priors that suit 20 topics do not suit 200, so
+a comparison of values of `k` under fixed priors is partly a comparison of how
+well those priors suit each `k`. So we search them together, estimating the
+priors at every `k`. To explain them, the chapter then takes the number of
+topics and the priors in turn.
 
 ## The model
+
+The same model as chapters 3 to 5:
 
 ```{r}
 #| label: packages
@@ -35,7 +40,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -46,152 +51,246 @@ model <- tidylda(
 topic_labels <- label_topics(model)
 ```
 
-## Sweeping `k`
+## Searching `k` and the priors together
 
-We fit models with 5 to 60 topics, two seeds each. This takes several
-minutes; each fit is independent, so it is easy to run them in parallel
-instead, with `threads = 1` inside each (@sec-scaling).
+We fit models with 5 to 300 topics, three seeds each, with `alpha` and `eta`
+estimated from the data as the sampler runs (@sec-estimating-priors explains
+how). Every fit starts from the default priors and runs 2,000 iterations,
+re-estimating the priors every 10 until burn-in ends at 1,600. That is 81
+fits, about half an hour of computing with the three seeds running side by
+side on a 24-core machine, so a separate script,
+[`scripts/sweep-k.R`](https://github.com/TommyJones/tidylda-guide/blob/main/scripts/sweep-k.R),
+runs them, and the chapter loads the results. The heart of the script, for
+one seed:
 
 ```{r}
-#| label: sweep
-sweep <- expand_grid(k = c(5, 10, 20, 30, 40, 60), seed = c(1, 2))
+#| label: sweep-code
+#| eval: false
+for (k in c(seq(5, 100, by = 5), 110, 125, 150, 175, 200, 250, 300)) {
+  set.seed(seed)
 
-sweep$model <- vector("list", nrow(sweep))
-
-for (i in seq_len(nrow(sweep))) {
-  set.seed(sweep$seed[i])
-
-  sweep$model[[i]] <- tidylda(
+  model <- tidylda(
     data = dtm,
-    k = sweep$k[i],
-    iterations = 1000,
-    burnin = 800,
+    k = k,
+    iterations = 2000,
+    burnin = 1600,
+    alpha = 0.1,
+    eta = 0.05,
+    estimate_alpha = 10,
+    estimate_eta = 10,
     calc_r2 = TRUE,
-    threads = 4,
+    threads = 8,
     verbose = FALSE
   )
+
+  # Keep R², the estimated priors, the log likelihood, and each topic's
+  # coherence, prevalence, and beta
 }
 ```
 
-For each model we record R² and mean coherence (@sec-fitting). We also
-measure **stability**: how closely each topic in one seed's model is matched
-by a topic in the other seed's, using `hellinger_between()` from chapter 5,
-which lives in `R/helpers.R`. Lower is more stable.
+```{r}
+#| label: sweep
+sweep <- load_result("k-sweep.rds")
+
+sweep$runs
+```
+
+The range is wide on purpose. Over a narrow range, a measure can look flat
+or still rising, and the place where it peaks or turns down stays out of
+view.
+
+## The number of topics
+
+Several measures are in common use. Each measures something different, and
+none is established as the way to choose `k`.
+
+- **Log likelihood** of the training data: how much probability the model
+  gives the corpus it was fit to. Held-out likelihood and perplexity, computed
+  on documents the model did not see, are common variants. tidylda does not
+  compute them, but @sec-new-documents shows how to hold documents out.
+- **R²** (@sec-fitting): the share of the variation in word counts the model
+  explains.
+- **Probabilistic coherence** (@sec-fitting): whether each topic's top words
+  appear together in documents.
+- **Stability**: whether a topic reappears when the model is fit with another
+  seed. For each topic we take the Hellinger distance to its closest match in
+  each other seed's model with the same `k`, and average them. Lower is more
+  stable.
 
 ```{r}
 #| label: sweep-metrics
-stability <- sweep |>
-  group_by(k) |>
+sweep_metrics <- sweep$topics |>
+  group_by(k, seed) |>
   summarise(
-    instability = {
-      distance <- hellinger_between(model[[1]]$beta, model[[2]]$beta)
-      mean(c(apply(distance, 1, min), apply(distance, 2, min)))
-    }
-  )
-
-sweep_metrics <- sweep |>
-  mutate(
-    r2 = map_dbl(model, "r2"),
-    coherence = map_dbl(model, \(m) mean(m$summary$coherence))
+    coherence = mean(coherence),
+    instability = mean(match_distance),
+    .groups = "drop"
   ) |>
+  left_join(sweep$runs, by = c("k", "seed")) |>
   group_by(k) |>
-  summarise(r2 = mean(r2), coherence = mean(coherence)) |>
-  left_join(stability, by = "k")
-
-sweep_metrics
+  summarise(across(c(log_likelihood, r2, coherence, instability), mean))
 ```
 
 ```{r}
 #| label: fig-sweep
-#| fig-height: 3.5
-#| fig-cap: "R², mean probabilistic coherence, and instability across seeds, by number of topics. Each point averages two seeds."
+#| fig-height: 6
+#| fig-cap: "Four measures against the number of topics, on a log scale. Each point averages three seeds."
 #| fig-alt: >
-#|   Three line charts against the number of topics, from 5 to 60. R² rises
-#|   steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14
-#|   and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40,
-#|   and levels off at 60.
+#|   Four line charts against the number of topics, from 5 to 300 on a log
+#|   scale. Log likelihood and R² rise steadily across the whole range, R²
+#|   from about 0.04 to 0.26. Mean coherence rises from 0.13 at 5 topics to
+#|   an uneven top of 0.15 to 0.16 between about 20 and 75 topics, then falls,
+#|   reaching 0.13 at 300. Instability rises from about 0.12 at 5 topics to
+#|   0.68 at 300.
 sweep_metrics |>
   pivot_longer(-k, names_to = "metric") |>
   mutate(
     metric = factor(
       metric,
-      levels = c("r2", "coherence", "instability"),
-      labels = c("R²", "Mean coherence", "Instability (lower is better)")
+      levels = c("log_likelihood", "r2", "coherence", "instability"),
+      labels = c(
+        "Log likelihood", "R²", "Mean coherence",
+        "Instability (lower is better)"
+      )
     )
   ) |>
   ggplot(aes(k, value)) +
   geom_line(color = okabe_ito[5]) +
-  geom_point(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5], size = 1) +
   facet_wrap(~ metric, scales = "free_y") +
+  scale_x_log10(breaks = c(5, 10, 20, 50, 100, 200, 300)) +
+  scale_y_continuous(labels = scales::label_comma(accuracy = NULL)) +
   labs(x = "Number of topics", y = NULL) +
   theme_guide()
 ```
 
-The three measures pull in different directions. R² always rises with `k`:
-more topics can always describe the counts more closely, just as more
-variables always raise R² in a regression. Mean coherence barely changes; its
-ups and downs are about as large as the differences between seeds. Stability
-is best at 10 topics and worse at every larger `k`: with more topics there are
-more ways to divide the corpus, and different seeds find different ones.
+Log likelihood and R² rise across the whole range. A model with more topics
+has more parameters, and it fits the data it was trained on more closely, so
+on their own these two measures favor the largest model tried. They are
+still used to choose `k`: the rise can level off, and held-out versions can
+turn down, and either is taken as a sign of enough topics. Here neither
+levels off within 300 topics.
 
-None of these picks `k`. What they do is rule out extremes. Five topics fit
-poorly and lump unrelated research together. Past some point, extra topics
-mostly split existing ones into finer versions, which may or may not be what
-you want. In between, choose by purpose:
+Mean coherence behaves differently. It rises to an uneven top between about
+20 and 75 topics and then declines. Instability rises with `k` throughout.
+Part of that rise may simply be that more topics are narrower and closer to
+one another, and so harder to match one to one across seeds.
 
-- **To describe a corpus to people,** fewer topics are easier to read and
-  label, and topic families (@sec-clustering) can coarsen further.
-- **As measurements in a regression** (@sec-metadata), topics should be stable
-  enough that the conclusion survives a different seed.
-- **To find niche subjects,** more topics give small subjects room to appear
-  on their own.
-
-What happens to a topic as `k` grows? Take one of our 20 topics and find its
-closest matches in the 60-topic model:
+A mean can hide how a model's topics differ. When `k` is larger than a
+corpus supports, a common pattern is that the extra topics come out with
+coherence near zero, while the coherent ones stay much the same from run to
+run. So instead of averaging coherence, count each model's topics above a
+low bar, 0.05. Broad but genuine topics, such as engineering and testing,
+tend to score around 0.08, so the bar is meant to exclude only topics with
+almost no coherence:
 
 ```{r}
-#| label: splitting
-model_60 <- sweep$model[[which(sweep$k == 60)[1]]]
+#| label: coherence-counts
+coherence_counts <- sweep$topics |>
+  group_by(k, seed) |>
+  summarise(
+    above = sum(coherence > 0.05),
+    below = sum(coherence <= 0.05),
+    .groups = "drop"
+  ) |>
+  group_by(k) |>
+  summarise(above = mean(above), below = mean(below)) |>
+  mutate(share_below = below / k)
 
-software <- key_topic(model, "cybersecurity")
-
-split_distance <- hellinger_between(
-  model$beta[software, , drop = FALSE],
-  model_60$beta
-)[1, ]
-
-closest_60 <- order(split_distance)[1:3]
-
-model_60$summary |>
-  filter(topic %in% closest_60) |>
-  mutate(distance = split_distance[topic]) |>
-  arrange(distance) |>
-  select(topic, distance, prevalence, top_terms)
+coherence_counts |>
+  filter(k %in% c(10, 20, 50, 75, 100, 150, 200, 300))
 ```
 
-The 60-topic model has a narrower cybersecurity topic that is the closest
-match. The rest of the 20-topic version, its generic vocabulary of data,
-platforms, and real-time systems, has been spread across other, more general
-topics. Whether the narrower topics are better depends on the question.
+```{r}
+#| label: fig-coherence-counts
+#| fig-height: 3.5
+#| fig-cap: "Left: the number of topics with coherence above 0.05; the dashed line is the number of topics fit. Right: the share of topics with coherence at or below 0.05. Each point averages three seeds."
+#| fig-alt: >
+#|   Two line charts against the number of topics, from 5 to 300. On the
+#|   left, the number of topics with coherence above 0.05 follows the dashed
+#|   line of all topics closely up to about 50, then falls gradually below
+#|   it, reaching about 246 at 300 topics. It never stops rising. On the
+#|   right, the share of topics at or below 0.05 is about 5% up to 45 topics,
+#|   between 6% and 10% from 50 to 95, and rises to about 18% at 300.
+counts_plot <- coherence_counts |>
+  ggplot(aes(k, above)) +
+  geom_abline(linetype = "dashed", color = "gray60") +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5], size = 1) +
+  labs(x = "Number of topics", y = "Topics above 0.05") +
+  theme_guide()
 
-::: {.callout-tip}
-## Do not choose `k` by log likelihood or perplexity
+share_plot <- coherence_counts |>
+  ggplot(aes(k, share_below)) +
+  geom_line(color = okabe_ito[6]) +
+  geom_point(color = okabe_ito[6], size = 1) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Number of topics", y = "Share at or below 0.05") +
+  theme_guide()
 
-The log likelihood on the training data always improves with `k`, so it
-always picks the largest model you try. Held-out likelihood and perplexity,
-which some packages report, are better behaved, but they too tend to favor
-more topics than people find interpretable [@chang2009reading]. Use them, if
-at all, as one input among several.
-:::
+counts_plot + share_plot
+```
 
-## What the priors do
+The count never levels off. Every model in the sweep, up to 300 topics, has
+more coherent topics than the one before it. What changes is the share that
+falls below the bar: about one in twenty up to 45 topics, one in ten around
+100, and nearly one in five at 300. By this measure the corpus supports many
+more than 50 topics, which is plausible for a collection as varied as five
+years of SBIR research. Even so, the answer is a region rather than a number,
+because the share below the bar creeps up gradually instead of jumping at a
+particular `k`.
+
+Not every topic below the bar is a mixture of unrelated words. Two of the
+three 50-topic models have a topic of generic proposal language, led by
+words such as "current" and "approach". In one of them it makes up a tenth
+of the average award. Its words appear in almost every award,
+so they appear together no more often than chance would predict, and
+coherence scores the topic near zero. The other topics below the bar are
+small mixtures, such as one of storage, blood, and ice.
+
+Are the coherent topics the stable ones? Here is the average distance from a
+topic to its closest match in the other seeds' models, by coherence, for
+models of several sizes:
+
+```{r}
+#| label: stability-by-coherence
+sweep$topics |>
+  filter(k %in% c(25, 50, 100, 200, 300)) |>
+  mutate(coherence = cut(coherence, c(-Inf, 0.05, 0.1, 0.2, Inf))) |>
+  group_by(k, coherence) |>
+  summarise(match_distance = mean(match_distance), .groups = "drop") |>
+  pivot_wider(names_from = coherence, values_from = match_distance)
+```
+
+At 25 topics, coherence and stability are unrelated: almost every topic is
+coherent, and they are all about equally stable. From 50 topics up, the
+topics below 0.05 are the least likely to reappear when the model is fit
+with another seed, and the most coherent topics are the most likely. The
+coherent topics are the ones the data pin down; the low-coherence ones vary
+from run to run.
+
+### Fit and interpretability
+
+@chang2009reading found that models with a better held-out likelihood can
+have topics that people find harder to interpret, and their result is often
+cited as a reason to choose `k` by how readable the topics are. Their study
+measured one thing, human judgments of word lists, on a few corpora. It
+treats interpretability as the goal. This guide takes a different view: look
+for a model that fits the data well, then do the work of interpreting it.
+Choosing among models mainly by how easy their topics are to read leans
+toward picking the results you hoped for, which is not good statistical
+practice.
+
+## The priors
+
+### What the priors do
 
 `alpha` and `eta` are Dirichlet priors. A Dirichlet prior is easiest to read
 as *pseudo-counts*: imaginary observations added to the real ones before
 estimating.
 
 - **`alpha`** adds pseudo-tokens to every topic in every document. With
-  `alpha = 0.1` and 20 topics, each document gets 2 imaginary tokens spread
+  `alpha = 0.1` and 50 topics, each document gets 5 imaginary tokens spread
   across all topics, a light touch for abstracts of a hundred words or more.
   Smaller `alpha` lets documents concentrate on fewer topics; larger `alpha`
   pushes every document toward a mix of everything.
@@ -204,10 +303,56 @@ The sums matter more than the individual values: the sum of `alpha` is the
 prior's weight against a document's real tokens, and the sum of a topic's
 `eta` is its weight against the topic's real tokens. A scalar `alpha` is
 *symmetric*: it assumes every topic is equally likely to appear in a
-document. That is rarely true, and our model has one topic, engineering and
-testing, that appears in nearly every award.
+document. That is rarely true: our model has broad topics, such as
+engineering and testing, that appear in a large share of awards, and
+specialized ones that appear in few.
 
-## Estimating the priors
+### The priors change with `k`
+
+The sweep estimated the priors at every `k`. Here are the estimates, averaged
+over seeds:
+
+```{r}
+#| label: fig-sweep-priors
+#| fig-height: 3.5
+#| fig-cap: "The estimated sum of alpha (left) and value of eta (right) against the number of topics. Both axes are on a log scale. Each point averages three seeds."
+#| fig-alt: >
+#|   Two line charts against the number of topics, both on log scales. The
+#|   estimated sum of alpha rises from about 0.57 at 5 topics to about 9.8 at
+#|   300. The estimated eta falls from about 0.17 at 5 topics to about 0.004
+#|   at 300, in a nearly straight line.
+sweep_priors <- sweep$runs |>
+  group_by(k) |>
+  summarise(alpha_sum = mean(alpha_sum), eta = mean(eta))
+
+prior_plot <- function(y, label) {
+  sweep_priors |>
+    ggplot(aes(k, {{ y }})) +
+    geom_line(color = okabe_ito[5]) +
+    geom_point(color = okabe_ito[5], size = 1) +
+    scale_x_log10(breaks = c(5, 10, 20, 50, 100, 300)) +
+    scale_y_log10() +
+    labs(x = "Number of topics", y = label) +
+    theme_guide()
+}
+
+prior_plot(alpha_sum, "Sum of alpha") + prior_plot(eta, "eta")
+```
+
+Both priors move steadily with `k`, over more than an order of magnitude.
+The sum of `alpha` grows, but more slowly than `k`, so each topic's share of
+it falls: about 0.11 per topic at 5 topics, 0.065 at 50, and 0.033 at 300.
+`eta` falls almost in proportion to `k`. One way to read this: with more
+topics, each topic is fit to fewer tokens, so a fixed `eta` would weigh more
+and more heavily against the data, and the estimate shrinks to keep pace.
+
+The defaults, `alpha = 0.1` and `eta = 0.05`, suit some values of `k` better
+than others. The estimated `eta` is close to 0.05 at about 20 topics, and
+less than half of it at 50. A sweep with the priors fixed at the defaults
+would compare models whose priors suit some values of `k` and not others,
+which is why we estimated them.
+
+### Estimating the priors {#sec-estimating-priors}
 
 `estimate_alpha` and `estimate_eta` tell tidylda to estimate the priors from
 the data as it samples, by the method of @minka2000dirichlet. Each takes a
@@ -221,9 +366,10 @@ ends. After burn-in they are held fixed, so that the averaged estimates of
   it is multiplied by a single number learned from the data. A full `eta` would
   be one parameter per word per topic, far too many to learn.
 
-Does the estimate depend on where it starts? We fit three models, from the
-default priors and from two starting points far on either side. Because
-estimation stops at burn-in, we give it a longer one:
+Does the estimate depend on where it starts? We fit three 50-topic models,
+from the default priors and from two starting points far on either side.
+Because estimation stops at burn-in, we give it a longer one, as in the
+sweep:
 
 ```{r}
 #| label: estimate
@@ -242,7 +388,7 @@ for (i in seq_len(nrow(estimated))) {
 
   estimated$model[[i]] <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 2000,
     burnin = 1600,
     alpha = estimated$alpha[i],
@@ -271,12 +417,14 @@ estimated$model[[1]]$hyperparameter_trace
 #| fig-height: 4
 #| fig-cap: "Estimates of the sum of alpha (left) and the magnitude of eta (right) at each update, from three starting points. Both axes are on a log scale."
 #| fig-alt: >
-#|   Two line charts with three lines each, over 1,600 iterations. In both,
-#|   the runs from the default priors and from large alpha and small eta
-#|   converge to the same level by about iteration 800: a sum of alpha near
-#|   1.9 and a magnitude of eta near 580. The run from small alpha and large
-#|   eta levels off by about iteration 900 at a different value: a sum of
-#|   alpha near 1.4 and a magnitude of eta near 700.
+#|   Two line charts with three lines each, over 1,600 iterations, on log
+#|   scales. The runs start far apart: the sum of alpha from under 1 to about
+#|   80, the magnitude of eta from about 90 to 2,000. The run from the
+#|   default priors levels off within a few hundred iterations, at a sum of
+#|   alpha near 3.4 and a magnitude of eta near 250. The other two approach
+#|   it from either side and end close to it but not on it, between 2.8 and
+#|   3.8 for alpha and between 235 and 275 for eta. The run from large alpha
+#|   and small eta is still drifting at the end.
 estimated |>
   mutate(trace = map(model, "hyperparameter_trace")) |>
   select(start, trace) |>
@@ -312,18 +460,18 @@ estimated |>
 ```
 
 Read the trace the way you read a log-likelihood trace in @sec-fitting:
-estimates you can use have stopped moving. All three have stopped by
-iteration 1,000. Two of them, from the defaults and from a large `alpha` with
-a small `eta`, agree, and the defaults turn out to be close to what this
-corpus supports.
+estimates you can use have stopped moving. From the defaults, the estimates
+level off within a few hundred iterations, at a sum of `alpha` of about 3.4
+and an `eta` of about 0.021. The other two runs start much farther away.
+After 1,600 iterations they have closed most of the distance, but not all of
+it: they end on either side of the default run, and the run from a large
+`alpha` is still drifting.
 
-The third does not agree. Started with a very small `alpha` and a very large
-`eta`, the sampler settles into a different arrangement of topics, with
-documents concentrated on fewer topics and topics spread over more words,
-and the estimates settle with it. Both are stable, and by R² and coherence
-the third is, if anything, slightly better. The estimates are tied to the
-topics the sampler finds, and LDA has more than one good set of topics
-(@sec-fitting). So:
+All three explain the data equally well, with the same R². Their mean
+coherence differs more, from 0.137 to 0.166, because each run settled into a
+somewhat different set of topics. The estimates are tied to the topics the
+sampler finds, and LDA has more than one good set of topics (@sec-fitting).
+So:
 
 - Start from reasonable values. The defaults are reasonable for documents of
   a hundred words or more.
@@ -352,21 +500,31 @@ the magnitude of `eta`, for which tidylda solves the same equation by a
 safeguarded Newton iteration. @sec-appx-minka has the details.
 :::
 
-## An asymmetric `alpha`
+### An asymmetric `alpha`
 
 The estimated `alpha` is no longer one number. Each topic has its own:
 
 ```{r}
 #| label: fig-alpha
-#| fig-height: 5.5
+#| fig-height: 10
 #| fig-cap: "The estimated alpha for each topic, starting from the default priors."
 #| fig-alt: >
-#|   A horizontal bar chart of alpha for 20 topics. One topic, engineering and
-#|   testing, has an alpha several times larger than any other. The rest range
-#|   from a few hundredths to a little over a tenth.
+#|   A horizontal bar chart of alpha for 50 topics, each named by its top
+#|   three terms. A topic of generic language led by based, current, and
+#|   approach has the largest alpha, about 0.53. Two broad topics, led by
+#|   design, system, and testing and by cost, low, and performance, have
+#|   about 0.26. Most topics fall between 0.02 and 0.1. The smallest, about
+#|   0.015, belong to specialized biomedical topics such as medical imaging,
+#|   infections, and vaccines.
 estimated_default <- estimated$model[[1]]
 
-estimated_labels <- label_topics(estimated_default)
+# The estimated model's topics are not exactly the topics the label keys
+# were written for, so name each by its top three terms
+estimated_labels <- estimated_default$summary |>
+  mutate(
+    label = map_chr(str_split(top_terms, ", "), \(terms) paste(terms[1:3], collapse = ", "))
+  ) |>
+  select(topic, label)
 
 tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alpha) |>
   left_join(estimated_labels, by = "topic") |>
@@ -377,16 +535,42 @@ tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alp
 ```
 
 A large `alpha` for a topic means the prior expects it in almost every
-document. Engineering and testing earns the largest by far: it is the
-vocabulary of proposals in general, and it is present in nearly every award.
-The specialized topics get small values, because most awards have little or
-none of them.
+document; a small one lets most documents leave it out. The estimates follow
+how widely each topic is used. The largest belongs to a topic of generic
+proposal language, the words an abstract uses whatever its subject, and the
+next to broad engineering topics. The smallest belong to specialized
+subjects, such as vaccines and medical imaging, that an award either is
+about or is not. @wallach2009rethinking found the same pattern: with an
+asymmetric `alpha`, words common to every document gather in a few topics
+with a large `alpha`. The topics are named here by their top terms rather
+than by chapter 3's labels, because estimating the priors also changed the
+topics.
 
-An asymmetric `alpha` lets a model put a catch-all topic where it belongs
-instead of spreading generic vocabulary into every other topic
-[@wallach2009rethinking]. On this corpus the effect on the topics is modest,
-because 20 topics already gave the generic vocabulary a home. The labels from
-chapter 3 still match one topic each, and R² and coherence barely move.
+The sum of the estimates, about 3.4, is lower than the default's 5, so the
+data favor documents concentrated on somewhat fewer topics than the default
+assumes.
+
+## Choosing a model for this book
+
+The evidence points to a region rather than a number.
+
+- Mean coherence is highest between about 20 and 75 topics.
+- The share of topics with almost no coherence stays near 5% up to about 45
+  topics and rises gradually after that.
+- The number of coherent topics keeps rising to 300, so larger models are
+  defensible too.
+
+The rest of the book uses 50 topics. That is in the middle of the region
+where mean coherence is highest, and about nine in ten of its topics clear
+the bar. It is also few enough to read, label, and plot, which is a practical
+reason, not a statistical one. A study of this corpus that needed finer
+distinctions, such as between kinds of cancer research, could justify a
+model with a hundred topics or more, and should report its evidence the same
+way.
+
+The rest of the book also keeps the default priors, so that its results
+match chapters 2 to 5. Estimating them would be a reasonable choice: at 50
+topics the data favor a smaller `eta` and a smaller, asymmetric `alpha`.
 
 ::: {.callout-warning}
 ## `optimize_alpha` is deprecated
@@ -410,9 +594,9 @@ Estimating the priors costs little extra time. Reasons to do it:
 
 Reasons to hold them fixed:
 
-- To compare models that differ in something else, such as `k` or
-  preprocessing, hold the priors fixed so that differences are not due to the
-  priors.
+- To compare models that differ in preprocessing, holding the priors fixed
+  keeps the differences from being due to the priors. For `k`, the priors and
+  `k` work together, which is why this chapter estimated them together.
 - The estimates carry the Monte Carlo noise of a single chain, and they
   depend on which set of topics that chain found. Read the trace.
 
@@ -420,11 +604,13 @@ Reasons to hold them fixed:
 
 | Choice | Tool | Guidance |
 |---|---|---|
-| `k` | A sweep over R², coherence, and stability | Rules out extremes; choose by purpose |
+| `k` and priors | A wide sweep over `k`, estimating the priors at each | Search them together; no measure is established |
+| `k` | Mean coherence, counts of coherent topics, R², stability | Look for a region where coherence is high and few topics fall below the bar |
 | `alpha` | `estimate_alpha = t` | Asymmetric; read `hyperparameter_trace` |
 | `eta` | `estimate_eta = t` | Magnitude only; keeps the shape you gave |
 | Burn-in | `burnin` | Estimation stops there; make it long enough to converge |
 | `optimize_alpha` | Deprecated | Use `estimate_alpha` |
 
-The model is now built and checked. The next chapter puts it to work,
-relating topics to the awards' agencies, years, and dollars.
+The model is now built and checked, and its settings have a basis. The next
+chapter puts it to work, relating topics to the awards' agencies, years, and
+dollars.

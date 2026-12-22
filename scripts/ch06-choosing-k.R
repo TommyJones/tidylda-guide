@@ -19,7 +19,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -29,76 +29,118 @@ model <- tidylda(
 
 topic_labels <- label_topics(model)
 
-sweep <- expand_grid(k = c(5, 10, 20, 30, 40, 60), seed = c(1, 2))
+# for (k in c(seq(5, 100, by = 5), 110, 125, 150, 175, 200, 250, 300)) {
+#   set.seed(seed)
+# 
+#   model <- tidylda(
+#     data = dtm,
+#     k = k,
+#     iterations = 2000,
+#     burnin = 1600,
+#     alpha = 0.1,
+#     eta = 0.05,
+#     estimate_alpha = 10,
+#     estimate_eta = 10,
+#     calc_r2 = TRUE,
+#     threads = 8,
+#     verbose = FALSE
+#   )
+# 
+#   # Keep R², the estimated priors, the log likelihood, and each topic's
+#   # coherence, prevalence, and beta
+# }
 
-sweep$model <- vector("list", nrow(sweep))
+sweep <- load_result("k-sweep.rds")
 
-for (i in seq_len(nrow(sweep))) {
-  set.seed(sweep$seed[i])
+sweep$runs
 
-  sweep$model[[i]] <- tidylda(
-    data = dtm,
-    k = sweep$k[i],
-    iterations = 1000,
-    burnin = 800,
-    calc_r2 = TRUE,
-    threads = 4,
-    verbose = FALSE
-  )
-}
-
-stability <- sweep |>
-  group_by(k) |>
+sweep_metrics <- sweep$topics |>
+  group_by(k, seed) |>
   summarise(
-    instability = {
-      distance <- hellinger_between(model[[1]]$beta, model[[2]]$beta)
-      mean(c(apply(distance, 1, min), apply(distance, 2, min)))
-    }
-  )
-
-sweep_metrics <- sweep |>
-  mutate(
-    r2 = map_dbl(model, "r2"),
-    coherence = map_dbl(model, \(m) mean(m$summary$coherence))
+    coherence = mean(coherence),
+    instability = mean(match_distance),
+    .groups = "drop"
   ) |>
+  left_join(sweep$runs, by = c("k", "seed")) |>
   group_by(k) |>
-  summarise(r2 = mean(r2), coherence = mean(coherence)) |>
-  left_join(stability, by = "k")
-
-sweep_metrics
+  summarise(across(c(log_likelihood, r2, coherence, instability), mean))
 
 sweep_metrics |>
   pivot_longer(-k, names_to = "metric") |>
   mutate(
     metric = factor(
       metric,
-      levels = c("r2", "coherence", "instability"),
-      labels = c("R²", "Mean coherence", "Instability (lower is better)")
+      levels = c("log_likelihood", "r2", "coherence", "instability"),
+      labels = c(
+        "Log likelihood", "R²", "Mean coherence",
+        "Instability (lower is better)"
+      )
     )
   ) |>
   ggplot(aes(k, value)) +
   geom_line(color = okabe_ito[5]) +
-  geom_point(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5], size = 1) +
   facet_wrap(~ metric, scales = "free_y") +
+  scale_x_log10(breaks = c(5, 10, 20, 50, 100, 200, 300)) +
+  scale_y_continuous(labels = scales::label_comma(accuracy = NULL)) +
   labs(x = "Number of topics", y = NULL) +
   theme_guide()
 
-model_60 <- sweep$model[[which(sweep$k == 60)[1]]]
+coherence_counts <- sweep$topics |>
+  group_by(k, seed) |>
+  summarise(
+    above = sum(coherence > 0.05),
+    below = sum(coherence <= 0.05),
+    .groups = "drop"
+  ) |>
+  group_by(k) |>
+  summarise(above = mean(above), below = mean(below)) |>
+  mutate(share_below = below / k)
 
-software <- key_topic(model, "cybersecurity")
+coherence_counts |>
+  filter(k %in% c(10, 20, 50, 75, 100, 150, 200, 300))
 
-split_distance <- hellinger_between(
-  model$beta[software, , drop = FALSE],
-  model_60$beta
-)[1, ]
+counts_plot <- coherence_counts |>
+  ggplot(aes(k, above)) +
+  geom_abline(linetype = "dashed", color = "gray60") +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5], size = 1) +
+  labs(x = "Number of topics", y = "Topics above 0.05") +
+  theme_guide()
 
-closest_60 <- order(split_distance)[1:3]
+share_plot <- coherence_counts |>
+  ggplot(aes(k, share_below)) +
+  geom_line(color = okabe_ito[6]) +
+  geom_point(color = okabe_ito[6], size = 1) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Number of topics", y = "Share at or below 0.05") +
+  theme_guide()
 
-model_60$summary |>
-  filter(topic %in% closest_60) |>
-  mutate(distance = split_distance[topic]) |>
-  arrange(distance) |>
-  select(topic, distance, prevalence, top_terms)
+counts_plot + share_plot
+
+sweep$topics |>
+  filter(k %in% c(25, 50, 100, 200, 300)) |>
+  mutate(coherence = cut(coherence, c(-Inf, 0.05, 0.1, 0.2, Inf))) |>
+  group_by(k, coherence) |>
+  summarise(match_distance = mean(match_distance), .groups = "drop") |>
+  pivot_wider(names_from = coherence, values_from = match_distance)
+
+sweep_priors <- sweep$runs |>
+  group_by(k) |>
+  summarise(alpha_sum = mean(alpha_sum), eta = mean(eta))
+
+prior_plot <- function(y, label) {
+  sweep_priors |>
+    ggplot(aes(k, {{ y }})) +
+    geom_line(color = okabe_ito[5]) +
+    geom_point(color = okabe_ito[5], size = 1) +
+    scale_x_log10(breaks = c(5, 10, 20, 50, 100, 300)) +
+    scale_y_log10() +
+    labs(x = "Number of topics", y = label) +
+    theme_guide()
+}
+
+prior_plot(alpha_sum, "Sum of alpha") + prior_plot(eta, "eta")
 
 starts <- tribble(
   ~start,                       ~alpha, ~eta,
@@ -115,7 +157,7 @@ for (i in seq_len(nrow(estimated))) {
 
   estimated$model[[i]] <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 2000,
     burnin = 1600,
     alpha = estimated$alpha[i],
@@ -162,7 +204,13 @@ estimated |>
 
 estimated_default <- estimated$model[[1]]
 
-estimated_labels <- label_topics(estimated_default)
+# The estimated model's topics are not exactly the topics the label keys
+# were written for, so name each by its top three terms
+estimated_labels <- estimated_default$summary |>
+  mutate(
+    label = map_chr(str_split(top_terms, ", "), \(terms) paste(terms[1:3], collapse = ", "))
+  ) |>
+  select(topic, label)
 
 tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alpha) |>
   left_join(estimated_labels, by = "topic") |>
