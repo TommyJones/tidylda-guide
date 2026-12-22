@@ -4,8 +4,11 @@ An unsupervised model finds whatever topics best describe the corpus, which
 are not always the ones a research question needs. Suppose the question is
 about a handful of policy priorities: how much SBIR work concerns
 hypersonics, quantum technology, PFAS ("forever chemicals"), COVID-19,
-opioids, and additive manufacturing? None of these is one of our 20 topics.
-They are small subjects, and the model divided the corpus at a coarser grain.
+opioids, and additive manufacturing? This chapter starts from a model with
+20 topics, in which none of these has a topic of its own. They are small
+subjects, and a model that size divides the corpus at a coarser grain. The
+50-topic model of earlier chapters comes closer for some, with topics for 3D
+printing and for vaccines, but has none for hypersonics or PFAS.
 
 `eta` can be a matrix, one row per topic and one column per word. A matrix
 `eta` lets you give particular topics a head start on particular words, a
