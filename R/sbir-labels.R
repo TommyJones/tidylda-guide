@@ -119,3 +119,70 @@ name_families <- function(model, clusters, keys = sbir_family_keys) {
 
   dplyr::left_join(clusters, names, by = "cluster")
 }
+
+# Labels and family names for the 50-topic model with estimated priors, the
+# model chapter 6 settles on and chapters 7 onward use. Estimating the priors
+# changes the topics, so this model has keys of its own.
+sbir_estimated_label_keys <- tibble::tribble(
+  ~key,                    ~label,
+  "vaccine",               "Vaccines and viral disease",
+  "additive manufacturing", "Manufacturing and 3D printing",
+  "cost savings",          "Cost and commercialization",
+  "neutron",               "Radiation and detectors",
+  "decision makers",       "Data analytics and decision support",
+  "lunar",                 "Space",
+  "pfas",                  "Water, PFAS, and waste",
+  "opioid",                "Batteries; pain and opioids",
+  "helmet",                "Wearable devices and equipment",
+  "heat exchanger",        "Heat and thermal systems",
+  "conceptual design",     "Engineering and testing",
+  "wireless sensor",       "Measurement and monitoring",
+  "magnets",               "Particles and magnetics",
+  "real time",             "Real-time systems and software",
+  "qubits",                "Lasers and quantum",
+  "investors",             "Research programs and partnerships",
+  "physician",             "Patient care",
+  "artificial intelligence", "AI and robotics",
+  "uas",                   "Drones and autonomous vehicles",
+  "hyperspectral",         "Optical and infrared imaging",
+  "antenna",               "RF and antennas",
+  "cyber",                 "Cybersecurity and networks",
+  "presently",             "Generic proposal language",
+  "antimicrobial",         "Bacterial infections",
+  "parents",               "Behavioral health and apps",
+  "digital twin",          "Maintenance and supply chains",
+  "tumor",                 "Cancer",
+  "surgical",              "Surgery and orthopedics",
+  "lead compound",         "Drug development",
+  "co2",                   "Carbon, gas, and fuels",
+  "composites",            "Composites and materials",
+  "gps",                   "Navigation and targeting",
+  "inflammatory",          "Inflammatory and chronic disease",
+  "assay",                 "Diagnostics",
+  "microscopy",            "Microscopy and analysis",
+  "students",              "Training, VR, and education",
+  "cfd",                   "Simulation and modeling",
+  "fpga",                  "Integrated circuits",
+  "brain",                 "Brain and neurology",
+  "crops",                 "Food and agriculture",
+  "underwater",            "Undersea systems and acoustics",
+  "deep learning",         "Machine learning",
+  "sequencing",            "Genomics and cell biology",
+  "air force",             "Air Force missions",
+  "evtol",                 "Aircraft and propulsion",
+  "safety",                "Risk and safety",
+  "situational awareness", "Military operations",
+  "solar",                 "Solar power and the grid",
+  "mri",                   "Medical imaging",
+  "platelet",              "Blood, organs, and stem cells"
+)
+
+sbir_estimated_family_keys <- tibble::tribble(
+  ~key,      ~family,
+  "tumor",   "Biomedicine",
+  "co2",     "Energy, materials, and environment",
+  "cyber",   "Software, data, and engineering",
+  "antenna", "Sensing, electronics, and photonics",
+  "lunar",   "Aerospace and defense operations",
+  "parents", "Health and education services"
+)

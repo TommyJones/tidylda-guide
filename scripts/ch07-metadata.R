@@ -20,14 +20,16 @@ set.seed(1983)
 model <- tidylda(
   data = dtm,
   k = 50,
-  iterations = 1000,
-  burnin = 800,
+  iterations = 2000,
+  burnin = 1600,
+  estimate_alpha = 10,
+  estimate_eta = 10,
   calc_r2 = TRUE,
   threads = 4,
   verbose = FALSE
 )
 
-topic_labels <- label_topics(model)
+topic_labels <- label_topics(model, keys = sbir_estimated_label_keys)
 
 # Topic families, as in chapter 4: Ward's method on an equal mix of
 # word-based and document-based Hellinger distances, cut into six
@@ -49,7 +51,7 @@ topic_families <- tibble(
   topic = seq_len(nrow(model$beta)),
   cluster = cutree(topic_tree, k = 6)
 ) |>
-  name_families(model, clusters = _) |>
+  name_families(model, clusters = _, keys = sbir_estimated_family_keys) |>
   left_join(topic_labels, by = "topic")
 
 covariates <- sbir |>

@@ -509,22 +509,17 @@ The estimated `alpha` is no longer one number. Each topic has its own:
 #| fig-height: 10
 #| fig-cap: "The estimated alpha for each topic, starting from the default priors."
 #| fig-alt: >
-#|   A horizontal bar chart of alpha for 50 topics, each named by its top
-#|   three terms. A topic of generic language led by based, current, and
-#|   approach has the largest alpha, about 0.53. Two broad topics, led by
-#|   design, system, and testing and by cost, low, and performance, have
-#|   about 0.26. Most topics fall between 0.02 and 0.1. The smallest, about
-#|   0.015, belong to specialized biomedical topics such as medical imaging,
-#|   infections, and vaccines.
+#|   A horizontal bar chart of alpha for 50 labeled topics. Generic proposal
+#|   language has the largest alpha, about 0.53. Engineering and testing and
+#|   cost and commercialization have about 0.26. Most topics fall between
+#|   0.02 and 0.1. The smallest, about 0.015, belong to specialized
+#|   biomedical topics such as medical imaging, bacterial infections, and
+#|   vaccines.
 estimated_default <- estimated$model[[1]]
 
-# The estimated model's topics are not exactly the topics the label keys
-# were written for, so name each by its top three terms
-estimated_labels <- estimated_default$summary |>
-  mutate(
-    label = map_chr(str_split(top_terms, ", "), \(terms) paste(terms[1:3], collapse = ", "))
-  ) |>
-  select(topic, label)
+# Estimating the priors changed the topics, so this model has its own
+# label keys (R/sbir-labels.R)
+estimated_labels <- label_topics(estimated_default, keys = sbir_estimated_label_keys)
 
 tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alpha) |>
   left_join(estimated_labels, by = "topic") |>
@@ -542,9 +537,13 @@ next to broad engineering topics. The smallest belong to specialized
 subjects, such as vaccines and medical imaging, that an award either is
 about or is not. @wallach2009rethinking found the same pattern: with an
 asymmetric `alpha`, words common to every document gather in a few topics
-with a large `alpha`. The topics are named here by their top terms rather
-than by chapter 3's labels, because estimating the priors also changed the
-topics.
+with a large `alpha`.
+
+Estimating the priors also changed the topics. Most have a close match in
+chapter 3's model, but not all: this model has a topic of generic proposal
+language, one about risk and safety, and one about research programs and
+partnerships, and it combines or splits some others. So it has labels of its
+own, written the same way as in @sec-reading and kept in `R/sbir-labels.R`.
 
 The sum of the estimates, about 3.4, is lower than the default's 5, so the
 data favor documents concentrated on somewhat fewer topics than the default
@@ -568,9 +567,12 @@ distinctions, such as between kinds of cancer research, could justify a
 model with a hundred topics or more, and should report its evidence the same
 way.
 
-The rest of the book also keeps the default priors, so that its results
-match chapters 2 to 5. Estimating them would be a reasonable choice: at 50
-topics the data favor a smaller `eta` and a smaller, asymmetric `alpha`.
+From here on, the book also uses the estimated priors: the 50-topic model
+fit from the default starting values above, with its own labels. At 50
+topics the data favor a smaller `eta` and a smaller, asymmetric `alpha` than
+the defaults, and the search that chose 50 estimated the priors too.
+Chapters 2 to 5 kept the defaults so that each could change one thing at a
+time.
 
 ::: {.callout-warning}
 ## `optimize_alpha` is deprecated

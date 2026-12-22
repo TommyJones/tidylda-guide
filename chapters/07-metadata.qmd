@@ -16,7 +16,10 @@ Three analyses build on one another:
 
 ## The model
 
-The model, its topic labels, and its topic families from @sec-clustering:
+The model @sec-choosing-k settled on: 50 topics, with `alpha` and `eta`
+estimated from the data, and its labels. Its topic families are found the
+same way as in @sec-clustering, by clustering the topics and cutting the tree
+into six:
 
 ```{r}
 #| label: packages
@@ -41,14 +44,16 @@ set.seed(1983)
 model <- tidylda(
   data = dtm,
   k = 50,
-  iterations = 1000,
-  burnin = 800,
+  iterations = 2000,
+  burnin = 1600,
+  estimate_alpha = 10,
+  estimate_eta = 10,
   calc_r2 = TRUE,
   threads = 4,
   verbose = FALSE
 )
 
-topic_labels <- label_topics(model)
+topic_labels <- label_topics(model, keys = sbir_estimated_label_keys)
 ```
 
 ```{r}
@@ -73,7 +78,7 @@ topic_families <- tibble(
   topic = seq_len(nrow(model$beta)),
   cluster = cutree(topic_tree, k = 6)
 ) |>
-  name_families(model, clusters = _) |>
+  name_families(model, clusters = _, keys = sbir_estimated_family_keys) |>
   left_join(topic_labels, by = "topic")
 ```
 
@@ -138,11 +143,11 @@ phase_means |>
   head(5)
 ```
 
-Phase II awards are, on average, a little more about drugs and clinical
-trials, and about engineering and testing, the language of building and
-evaluating prototypes. Phase I awards are a little more about drug
-discovery, materials, and carbon and fuels. The differences are about a
-percentage point at most. Comparisons of means like this one are a good first look, but
+Phase II awards are, on average, a little more about engineering and
+testing, the language of building and evaluating prototypes, and about
+military operations and real-time systems. Phase I awards are a little more
+about composites and materials and about solar power. The differences are
+about a percentage point at most. Comparisons of means like this one are a good first look, but
 they confound everything that differs between the groups. Phase II awards are
 not spread across agencies in the same way as Phase I awards, so some of the
 gap could be an agency difference. Regression separates them.
@@ -237,11 +242,11 @@ accurate than the normal approximation used here.
 #| fig-cap: "Change in each topic's share of an award per year, 2019 to 2023, controlling for agency and phase, with 95% intervals combining sampling and posterior uncertainty."
 #| fig-alt: >
 #|   A point-range chart of 50 topics. AI and robotics grows the most, by
-#|   about a third of a percentage point per year, followed by space, water
-#|   and recycling, and maintenance and digital twins, all with intervals
-#|   above zero. RF and antennas, simulation and modeling, Air Force
-#|   missions, and navigation and control have intervals below zero, RF
-#|   falling by about 0.3 points per year. The rest overlap zero.
+#|   about 0.3 percentage points per year, followed by space, military
+#|   operations, and research programs and partnerships, all with intervals
+#|   above zero. Lasers and quantum, Air Force missions, and simulation and
+#|   modeling have intervals below zero, lasers and quantum falling by about
+#|   0.3 points per year. The rest overlap zero.
 year_trends |>
   ggplot(aes(estimate, fct_reorder(label, estimate))) +
   geom_vline(xintercept = 0, color = "gray50") +
@@ -252,10 +257,10 @@ year_trends |>
 ```
 
 A handful of topics changed beyond what sampling noise can explain. AI and
-robotics gained about a third of a percentage point of the average award per
-year, and space, water and recycling, and maintenance and digital twins
-gained smaller amounts. RF and antennas, simulation and modeling, Air Force
-missions, and navigation and control lost ground. With 50 topics, two or
+robotics gained about 0.3 percentage points of the average award per year,
+and space, military operations, and research programs and partnerships
+gained smaller amounts. Lasers and quantum, Air Force missions, and
+simulation and modeling lost ground. With 50 topics, two or
 three 95% intervals would clear zero by chance alone, so any one of these
 could be a false positive. Five years is a short window, and @sec-time-series
 looks at forty.
@@ -267,7 +272,8 @@ How much did the posterior draws add?
 summary(year_trends$between_share)
 ```
 
-Very little. The variance between draws is a few percent of the total. With
+Very little. For most topics the variance between draws is a few percent of
+the total, and at most about 15%. With
 5,000 awards, the uncertainty in any one award's `theta` averages out, and
 ordinary sampling uncertainty dominates. This will not always be true. With
 few documents, short documents, or a regression on a small subgroup, the
@@ -320,10 +326,12 @@ This estimate rests on one strong assumption: a topic's share of an award's
 an abstract spends its words on the work being funded. It fails in several
 ways:
 
-- **Generic language.** The engineering and testing topic is the vocabulary
-  of proposals in general. Its dollars are less "money for engineering" than
-  "money for awards in proportion to how much generic language they use."
-  Chapter 2 removed the most obvious boilerplate, which helps.
+- **Generic language.** This model has a topic of generic proposal
+  language, and the engineering and testing topic is close to it. Their
+  dollars are less "money for engineering" than "money for awards in
+  proportion to how much generic language they use." Chapter 2 removed the
+  most obvious boilerplate, which helps, but the results below show how much
+  remains.
 - **Context versus content.** An abstract may spend many words on the
   application, such as a disease or a mission, and few on the technology
   being built, or the other way round.
@@ -371,12 +379,13 @@ dollars <- dollars |>
 #| fig-height: 11
 #| fig-cap: "Estimated dollars by topic across the 5,000 sampled awards, with 95% posterior intervals."
 #| fig-alt: >
-#|   A point-range chart of 50 topics, sorted by dollars. Drugs and clinical
-#|   trials is highest, at about 130 million dollars, followed by engineering
-#|   and testing at about 110 million and patient care, drug discovery, and
-#|   simulation and modeling at about 80 to 85 million. Most topics fall
-#|   between 40 and 70 million. Batteries, pain, and opioids is lowest, at
-#|   about 34 million. The intervals are barely wider than the points.
+#|   A point-range chart of 50 topics, sorted by dollars. Generic proposal
+#|   language is highest, at about 290 million dollars, followed by
+#|   engineering and testing at about 175 million and cost and
+#|   commercialization at about 140 million. The next, inflammatory and
+#|   chronic disease and data analytics, are near 100 million. The median
+#|   topic is about 45 million, and medical imaging is lowest, at about 20
+#|   million. The intervals are barely wider than the points.
 dollars |>
   ggplot(aes(dollars, fct_reorder(label, dollars))) +
   geom_pointrange(aes(xmin = low, xmax = high), color = okabe_ito[5]) +
@@ -393,6 +402,15 @@ The 5,000 sampled awards total
 They are about one in seven of all SBIR and STTR awards from 2019 to 2023, so
 the program-wide totals are roughly seven times these. @sec-scaling fits the
 full corpus.
+
+The three largest topics are the ones the warning above is about. Generic
+proposal language alone takes about a tenth of the dollars, and with
+engineering and testing and cost and commercialization, the three take a
+fifth. That money was not spent on "generic language"; it is spread across
+every subject, in proportion to how much of each abstract is spent on the
+language every proposal uses. One option is to leave these topics out and
+divide each award's dollars among its remaining topics. Whatever you do,
+say so.
 
 The posterior intervals are narrow for the same reason as before: summing
 over thousands of awards averages away the uncertainty in each. The larger
@@ -424,6 +442,12 @@ family_draws |>
   arrange(desc(dollars))
 ```
 
+Software, data, and engineering takes two dollars in five. That is mostly
+the generic topics again: the family is where clustering put generic
+proposal language, engineering and testing, and cost and commercialization,
+since awards on every subject use them. Read its total as partly a measure
+of proposal language, and the other families' totals as somewhat too low.
+
 ### By agency and year
 
 Breaking the totals down shows where each family's money comes from:
@@ -433,13 +457,14 @@ Breaking the totals down shows where each family's money comes from:
 #| fig-height: 4.5
 #| fig-cap: "Estimated dollars by topic family, divided by funding agency."
 #| fig-alt: >
-#|   A stacked horizontal bar chart of six topic families. Biomedicine, the
-#|   largest at about 740 million dollars, is funded mostly by Health and
-#|   Human Services, with a sizable share from Defense. Software, AI, and
-#|   defense operations, and aerospace, sensing, and navigation, are funded
-#|   mostly by Defense. Energy, materials, and environment draws on Defense,
-#|   Energy, Health and Human Services, and others. Health and education
-#|   services is the smallest, mostly Health and Human Services.
+#|   A stacked horizontal bar chart of six topic families. Software, data,
+#|   and engineering is by far the largest, at about 1.2 billion dollars,
+#|   mostly from Defense with sizable shares from Health and Human Services
+#|   and Energy. Biomedicine, at about 500 million, is funded mostly by Health
+#|   and Human Services. Sensing, electronics, and photonics, and aerospace
+#|   and defense operations, are funded mostly by Defense. Energy, materials,
+#|   and environment draws on Defense, Energy, and others. Health and
+#|   education services is the smallest, mostly Health and Human Services.
 theta |>
   left_join(select(topic_families, topic, family), by = "topic") |>
   group_by(family, agency) |>
@@ -466,9 +491,9 @@ And over time, with posterior intervals on each year's total:
 #| fig-alt: >
 #|   Six small line charts, one per family, from 2019 to 2023. Most move up
 #|   and down by tens of millions of dollars from year to year. Biomedicine
-#|   falls from about 175 million in 2020 to about 115 million in 2023, and
-#|   software, AI, and defense operations jumps from about 100 million in 2021
-#|   to about 145 million in 2022. The posterior intervals are so narrow that
+#|   falls from about 130 million in 2020 to about 75 million in 2023, and
+#|   software, data, and engineering jumps from about 200 million in 2021 to
+#|   about 265 million in 2022. The posterior intervals are so narrow that
 #|   they are barely visible.
 year_family_draws <- theta_draws |>
   rename(award_id = document) |>

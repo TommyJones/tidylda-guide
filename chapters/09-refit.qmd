@@ -37,6 +37,9 @@ new_awards <- filter(sbir, award_year == 2023)
 dtm_train <- sbir_dtm(train)
 ```
 
+The base model is the one @sec-choosing-k settled on, 50 topics with
+`alpha` and `eta` estimated from the data:
+
 ```{r}
 #| label: base
 set.seed(1983)
@@ -44,8 +47,10 @@ set.seed(1983)
 base_model <- tidylda(
   data = dtm_train,
   k = 50,
-  iterations = 1000,
-  burnin = 800,
+  iterations = 2000,
+  burnin = 1600,
+  estimate_alpha = 10,
+  estimate_eta = 10,
   calc_r2 = TRUE,
   threads = 4,
   verbose = FALSE
@@ -197,11 +202,11 @@ weight_results <- weight_sweep |>
 #| fig-cap: "Left: how far each topic moved from the base model, by prior weight (each dot is a topic). Right: R² of the updated model on the 2023 awards."
 #| fig-alt: >
 #|   Two charts sharing a horizontal axis of prior weights from 0.01 to 10,
-#|   then NA. On the left, topic drift falls as the weight rises: around 0.5
-#|   at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.07 at 10. With NA, drift is
-#|   largest, around 0.6. On the right, R² on the 2023 awards falls as the
-#|   weight rises, from about 0.148 at 0.01 to 0.107 at 10, and is highest
-#|   with NA, about 0.154.
+#|   then NA. On the left, topic drift falls as the weight rises: around 0.45
+#|   at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is
+#|   largest, around 0.65. On the right, R² on the 2023 awards falls as the
+#|   weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest
+#|   with NA, about 0.158.
 library(patchwork)
 
 drift_plot <- weight_results |>
@@ -293,13 +298,12 @@ new_word_topics |>
 
 Each new word goes to the topic most likely to have produced it, given the
 documents it appears in. The prior for new words is flat and small, so the
-data place them. Most placements make sense: "hsv" joins the infection and
-vaccine topic, "molten salt" the heat and thermal topic, "produced water"
-the carbon topic, "deorbit" the control and propulsion topic, and "isam"
-(in-space servicing, assembly, and manufacturing) a topic about space and
-the Air Force. Abbreviations such as "fa" and "tn" are placed by the
-documents that use them, whatever they stand for: here "fa" lands in the
-food topic.
+data place them. Most placements make sense: "hsv" joins the vaccine and
+virus topic, "molten salt" a topic about nuclear reactors, "produced water"
+the water and waste topic, and "deorbit" and "isam" (in-space servicing,
+assembly, and manufacturing) the space and propulsion topic. Abbreviations
+such as "fa" and "tn" are placed by the documents that use them, whatever
+they stand for: here "fa" lands in the food and agriculture topic.
 
 ## Adding topics
 

@@ -32,8 +32,10 @@ set.seed(1983)
 model <- tidylda(
   data = dtm_train,
   k = 50,
-  iterations = 1000,
-  burnin = 800,
+  iterations = 2000,
+  burnin = 1600,
+  estimate_alpha = 10,
+  estimate_eta = 10,
   calc_r2 = TRUE,
   threads = 4,
   verbose = FALSE

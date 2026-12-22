@@ -204,13 +204,9 @@ estimated |>
 
 estimated_default <- estimated$model[[1]]
 
-# The estimated model's topics are not exactly the topics the label keys
-# were written for, so name each by its top three terms
-estimated_labels <- estimated_default$summary |>
-  mutate(
-    label = map_chr(str_split(top_terms, ", "), \(terms) paste(terms[1:3], collapse = ", "))
-  ) |>
-  select(topic, label)
+# Estimating the priors changed the topics, so this model has its own
+# label keys (R/sbir-labels.R)
+estimated_labels <- label_topics(estimated_default, keys = sbir_estimated_label_keys)
 
 tibble(topic = seq_along(estimated_default$alpha), alpha = estimated_default$alpha) |>
   left_join(estimated_labels, by = "topic") |>

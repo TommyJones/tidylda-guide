@@ -19,14 +19,16 @@ set.seed(1983)
 model <- tidylda(
   data = dtm,
   k = 50,
-  iterations = 1000,
-  burnin = 800,
+  iterations = 2000,
+  burnin = 1600,
+  estimate_alpha = 10,
+  estimate_eta = 10,
   calc_r2 = TRUE,
   threads = 4,
   verbose = FALSE
 )
 
-topic_labels <- label_topics(model)
+topic_labels <- label_topics(model, keys = sbir_estimated_label_keys)
 
 make_word_intrusion <- function(model, n_words = 5) {
   beta <- tidy(model, matrix = "beta")
@@ -40,9 +42,10 @@ make_word_intrusion <- function(model, n_words = 5) {
     own <- filter(top_words, topic == k)$token
 
     # An intruder: in the top words of another topic, and in the bottom half
-    # of this topic's words
+    # of this topic's words. Often more than half of a topic's words have only
+    # the prior's small share, so the median is also the minimum; hence <=.
     this_topic <- filter(beta, topic == k)
-    unlikely_here <- this_topic$token[this_topic$beta < median(this_topic$beta)]
+    unlikely_here <- this_topic$token[this_topic$beta <= median(this_topic$beta)]
 
     candidates <- top_words |>
       filter(topic != k, token %in% unlikely_here) |>
@@ -108,5 +111,8 @@ glance(model)
 model$call
 
 packageVersion("tidylda")
+
+# The final estimates of the priors
+c(alpha_sum = sum(model$alpha), eta = model$eta)
 
 format(object.size(model), units = "MB")
