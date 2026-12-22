@@ -1,11 +1,16 @@
 # Topics and metadata {#sec-metadata}
 
-A topic model on its own describes a corpus. Most research questions are
+A topic model on its own describes a corpus. Many research questions are
 about how that description relates to something else: who wrote the
 documents, when, and with what consequences. SBIR awards come with an agency,
 a year, a phase, and a dollar amount. This chapter joins `theta` to them.
 
-Three analyses build on one another:
+The analyses in this chapter are meant to spark ideas about what is
+possible, not to serve as a recipe. There is no established way to bring
+metadata into a wider analysis, and what makes sense will always depend on
+your research questions and on the data you have. I chose the three
+analyses below because they build on one another. Adapt them, combine them,
+or set them aside as your own work requires.
 
 1. **Prevalence by group:** how topic shares differ between groups of
    awards.
@@ -147,16 +152,18 @@ Phase II awards are, on average, a little more about engineering and
 testing, the language of building and evaluating prototypes, and about
 military operations and real-time systems. Phase I awards are a little more
 about composites and materials and about solar power. The differences are
-about a percentage point at most. Comparisons of means like this one are a good first look, but
-they confound everything that differs between the groups. Phase II awards are
-not spread across agencies in the same way as Phase I awards, so some of the
-gap could be an agency difference. Regression separates them.
+about a percentage point at most. Comparisons of means like this one are a
+good first look, but they confound everything that differs between the
+groups. Phase II awards are not spread across agencies in the same way as
+Phase I awards, so some of the gap could be an agency difference. Regression
+is one way to separate them.
 
 ## Regression on topic shares
 
-Which topics grew from 2019 to 2023, holding agency and phase fixed? For each
-topic, regress its share of each award on the award's year, agency, and
-phase. The coefficient on year is the change in the topic's share per year.
+Suppose we want to know which topics grew from 2019 to 2023, holding agency
+and phase fixed. One approach is to regress each topic's share of each award
+on the award's year, agency, and phase. The coefficient on year is then the
+change in the topic's share per year.
 
 This treats `theta` as data. But `theta` is an estimate, and @sec-reading
 showed that it is uncertain, especially for short abstracts. `posterior()`
@@ -192,7 +199,7 @@ year_effects <- theta_draws |>
   filter(term == "year")
 ```
 
-The draws are combined with **Rubin's rules**, the same rules used to
+I combine the draws with **Rubin's rules**, the same rules used to
 combine analyses of multiply imputed data [@rubin1987multiple]. The estimate
 is the average across draws. Its variance has two parts: the average variance
 *within* each regression, which is ordinary sampling uncertainty, and the
@@ -256,7 +263,7 @@ year_trends |>
   theme_guide()
 ```
 
-A handful of topics changed beyond what sampling noise can explain. AI and
+A handful of topics have intervals that exclude zero. AI and
 robotics gained about 0.3 percentage points of the average award per year,
 and space, military operations, and research programs and partnerships
 gained smaller amounts. Lasers and quantum, Air Force missions, and
@@ -272,12 +279,12 @@ How much did the posterior draws add?
 summary(year_trends$between_share)
 ```
 
-Very little. For most topics the variance between draws is a few percent of
-the total, and at most about 15%. With
-5,000 awards, the uncertainty in any one award's `theta` averages out, and
-ordinary sampling uncertainty dominates. This will not always be true. With
-few documents, short documents, or a regression on a small subgroup, the
-uncertainty in `theta` can matter, and the only way to know is to check.
+In this case, very little. For most topics the variance between draws is a
+few percent of the total, and at most about 15%. With 5,000 awards, the
+uncertainty in any one award's `theta` largely averages out, and ordinary
+sampling uncertainty dominates. That will not always be true. With few
+documents, short documents, or a regression on a small subgroup, the
+uncertainty in `theta` can matter, so it is worth checking.
 
 ::: {.callout-tip}
 ## Topic shares are compositional
@@ -291,7 +298,7 @@ or a log-ratio transformation of `theta`.
 :::
 
 ::: {.callout-note collapse="true"}
-## When to use a structural topic model instead
+## Structural topic models, an alternative
 
 The approach here is two-stage: fit the topics, then regress on them. The
 topics are found without any knowledge of the covariates. The structural
@@ -299,17 +306,20 @@ topic model [STM, @roberts2014stm] instead puts covariates inside the model,
 letting agency or year shift topic prevalence, or even topic vocabulary,
 while the topics are estimated.
 
-Use STM when the covariates are the point of the analysis and you want the
-model to borrow strength across groups, or when you want vocabulary itself to
-vary by group. Use the two-stage approach when you want one set of topics
-that does not depend on your choice of covariates, when you want to try many
-different regressions on the same topics, or when you need tidylda's
-transfer learning (Part III).
+STM may suit you better when the covariates are the point of the analysis
+and you want the model to borrow strength across groups, or when you want
+vocabulary itself to vary by group. The two-stage approach may suit you
+better when you want one set of topics that does not depend on your choice
+of covariates, when you want to try many different regressions on the same
+topics, or when you need tidylda's transfer learning (Part III). Neither is
+the right choice in general.
 :::
 
 ## Dollars by topic
 
-Each award's dollars can be divided among its topics. If a topic accounts for
+This section is the most speculative in the chapter. It is one way to
+connect topics to money, and it rests on a strong assumption. Each award's
+dollars can be divided among its topics. If a topic accounts for
 30% of an award's language, assume it accounts for 30% of the award's money.
 Then a topic's spending is its share of each award times the award's amount,
 summed across awards:
@@ -338,7 +348,7 @@ ways:
 - **Cost structure.** A sentence about an expensive clinical trial and a
   sentence about software costs the same number of words.
 
-Treat dollars by topic as a description of what the awarded money is
+I read dollars by topic as a description of what the awarded money is
 *described as being about*, not as an accounting of what it was spent on.
 :::
 
@@ -406,23 +416,24 @@ full corpus.
 The three largest topics are the ones the warning above is about. Generic
 proposal language alone takes about a tenth of the dollars, and with
 engineering and testing and cost and commercialization, the three take a
-fifth. That money was not spent on "generic language"; it is spread across
-every subject, in proportion to how much of each abstract is spent on the
-language every proposal uses. One option is to leave these topics out and
-divide each award's dollars among its remaining topics. Whatever you do,
-say so.
+fifth. That money was not spent on "generic language." It is spread across
+every subject, in proportion to how much of each abstract uses the language
+every proposal uses. One option is to leave these topics out and divide each
+award's dollars among its remaining topics. Another is to report them as
+they are. Either way, say in your write-up how you handled them.
 
-The posterior intervals are narrow for the same reason as before: summing
-over thousands of awards averages away the uncertainty in each. The larger
-uncertainties are the ones the intervals do not capture: the proportionality
-assumption, and the choice of model. A different seed or a different `k`
-draws the boundaries between topics differently (@sec-fitting), and moves
-dollars across them.
+The posterior intervals are narrow for the same reason as before. Summing
+over thousands of awards averages away the uncertainty in each. The
+intervals also leave out two sources of uncertainty that are probably
+larger, the proportionality assumption and the choice of model. A different
+seed or a different `k` draws the boundaries between topics differently
+(@sec-fitting), and moves dollars across them.
 
 ### Dollars by family
 
 Topics within a family share vocabulary and documents, so the boundaries
-between them are the least certain. Summing over families is more robust:
+between them are likely the least certain. Summing over families should be
+less sensitive to where those boundaries fall.
 
 ```{r}
 #| label: family-dollars
@@ -445,8 +456,9 @@ family_draws |>
 Software, data, and engineering takes two dollars in five. That is mostly
 the generic topics again: the family is where clustering put generic
 proposal language, engineering and testing, and cost and commercialization,
-since awards on every subject use them. Read its total as partly a measure
-of proposal language, and the other families' totals as somewhat too low.
+since awards on every subject use them. I would read its total as partly a
+measure of proposal language, and the other families' totals as somewhat
+too low.
 
 ### By agency and year
 
@@ -525,22 +537,25 @@ year_family_draws |>
 
 Yearly totals in a sample move with which awards happened to be sampled, and
 the posterior intervals do not account for that. For trends in spending,
-use the full corpus, or analyze shares of each year's dollars rather than
-totals.
+the full corpus, or shares of each year's dollars rather than totals, would
+be on firmer ground.
 
 ## Summary
 
+- There is no established way to bring metadata into an analysis. The
+  analyses here are examples, and the right ones for you depend on your
+  questions and your data.
 - Join `theta` to metadata with `tidy(model, matrix = "theta")` and a
   `left_join()`. Everything after that is ordinary data analysis.
-- Group means are a first look. Regression separates covariates that move
-  together.
+- Group means are a first look. Regression is one way to separate
+  covariates that move together.
 - `posterior()` draws carry the uncertainty in `theta` into any downstream
   analysis: repeat it per draw and combine with Rubin's rules. With thousands
   of documents the added uncertainty is often small, but check.
 - Dollars by topic, $\sum_d \theta_{dk} \times \text{amount}_d$, rest on the
-  assumption that language is proportional to money. Sum over topic families
-  for robustness, and remember that the intervals do not capture model
-  choice.
+  assumption that language is proportional to money. Summing over topic
+  families may be less sensitive to topic boundaries, and the intervals do
+  not capture model choice.
 
 So far every document we have analyzed was used to fit the model. The next
 chapter applies a fitted model to documents it has not seen.
