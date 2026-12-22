@@ -43,7 +43,7 @@ set.seed(1983)
 
 base_model <- tidylda(
   data = dtm_train,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -197,11 +197,11 @@ weight_results <- weight_sweep |>
 #| fig-cap: "Left: how far each topic moved from the base model, by prior weight (each dot is a topic). Right: R² of the updated model on the 2023 awards."
 #| fig-alt: >
 #|   Two charts sharing a horizontal axis of prior weights from 0.01 to 10,
-#|   then NA. On the left, topic drift falls as the weight rises: around 0.4
-#|   at 0.01, 0.25 at 0.1, 0.1 at 1, and 0.05 at 10. With NA, drift is
-#|   largest, around 0.55. On the right, R² on the 2023 awards falls as the
-#|   weight rises, from about 0.096 at 0.01 to 0.075 at 10, and is highest
-#|   with NA, about 0.1.
+#|   then NA. On the left, topic drift falls as the weight rises: around 0.5
+#|   at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.07 at 10. With NA, drift is
+#|   largest, around 0.6. On the right, R² on the 2023 awards falls as the
+#|   weight rises, from about 0.148 at 0.01 to 0.107 at 10, and is highest
+#|   with NA, about 0.154.
 library(patchwork)
 
 drift_plot <- weight_results |>
@@ -293,11 +293,13 @@ new_word_topics |>
 
 Each new word goes to the topic most likely to have produced it, given the
 documents it appears in. The prior for new words is flat and small, so the
-data place them. Most placements make sense: "deorbit" and "isam" (in-space
-servicing, assembly, and manufacturing) join the space topic, "molten salt"
-and "produced water" join the energy and carbon topic, and "synthetic
-biology" joins the cell biology topic. Abbreviations such as "fa" and "tn"
-are placed by the documents that use them, whatever they stand for.
+data place them. Most placements make sense: "hsv" joins the infection and
+vaccine topic, "molten salt" the heat and thermal topic, "produced water"
+the carbon topic, "deorbit" the control and propulsion topic, and "isam"
+(in-space servicing, assembly, and manufacturing) a topic about space and
+the Air Force. Abbreviations such as "fa" and "tn" are placed by the
+documents that use them, whatever they stand for: here "fa" lands in the
+food topic.
 
 ## Adding topics
 
@@ -339,7 +341,7 @@ your choice. `estimate_alpha`, by contrast, re-estimates `alpha` for every
 topic, because a new corpus can mix the topics in different proportions.
 
 The two new topics are small and less coherent than the old ones. One year of
-awards, already well described by 20 topics, leaves little for them. A new
+awards, already well described by 50 topics, leaves little for them. A new
 topic is most useful when a new subject actually arrives, which over a
 decade or more it does, and @sec-time-series adds one each year.
 

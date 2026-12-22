@@ -21,7 +21,7 @@ set.seed(1983)
 
 base_model <- tidylda(
   data = dtm_train,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
