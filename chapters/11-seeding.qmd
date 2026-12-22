@@ -166,11 +166,13 @@ seed_diagnostics |>
 #| fig-alt: >
 #|   Two dot plots of six subjects at three seed strengths. On the left, at
 #|   strength 1000 every seeded topic takes nearly all of its seed terms. At
-#|   strength 10 only quantum and opioids do; the other four take almost none.
-#|   At 100, quantum, PFAS, and opioids take nearly all of their seeds,
-#|   COVID-19 about half, and hypersonics and additive manufacturing few. On the right, the
-#|   seeded topics' share of the awards that use their seed terms is under 35%
-#|   everywhere, and highest for quantum, opioids, and PFAS.
+#|   strength 10, quantum, PFAS, and additive manufacturing take most of
+#|   theirs and the other three take almost none. At 100, PFAS takes all of
+#|   its seeds, opioids about two thirds, and the other four a quarter or
+#|   less; quantum and additive manufacturing take fewer than at strength 10.
+#|   On the right, the seeded topics' share of the awards that use their seed
+#|   terms is highest for PFAS, about half at strengths 10 and 100, and under
+#|   a third everywhere else.
 seed_diagnostics |>
   select(strength, subject, seed_tokens_taken, share_of_seed_awards) |>
   pivot_longer(c(seed_tokens_taken, share_of_seed_awards), names_to = "measure") |>
@@ -191,27 +193,30 @@ seed_diagnostics |>
   theme(legend.position = "top")
 ```
 
-The three strengths produce three different kinds of topic.
+The three strengths produce different kinds of topic.
 
-- **Weak seeds steer, at best.** At a strength of 10, four of the six seeded
+- **Weak seeds steer, at best.** At a strength of 10, three of the six seeded
   topics took almost none of their seed terms; the topic became something
-  else entirely, such as infection testing or RF. The other two, quantum and
-  opioids, did take their seeds, by becoming the natural subject the seeds
-  belong to: an optics topic that includes quantum, and a pain topic that
-  includes opioids. Those are real topics, and they account for a third and a
-  quarter of the awards that use their seeds. But they are not the narrow
-  subjects we asked for.
+  else entirely, such as patient care or machine learning. The other three,
+  quantum, PFAS, and additive manufacturing, did take their seeds, by
+  becoming the broader subject the seeds belong to: an optics and lasers
+  topic that includes quantum, a water and carbon topic that includes PFAS,
+  and a manufacturing topic. Those are real topics, and they account for a
+  sixth to a half of the awards that use their seeds. But except for
+  additive manufacturing, they are not the narrow subjects we asked for.
 - **Strong seeds make keyword counters.** At 1000, every seeded topic takes
   nearly all of its seed terms, and its top terms are the seeds. But most of
   these topics barely grow past them. In an award that mentions COVID once
   or twice, the COVID topic is a few tokens in two hundred, so it accounts for
-  only 6% of the awards that use its seeds. Such a topic is mostly a
+  only 8% of the awards that use its seeds. Such a topic is mostly a
   dictionary count in disguise.
-- **Between the two, results depend on the subject.** At 100, quantum, PFAS,
-  and opioids took nearly all of their seeds, and COVID-19 about half. The PFAS topic took all of its seeds and grew to
-  a quarter of the awards that mention PFAS, adding words such as "water"
-  and "treatment", but it also picked up unrelated words. Hypersonics and
-  additive manufacturing did not take their seeds at all.
+- **Between the two, results are unpredictable.** At 100, PFAS took all of
+  its seeds and opioids about two thirds, but quantum and additive
+  manufacturing took fewer of theirs than at a strength of 10. A weak or
+  moderate seed does not fix what a topic becomes; it tilts the sampler, and
+  where the topic ends up depends on which subject in the corpus it settles
+  into. Each strength here is one fit, so a different random seed could land
+  differently.
 
 The underlying reason is the size mismatch. The sampler assigns a word to a
 topic in proportion to how much that topic is used in the document *and* how
