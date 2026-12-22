@@ -159,7 +159,13 @@ topic_silhouette <- tibble(families = 2:12) |>
     })
   )
 
-topic_silhouette
+topic_silhouette |>
+  ggplot(aes(families, width)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  scale_x_continuous(breaks = 2:12) +
+  labs(x = "Number of families", y = "Average silhouette width") +
+  theme_guide()
 
 topic_peaks <- topic_silhouette |>
   filter(families > 2, width > lag(width), width > lead(width))

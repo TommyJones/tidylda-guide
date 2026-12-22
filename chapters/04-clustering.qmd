@@ -208,6 +208,9 @@ document_clusters <- tibble(
 count(document_clusters, cluster)
 ```
 
+The highest peak is at `r n_doc_clusters` clusters, so we cut the tree into
+`r n_doc_clusters`.
+
 What makes each cluster? Its average topic mixture:
 
 ```{r}
@@ -417,13 +420,27 @@ topic_silhouette <- tibble(families = 2:12) |>
       mean(silhouette(cutree(topic_tree, k = k), topic_distance(0.5))[, "sil_width"])
     })
   )
-
-topic_silhouette
 ```
 
-The widths are lower still, and again highest at two families, which split
-the five biomedical topics from the rest. Beyond that, the highest peak is at
-six families, though only just: four score almost the same.
+```{r}
+#| label: fig-topic-silhouette
+#| fig-cap: "The average silhouette width of the topic families, for each number of families from 2 to 12."
+#| fig-alt: >
+#|   A line of average silhouette width against the number of families. It is
+#|   highest at two families, about 0.07, falls to about 0.055 at four and
+#|   five, rises slightly at six, then falls steadily to about 0.03 at 12.
+topic_silhouette |>
+  ggplot(aes(families, width)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  scale_x_continuous(breaks = 2:12) +
+  labs(x = "Number of families", y = "Average silhouette width") +
+  theme_guide()
+```
+
+The widths are again highest at two families, which split the five biomedical
+topics from the rest. Beyond that, there is one peak, at six families, though
+four and five score almost the same.
 
 ```{r}
 #| label: topic-cut
@@ -435,7 +452,7 @@ n_families <- topic_peaks$families[which.max(topic_peaks$width)]
 n_families
 ```
 
-As with topics, the family names are written by hand and keyed to a term from
+So we cut the tree into `r n_families` families. As with topics, the family names are written by hand and keyed to a term from
 one member topic, in `R/sbir-labels.R`:
 
 ```{r}
