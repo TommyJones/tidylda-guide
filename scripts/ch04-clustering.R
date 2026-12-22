@@ -8,6 +8,7 @@
 library(tidyverse)
 library(tidytext)
 library(tidylda)
+library(cluster)
 library(ggdendro)
 library(patchwork)
 
@@ -36,19 +37,37 @@ document_distance <- dist(sqrt(model$theta)) / sqrt(2)
 
 document_tree <- hclust(document_distance, method = "ward.D2")
 
-tibble(
-  clusters = 2:31,
-  height = rev(document_tree$height)[1:30]
-) |>
-  ggplot(aes(clusters, height)) +
+segment(dendro_data(document_tree)) |>
+  ggplot() +
+  geom_segment(aes(x = x, y = y, xend = xend, yend = yend), linewidth = 0.2) +
+  labs(x = NULL, y = "Merge height") +
+  theme_guide() +
+  theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())
+
+doc_silhouette <- tibble(clusters = 2:30) |>
+  mutate(
+    width = map_dbl(clusters, \(k) {
+      mean(silhouette(cutree(document_tree, k = k), document_distance)[, "sil_width"])
+    })
+  )
+
+doc_silhouette |>
+  ggplot(aes(clusters, width)) +
   geom_line(color = okabe_ito[5]) +
   geom_point(color = okabe_ito[5]) +
-  labs(x = "Number of clusters", y = "Merge height") +
+  labs(x = "Number of clusters", y = "Average silhouette width") +
   theme_guide()
+
+doc_peaks <- doc_silhouette |>
+  filter(clusters > 2, width > lag(width), width > lead(width))
+
+n_doc_clusters <- doc_peaks$clusters[which.max(doc_peaks$width)]
+
+n_doc_clusters
 
 document_clusters <- tibble(
   award_id = rownames(model$theta),
-  cluster = cutree(document_tree, k = 12)
+  cluster = cutree(document_tree, k = n_doc_clusters)
 )
 
 count(document_clusters, cluster)
@@ -95,9 +114,12 @@ topic_over_docs <- topic_over_docs / rowSums(topic_over_docs)
 
 document_distance_topics <- as.matrix(dist(sqrt(topic_over_docs))) / sqrt(2)
 
+topic_distance <- function(w) {
+  as.dist(sqrt(w * word_distance^2 + (1 - w) * document_distance_topics^2))
+}
+
 cluster_topics <- function(w) {
-  combined <- sqrt(w * word_distance^2 + (1 - w) * document_distance_topics^2)
-  hclust(as.dist(combined), method = "ward.D2")
+  hclust(topic_distance(w), method = "ward.D2")
 }
 
 plot_tree <- function(tree, title) {
@@ -128,9 +150,27 @@ plot_tree(cluster_topics(1), "By words") +
 
 topic_tree <- cluster_topics(0.5)
 
+plot_tree(topic_tree, "Words and co-occurrence, weighted equally")
+
+topic_silhouette <- tibble(families = 2:12) |>
+  mutate(
+    width = map_dbl(families, \(k) {
+      mean(silhouette(cutree(topic_tree, k = k), topic_distance(0.5))[, "sil_width"])
+    })
+  )
+
+topic_silhouette
+
+topic_peaks <- topic_silhouette |>
+  filter(families > 2, width > lag(width), width > lead(width))
+
+n_families <- topic_peaks$families[which.max(topic_peaks$width)]
+
+n_families
+
 topic_families <- tibble(
   topic = as.numeric(topic_tree$labels),
-  cluster = cutree(topic_tree, k = 6)
+  cluster = cutree(topic_tree, k = n_families)
 ) |>
   name_families(model, clusters = _) |>
   left_join(topic_labels, by = "topic")
