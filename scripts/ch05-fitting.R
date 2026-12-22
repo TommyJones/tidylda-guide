@@ -21,7 +21,7 @@ set.seed(1983)
 fit_time <- system.time(
   model <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
@@ -51,7 +51,7 @@ set.seed(1983)
 
 short_model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 200,
   burnin = 150,
   calc_r2 = TRUE,
@@ -71,18 +71,24 @@ set.seed(1983)
 
 last_draw_model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   calc_r2 = TRUE,
   verbose = FALSE
 )
 
+# The share of a topic's words that never had a token in it, and so have
+# only the prior: they all sit at the smallest value in the topic's row
+share_prior_only <- function(beta) {
+  mean(sweep(beta, 1, apply(beta, 1, min), "/") < 1 + 1e-6)
+}
+
 tibble(
   burnin = c("none (last draw)", "800 (average of 200)"),
   r2 = c(last_draw_model$r2, model$r2),
-  share_of_beta_near_zero = c(
-    mean(last_draw_model$beta < 1e-6),
-    mean(model$beta < 1e-6)
+  share_of_beta_prior_only = c(
+    share_prior_only(last_draw_model$beta),
+    share_prior_only(model$beta)
   )
 )
 
@@ -104,7 +110,7 @@ set.seed(1983)
 threaded_time <- system.time(
   threaded_model <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
@@ -124,7 +130,7 @@ for (seed in c(1, 2)) {
 
   other_seeds[[seed]] <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     threads = 4,

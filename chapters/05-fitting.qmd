@@ -36,7 +36,7 @@ set.seed(1983)
 fit_time <- system.time(
   model <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
@@ -142,9 +142,9 @@ fluctuations, the sampler has left its start behind.
 #| fig-alt: >
 #|   Two line charts. On the left, the log joint rises steeply over the first
 #|   hundred iterations and then flattens. On the right, zoomed in from
-#|   iteration 200, it keeps rising, by about 35,000, until about iteration
-#|   650, then creeps up by a few thousand more, with fluctuations, through
-#|   the burn-in line at 800 and to 1,000.
+#|   iteration 200, it rises by about 60,000 by iteration 650, then keeps
+#|   rising more slowly, by about 10,000, with fluctuations, through the
+#|   burn-in line at 800 and to 1,000.
 trace_plot <- function(from) {
   model$log_likelihood |>
     filter(iteration >= from) |>
@@ -160,11 +160,14 @@ trace_plot(0) + trace_plot(200)
 ```
 
 The climb is steep for the first hundred iterations, then slow. The zoomed
-panel shows it still creeping upward after 650, by a few thousand on a scale
-of six million, which is about the size of the iteration-to-iteration noise.
-That is close enough to flat for this book's purposes. For a published
-analysis, it would be worth running longer and checking that the topics do
-not change.
+panel shows that it has not stopped: after 650 it is still rising, by about
+10,000 on a scale of six million, faster than the iteration-to-iteration
+noise. This model has not quite converged. A separate run of 3,000
+iterations levels off at around 2,000, with an R² of 0.125 instead of 0.121,
+and mean coherence of 0.146 instead of 0.150: the extra iterations change the
+summaries only a little. To keep the fits in this book quick, we stay with
+1,000 iterations. For a published analysis, run until the trace is flat,
+here about 2,000, and check that the topics you report do not change.
 
 ::: {.callout-tip}
 ## Neither log likelihood can choose a model
@@ -184,7 +187,7 @@ set.seed(1983)
 
 short_model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 200,
   burnin = 150,
   calc_r2 = TRUE,
@@ -203,8 +206,9 @@ tibble(
 
 Both measures, explained in the next section, are worse for the short run.
 The sampler's iterations are cheap, but each one does less work than a Gibbs
-iteration, so it needs more of them. A thousand is a reasonable default for a
-corpus of this size. Check the trace before trusting a run.
+iteration, so it needs more of them. How many depends on the corpus and on
+`k`: more topics take longer to settle. Check the trace before trusting a
+run.
 
 And what does averaging buy? The same model with no burn-in uses the last
 iteration alone:
@@ -215,24 +219,31 @@ set.seed(1983)
 
 last_draw_model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   calc_r2 = TRUE,
   verbose = FALSE
 )
 
+# The share of a topic's words that never had a token in it, and so have
+# only the prior: they all sit at the smallest value in the topic's row
+share_prior_only <- function(beta) {
+  mean(sweep(beta, 1, apply(beta, 1, min), "/") < 1 + 1e-6)
+}
+
 tibble(
   burnin = c("none (last draw)", "800 (average of 200)"),
   r2 = c(last_draw_model$r2, model$r2),
-  share_of_beta_near_zero = c(
-    mean(last_draw_model$beta < 1e-6),
-    mean(model$beta < 1e-6)
+  share_of_beta_prior_only = c(
+    share_prior_only(last_draw_model$beta),
+    share_prior_only(model$beta)
   )
 )
 ```
 
-The fit is a little worse, and more than twice as many word probabilities are
-effectively zero. A word that happened to have no tokens in a topic at the
+The fit is a little worse, and far more word probabilities carry nothing but
+the prior: about nine in ten of a topic's words in the last draw, against
+about a quarter averaged over 200 iterations. A word that happened to have no tokens in a topic at the
 final iteration gets only its prior; averaged over 200 iterations, it gets
 credit for every time it was there. Always set `burnin`.
 
@@ -315,13 +326,16 @@ Coherence and prevalence together give a map of a model's topics:
 
 ```{r}
 #| label: fig-quality
+#| fig-height: 8
 #| fig-cap: "Each topic's coherence against its prevalence."
 #| fig-alt: >
-#|   A scatter plot of 20 labeled topics. Most have coherence between 0.1 and
-#|   0.2 and prevalence between 3% and 7%. Drugs and therapeutics and Air
-#|   Force missions have the highest coherence, near 0.3. Engineering and
-#|   testing, software and cybersecurity, space, and diagnostics have the
-#|   lowest, under 0.08.
+#|   A scatter plot of 50 labeled topics. Prevalence runs from about 1% to
+#|   4%, and half the topics have coherence between 0.09 and 0.18. AI and
+#|   robotics, drugs and clinical trials, cancer, patient care, machine
+#|   learning, and Air Force missions have the highest coherence, above 0.3.
+#|   Protection and equipment is the lowest, under 0.04, and undersea
+#|   systems, wearable devices, chemical analysis, and engineering and
+#|   testing are under 0.07.
 model$summary |>
   left_join(topic_labels, by = "topic") |>
   ggplot(aes(prevalence / 100, coherence, label = label)) +
@@ -332,12 +346,12 @@ model$summary |>
   theme_guide()
 ```
 
-The least coherent topics are the broad ones we met in chapter 3. Engineering
-and testing, and software and cybersecurity, have top words such as "design",
-"system", and "data" that are spread across every kind of award. The most
-coherent are drugs and therapeutics, a tight vocabulary, and Air Force
-missions, whose top words "air", "force", and "air force" occur together by
-construction. Coherence is useful for spotting weak topics. It is not a
+The least coherent topics are broad ones. Engineering and testing, and
+protection and equipment, have top words such as *design*, *testing*,
+*solution*, and *time* that are spread across every kind of award. The most
+coherent have tight vocabularies, such as AI and robotics, and drugs and
+clinical trials, or top words that occur together by construction, such as
+*air*, *force*, and *air force*. Coherence is useful for spotting weak topics. It is not a
 substitute for reading them.
 
 ## Seeds and reproducibility
@@ -354,7 +368,7 @@ set.seed(1983)
 threaded_time <- system.time(
   threaded_model <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
@@ -386,7 +400,7 @@ for (seed in c(1, 2)) {
 
   other_seeds[[seed]] <- tidylda(
     data = dtm,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     threads = 4,
@@ -419,15 +433,18 @@ nearest_distinct <- min(within_model[upper.tri(within_model)])
 
 ```{r}
 #| label: fig-seeds
-#| fig-height: 6
+#| fig-height: 11
 #| fig-cap: "For each topic, the Hellinger distance to its closest topic in models fitted with two other seeds. The dashed line is the distance between the two most similar distinct topics within one model."
 #| fig-alt: >
-#|   A dot plot with 20 topics as rows and two dots per row, one per seed.
-#|   Materials, cell biology, and drugs have close matches in both other
-#|   models, with distances between 0.15 and 0.28. Neuroscience, aircraft, and
-#|   engineering have their closest matches between 0.49 and 0.58 in both.
-#|   Lasers, RF, and energy match closely in one model and poorly in the
-#|   other. Every dot is to the left of the dashed line near 0.68.
+#|   A dot plot with 50 topics as rows and two dots per row, one per seed.
+#|   Simulation and modeling, manufacturing, Air Force missions, and space
+#|   have close matches in both other models, with distances between 0.20 and
+#|   0.25. Software platforms, chemical analysis, and hardware for harsh
+#|   environments have their closest matches beyond 0.57 in both. Radiation
+#|   and detectors, infectious disease, and diagnostics match closely in one
+#|   model and less well in the other. Every dot is to the left of the dashed
+#|   line near 0.67 except the two for protection and equipment, which are
+#|   just to its right.
 closest_match |>
   left_join(topic_labels, by = "topic") |>
   mutate(label = fct_reorder(label, distance)) |>
@@ -440,14 +457,16 @@ closest_match |>
   theme_guide()
 ```
 
-Every topic has a match in both other models that is closer than any two
-distinct topics in one model, so no topic is an accident of the seed. But the
-matches vary a lot. Topics with a distinctive vocabulary, such as materials,
-cell biology, and drugs, reappear nearly unchanged. Broad topics such as
-engineering and testing shift, because there are many roughly equally good
-ways to divide the generic parts of the corpus. And some topics, such as
-lasers and RF, reappear in one model but are divided differently in the
-other.
+All but one topic has a match in both other models that is closer than the
+two most similar distinct topics within one model. The exception is
+protection and equipment, which is also the least coherent topic in the
+model. The matches vary a lot. Topics with a distinctive vocabulary, such as
+simulation and modeling, manufacturing, Air Force missions, and space,
+reappear nearly unchanged. Broad topics such as software platforms and
+hardware for harsh environments shift, because there are many roughly
+equally good ways to divide the generic parts of the corpus. And some topics,
+such as radiation and detectors, or infectious disease, reappear closely in
+one model but are divided differently in the other.
 
 This has two consequences for research. Report the seed, so others can
 reproduce your model exactly. And before drawing a conclusion from a
@@ -458,14 +477,14 @@ uses stability across seeds as one criterion for choosing `k`.
 
 | Setting or output | What it does | Guidance |
 |---|---|---|
-| `iterations` | Passes over every token | 1,000 is a reasonable start; check the trace |
+| `iterations` | Passes over every token | Run until the trace is flat; more topics need more |
 | `burnin` | Iterations discarded before averaging | Always set it; leave a margin past where the trace flattens |
 | `log_likelihood` | Convergence trace | Read `log_joint`; never compare models with it |
 | `calc_likelihood` | How often the trace is recorded | Default 10; 0 turns it off; does not change the model |
-| `calc_r2` | Variance in word counts explained | Low in absolute terms; useful for comparisons |
+| `calc_r2` | Variance in word counts explained | Compare models fit to the same data |
 | `summary$coherence` | Do a topic's top words co-occur? | Flags weak topics; still read them |
 | `set.seed()` | Reproducibility | Report it; check key topics across seeds |
 | `threads` | Parallel workers | Results identical at any count |
 
-We have taken `k = 20` and the default priors for granted. The next chapter
+We have taken `k = 50` and the default priors for granted. The next chapter
 questions both.
