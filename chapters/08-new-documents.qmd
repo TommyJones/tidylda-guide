@@ -59,7 +59,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm_train,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -183,8 +183,9 @@ recovery |>
 #| fig-height: 3.5
 #| fig-cap: "Hellinger distance between each training award's fitted theta and its predicted theta, by prediction method."
 #| fig-alt: >
-#|   Two histograms. Distances for the Metropolis-Hastings method cluster near
-#|   0.1. Distances for the dot method cluster near 0.4, far to the right.
+#|   Two histograms. Distances for the Metropolis-Hastings method cluster
+#|   between 0.1 and 0.15. Distances for the dot method cluster near 0.4, far
+#|   to the right.
 recovery |>
   ggplot(aes(distance)) +
   geom_histogram(binwidth = 0.02, fill = okabe_ito[5]) +
@@ -369,14 +370,15 @@ theta_train_mh <- predict(
 
 ```{r}
 #| label: fig-shift
-#| fig-height: 6
+#| fig-height: 11
 #| fig-cap: "Each topic's average share of the training awards (2019 to 2022) and of the 2023 awards, both predicted with the sampler. Topics are named by their top three terms."
 #| fig-alt: >
-#|   A dot plot with 20 topics as rows and two dots per row, one for the
-#|   training years and one for 2023. Most topics differ by half a point to a
-#|   point. The topic led by data, learning, and machine rises the most, from
-#|   about 7.4% to 8.9%. The topic led by laser, quantum, and power falls the
-#|   most, from about 6.6% to 5.3%.
+#|   A dot plot with 50 topics as rows and two dots per row, one for the
+#|   training years and one for 2023. Most topics differ by less than half a
+#|   point. The topic led by air, force, and air force rises the most, from
+#|   about 2.8% to 4.0%, followed by the topic led by carbon, co2, and
+#|   process, from about 1.9% to 2.8%. The topic led by laser, optical, and
+#|   quantum falls the most, from about 2.7% to 2.0%.
 top_three <- model$summary |>
   mutate(name = map_chr(str_split(top_terms, ", "), \(terms) paste(terms[1:3], collapse = ", ")))
 
@@ -395,9 +397,12 @@ bind_rows(
   theme(legend.position = "top")
 ```
 
-The machine learning topic grew by about a point and a half between the
-training years and 2023, and the laser and quantum topic shrank by about as
-much, continuing the trends in @sec-metadata. These are changes in how much
+Most topics move by less than half a point between the training years and
+2023. The largest gains are about a point, in a topic about the Air Force
+and military personnel and a topic about carbon and CO₂; the laser, optical,
+and quantum topic loses the most. This model was fit to 2019 to 2022 only,
+so its topics are not quite the same as those in @sec-metadata, and its
+changes should not be read as the same trends. They are changes in how much
 of the program each topic accounts for. The topics themselves are held fixed
 by `predict()`, and the held-out R² says they still fit 2023 well. Over
 decades they would not: new subjects appear, and the language of old ones
