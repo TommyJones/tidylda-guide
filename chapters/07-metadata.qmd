@@ -40,7 +40,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -106,10 +106,10 @@ the companies whose Phase I succeeded. Do they talk about different things?
 
 ```{r}
 #| label: fig-phase
-#| fig-height: 6
+#| fig-height: 11
 #| fig-cap: "Average share of an award devoted to each topic, Phase I against Phase II."
 #| fig-alt: >
-#|   A dot plot with 20 topics as rows and two dots per row, one per phase.
+#|   A dot plot with 50 topics as rows and two dots per row, one per phase.
 #|   For most topics the two dots nearly coincide. The largest gaps are
 #|   described in the text.
 phase_means <- theta |>
@@ -138,10 +138,11 @@ phase_means |>
   head(5)
 ```
 
-Phase II awards are, on average, a little more about Air Force missions and
-about engineering and testing, the language of building and evaluating
-prototypes. Phase I awards are a little more about materials, energy, and
-chemistry. The differences are a point or two at most. Comparisons of means like this one are a good first look, but
+Phase II awards are, on average, a little more about drugs and clinical
+trials, and about engineering and testing, the language of building and
+evaluating prototypes. Phase I awards are a little more about drug
+discovery, materials, and carbon and fuels. The differences are about a
+percentage point at most. Comparisons of means like this one are a good first look, but
 they confound everything that differs between the groups. Phase II awards are
 not spread across agencies in the same way as Phase I awards, so some of the
 gap could be an agency difference. Regression separates them.
@@ -171,7 +172,7 @@ theta_draws
 ```
 
 That is `r scales::comma(nrow(theta_draws))` rows: 100 draws of
-20 topics for 5,000 awards. Now 2,000 regressions, one per draw per topic:
+50 topics for 5,000 awards. Now 5,000 regressions, one per draw per topic:
 
 ```{r}
 #| label: regressions
@@ -232,15 +233,15 @@ accurate than the normal approximation used here.
 
 ```{r}
 #| label: fig-trends
-#| fig-height: 6
+#| fig-height: 11
 #| fig-cap: "Change in each topic's share of an award per year, 2019 to 2023, controlling for agency and phase, with 95% intervals combining sampling and posterior uncertainty."
 #| fig-alt: >
-#|   A point-range chart of 20 topics. Air Force missions, space, and markets
-#|   and supply have intervals entirely above zero, each growing by about a
-#|   quarter of a percentage point per year; water, carbon, and chemistry
-#|   grows by as much, with an interval that just touches zero. Lasers, RF,
-#|   and engineering and testing have intervals entirely below zero, lasers
-#|   falling by about 0.4 points per year. The rest overlap zero.
+#|   A point-range chart of 50 topics. AI and robotics grows the most, by
+#|   about a third of a percentage point per year, followed by space, water
+#|   and recycling, and maintenance and digital twins, all with intervals
+#|   above zero. RF and antennas, simulation and modeling, Air Force
+#|   missions, and navigation and control have intervals below zero, RF
+#|   falling by about 0.3 points per year. The rest overlap zero.
 year_trends |>
   ggplot(aes(estimate, fct_reorder(label, estimate))) +
   geom_vline(xintercept = 0, color = "gray50") +
@@ -250,10 +251,13 @@ year_trends |>
   theme_guide()
 ```
 
-A handful of topics changed beyond what sampling noise can explain. Air Force
-missions, space, and markets and supply each gained about a quarter of a
-percentage point of the average award per year; lasers, RF, and engineering
-and testing lost ground. Five years is a short window, and @sec-time-series
+A handful of topics changed beyond what sampling noise can explain. AI and
+robotics gained about a third of a percentage point of the average award per
+year, and space, water and recycling, and maintenance and digital twins
+gained smaller amounts. RF and antennas, simulation and modeling, Air Force
+missions, and navigation and control lost ground. With 50 topics, two or
+three 95% intervals would clear zero by chance alone, so any one of these
+could be a false positive. Five years is a short window, and @sec-time-series
 looks at forty.
 
 How much did the posterior draws add?
@@ -364,14 +368,15 @@ dollars <- dollars |>
 
 ```{r}
 #| label: fig-dollars
-#| fig-height: 6
+#| fig-height: 11
 #| fig-cap: "Estimated dollars by topic across the 5,000 sampled awards, with 95% posterior intervals."
 #| fig-alt: >
-#|   A point-range chart of 20 topics, sorted by dollars. Drugs and
-#|   therapeutics is highest, at about 240 million dollars, followed by
-#|   engineering and testing, machine learning, and Air Force missions at about
-#|   200 million each. Training and education is lowest, under 80 million.
-#|   The intervals are barely wider than the points.
+#|   A point-range chart of 50 topics, sorted by dollars. Drugs and clinical
+#|   trials is highest, at about 130 million dollars, followed by engineering
+#|   and testing at about 110 million and patient care, drug discovery, and
+#|   simulation and modeling at about 80 to 85 million. Most topics fall
+#|   between 40 and 70 million. Batteries, pain, and opioids is lowest, at
+#|   about 34 million. The intervals are barely wider than the points.
 dollars |>
   ggplot(aes(dollars, fct_reorder(label, dollars))) +
   geom_pointrange(aes(xmin = low, xmax = high), color = okabe_ito[5]) +
@@ -428,11 +433,13 @@ Breaking the totals down shows where each family's money comes from:
 #| fig-height: 4.5
 #| fig-cap: "Estimated dollars by topic family, divided by funding agency."
 #| fig-alt: >
-#|   A stacked horizontal bar chart of six topic families. Biomedicine is
-#|   funded almost entirely by Health and Human Services. Software, AI, and
-#|   defense operations, and sensing, electronics, and photonics, are funded
+#|   A stacked horizontal bar chart of six topic families. Biomedicine, the
+#|   largest at about 740 million dollars, is funded mostly by Health and
+#|   Human Services, with a sizable share from Defense. Software, AI, and
+#|   defense operations, and aerospace, sensing, and navigation, are funded
 #|   mostly by Defense. Energy, materials, and environment draws on Defense,
-#|   Energy, and others. Aerospace and engineering is mostly Defense, then NASA.
+#|   Energy, Health and Human Services, and others. Health and education
+#|   services is the smallest, mostly Health and Human Services.
 theta |>
   left_join(select(topic_families, topic, family), by = "topic") |>
   group_by(family, agency) |>
@@ -460,8 +467,9 @@ And over time, with posterior intervals on each year's total:
 #|   Six small line charts, one per family, from 2019 to 2023. Most move up
 #|   and down by tens of millions of dollars from year to year. Biomedicine
 #|   falls from about 175 million in 2020 to about 115 million in 2023, and
-#|   software, AI, and defense operations jumps in 2022. The posterior
-#|   intervals are so narrow that they are barely visible.
+#|   software, AI, and defense operations jumps from about 100 million in 2021
+#|   to about 145 million in 2022. The posterior intervals are so narrow that
+#|   they are barely visible.
 year_family_draws <- theta_draws |>
   rename(award_id = document) |>
   left_join(covariates, by = "award_id") |>
