@@ -5,9 +5,10 @@ topics `k`, and the two priors, `alpha` and `eta`. We have used `k = 20`,
 `alpha = 0.1`, and `eta = 0.05` throughout without asking where they came
 from. This chapter asks.
 
-For `k`, the honest answer is that no statistic will choose it for you. A
-sweep over `k` shows the trade-offs, and the choice depends on what the topics
-are for. For the priors, tidylda can do better than a guess: it can estimate
+For `k`, there is no agreed-upon statistic that will choose it for you. How
+to choose `k` from the data is still an open research question. For now, a
+sweep over `k` shows the trade-offs, and the choice depends on what the
+topics are for. For the priors, tidylda can do better than a guess: it can estimate
 them from the data.
 
 ## The model
