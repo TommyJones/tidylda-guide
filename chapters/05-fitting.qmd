@@ -255,12 +255,14 @@ accounts for. `calc_r2 = TRUE` computes it:
 model$r2
 ```
 
-An R² of `r round(model$r2, 3)` may look alarming if you are used to
-regression. It is typical for topic models of real text. Word counts are
-dominated by noise: whether an abstract says "battery" four times or six
-depends on the author, not the subject. What R² is good for is comparison:
-the same corpus with different preprocessing, different `k`, or different
-priors.
+Our model's R² is `r round(model$r2, 3)`. R² for a topic model behaves
+like R² in regression: the more variance in the data, the lower R² will be
+for a model of any given quality. Short documents, for example, have noisier
+word counts and tend to give lower R². So an R² on its own says little.
+Also like regression, R² is most useful for comparing models fit to the same
+data, such as the same document-term matrix with different `k` or different
+priors. Failing that, compare models within the same domain, such as the
+same corpus prepared in different ways.
 
 ### Probabilistic coherence
 
