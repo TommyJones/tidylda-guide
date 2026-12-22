@@ -564,10 +564,19 @@ window.Quarto = {
    
   <ul>
   <li><a href="#the-model" id="toc-the-model" class="nav-link active" data-scroll-target="#the-model"><span class="header-section-number">6.1</span> The model</a></li>
-  <li><a href="#sweeping-k" id="toc-sweeping-k" class="nav-link" data-scroll-target="#sweeping-k"><span class="header-section-number">6.2</span> Sweeping <code>k</code></a></li>
-  <li><a href="#what-the-priors-do" id="toc-what-the-priors-do" class="nav-link" data-scroll-target="#what-the-priors-do"><span class="header-section-number">6.3</span> What the priors do</a></li>
-  <li><a href="#estimating-the-priors" id="toc-estimating-the-priors" class="nav-link" data-scroll-target="#estimating-the-priors"><span class="header-section-number">6.4</span> Estimating the priors</a></li>
-  <li><a href="#an-asymmetric-alpha" id="toc-an-asymmetric-alpha" class="nav-link" data-scroll-target="#an-asymmetric-alpha"><span class="header-section-number">6.5</span> An asymmetric <code>alpha</code></a></li>
+  <li><a href="#searching-k-and-the-priors-together" id="toc-searching-k-and-the-priors-together" class="nav-link" data-scroll-target="#searching-k-and-the-priors-together"><span class="header-section-number">6.2</span> Searching <code>k</code> and the priors together</a></li>
+  <li><a href="#the-number-of-topics" id="toc-the-number-of-topics" class="nav-link" data-scroll-target="#the-number-of-topics"><span class="header-section-number">6.3</span> The number of topics</a>
+  <ul class="collapse">
+  <li><a href="#fit-and-interpretability" id="toc-fit-and-interpretability" class="nav-link" data-scroll-target="#fit-and-interpretability"><span class="header-section-number">6.3.1</span> Fit and interpretability</a></li>
+  </ul></li>
+  <li><a href="#the-priors" id="toc-the-priors" class="nav-link" data-scroll-target="#the-priors"><span class="header-section-number">6.4</span> The priors</a>
+  <ul class="collapse">
+  <li><a href="#what-the-priors-do" id="toc-what-the-priors-do" class="nav-link" data-scroll-target="#what-the-priors-do"><span class="header-section-number">6.4.1</span> What the priors do</a></li>
+  <li><a href="#the-priors-change-with-k" id="toc-the-priors-change-with-k" class="nav-link" data-scroll-target="#the-priors-change-with-k"><span class="header-section-number">6.4.2</span> The priors change with <code>k</code></a></li>
+  <li><a href="#sec-estimating-priors" id="toc-sec-estimating-priors" class="nav-link" data-scroll-target="#sec-estimating-priors"><span class="header-section-number">6.4.3</span> Estimating the priors</a></li>
+  <li><a href="#an-asymmetric-alpha" id="toc-an-asymmetric-alpha" class="nav-link" data-scroll-target="#an-asymmetric-alpha"><span class="header-section-number">6.4.4</span> An asymmetric <code>alpha</code></a></li>
+  </ul></li>
+  <li><a href="#choosing-a-model-for-this-book" id="toc-choosing-a-model-for-this-book" class="nav-link" data-scroll-target="#choosing-a-model-for-this-book"><span class="header-section-number">6.5</span> Choosing a model for this book</a></li>
   <li><a href="#when-to-estimate" id="toc-when-to-estimate" class="nav-link" data-scroll-target="#when-to-estimate"><span class="header-section-number">6.6</span> When to estimate</a></li>
   <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">6.7</span> Summary</a></li>
   </ul>
@@ -596,10 +605,11 @@ window.Quarto = {
 </header>
 
 
-<p>Three settings shape an LDA model before it sees any data: the number of topics <code>k</code>, and the two priors, <code>alpha</code> and <code>eta</code>. We have used <code>k = 20</code>, <code>alpha = 0.1</code>, and <code>eta = 0.05</code> throughout without asking where they came from. This chapter asks.</p>
-<p>For <code>k</code>, there is no agreed-upon statistic that will choose it for you. How to choose <code>k</code> from the data is still an open research question. For now, a sweep over <code>k</code> shows the trade-offs, and the choice depends on what the topics are for. For the priors, tidylda can do better than a guess: it can estimate them from the data.</p>
+<p>Three settings shape an LDA model before it sees any data: the number of topics <code>k</code>, and the two priors, <code>alpha</code> and <code>eta</code>. Chapters 2 to 5 used <code>k = 50</code>, <code>alpha = 0.1</code>, and <code>eta = 0.05</code>. This chapter shows where 50 came from and looks at the priors.</p>
+<p>There is no established method for choosing these settings. No agreed-upon statistic will choose them for you, and how to choose them from the data is still an open research question. One thing can be said with confidence: <code>k</code> and the priors work together. Priors that suit 20 topics do not suit 200, so a comparison of values of <code>k</code> under fixed priors is partly a comparison of how well those priors suit each <code>k</code>. So we search them together, estimating the priors at every <code>k</code>. To explain them, the chapter then takes the number of topics and the priors in turn.</p>
 <section id="the-model" class="level2" data-number="6.1">
 <h2 data-number="6.1" class="anchored" data-anchor-id="the-model"><span class="header-section-number">6.1</span> The model</h2>
+<p>The same model as chapters 3 to 5:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
@@ -619,7 +629,7 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">50</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
@@ -630,259 +640,354 @@ window.Quarto = {
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>topic_labels <span class="ot">&lt;-</span> <span class="fu">label_topics</span>(model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="sweeping-k" class="level2" data-number="6.2">
-<h2 data-number="6.2" class="anchored" data-anchor-id="sweeping-k"><span class="header-section-number">6.2</span> Sweeping <code>k</code></h2>
-<p>We fit models with 5 to 60 topics, two seeds each. This takes several minutes; each fit is independent, so it is easy to run them in parallel instead, with <code>threads = 1</code> inside each (<a href="14-scaling.html" class="quarto-xref"><span>Chapter 14</span></a>).</p>
+<section id="searching-k-and-the-priors-together" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="searching-k-and-the-priors-together"><span class="header-section-number">6.2</span> Searching <code>k</code> and the priors together</h2>
+<p>We fit models with 5 to 300 topics, three seeds each, with <code>alpha</code> and <code>eta</code> estimated from the data as the sampler runs (<a href="#sec-estimating-priors" class="quarto-xref"><span>Section 6.4.3</span></a> explains how). Every fit starts from the default priors and runs 2,000 iterations, re-estimating the priors every 10 until burn-in ends at 1,600. That is 81 fits, about half an hour of computing with the three seeds running side by side on a 24-core machine, so a separate script, <a href="https://github.com/TommyJones/tidylda-guide/blob/main/scripts/sweep-k.R"><code>scripts/sweep-k.R</code></a>, runs them, and the chapter loads the results. The heart of the script, for one seed:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>sweep <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(<span class="at">k =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">60</span>), <span class="at">seed =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>sweep<span class="sc">$</span>model <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">"list"</span>, <span class="fu">nrow</span>(sweep))</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(sweep))) {</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(sweep<span class="sc">$</span>seed[i])</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  sweep<span class="sc">$</span>model[[i]] <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> sweep<span class="sc">$</span>k[i],</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">c</span>(<span class="fu">seq</span>(<span class="dv">5</span>, <span class="dv">100</span>, <span class="at">by =</span> <span class="dv">5</span>), <span class="dv">110</span>, <span class="dv">125</span>, <span class="dv">150</span>, <span class="dv">175</span>, <span class="dv">200</span>, <span class="dv">250</span>, <span class="dv">300</span>)) {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> k,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">2000</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">1600</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="fl">0.1</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> <span class="fl">0.05</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_alpha =</span> <span class="dv">10</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">8</span>,</span>
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
 <span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>For each model we record R² and mean coherence (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). We also measure <strong>stability</strong>: how closely each topic in one seed’s model is matched by a topic in the other seed’s, using <code>hellinger_between()</code> from chapter 5, which lives in <code>R/helpers.R</code>. Lower is more stable.</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>stability <span class="ot">&lt;-</span> sweep <span class="sc">|&gt;</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">instability =</span> {</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>      distance <span class="ot">&lt;-</span> <span class="fu">hellinger_between</span>(model[[<span class="dv">1</span>]]<span class="sc">$</span>beta, model[[<span class="dv">2</span>]]<span class="sc">$</span>beta)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(<span class="fu">c</span>(<span class="fu">apply</span>(distance, <span class="dv">1</span>, min), <span class="fu">apply</span>(distance, <span class="dv">2</span>, min)))</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>sweep_metrics <span class="ot">&lt;-</span> sweep <span class="sc">|&gt;</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">r2 =</span> <span class="fu">map_dbl</span>(model, <span class="st">"r2"</span>),</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">map_dbl</span>(model, \(m) <span class="fu">mean</span>(m<span class="sc">$</span>summary<span class="sc">$</span>coherence))</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">r2 =</span> <span class="fu">mean</span>(r2), <span class="at">coherence =</span> <span class="fu">mean</span>(coherence)) <span class="sc">|&gt;</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(stability, <span class="at">by =</span> <span class="st">"k"</span>)</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>sweep_metrics</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 4</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       k     r2 coherence instability</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;  &lt;dbl&gt;     &lt;dbl&gt;       &lt;dbl&gt;</span></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     5 0.0432     0.140       0.316</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    10 0.0600     0.142       0.261</span></span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    20 0.0814     0.151       0.370</span></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    30 0.0973     0.154       0.403</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    40 0.109      0.143       0.448</span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6    60 0.131      0.152       0.437</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Keep R², the estimated priors, the log likelihood, and each topic's</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="co"># coherence, prevalence, and beta</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>sweep_metrics <span class="sc">|&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>k, <span class="at">names_to =</span> <span class="st">"metric"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">metric =</span> <span class="fu">factor</span>(</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>      metric,</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"r2"</span>, <span class="st">"coherence"</span>, <span class="st">"instability"</span>),</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"R²"</span>, <span class="st">"Mean coherence"</span>, <span class="st">"Instability (lower is better)"</span>)</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, value)) <span class="sc">+</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> metric, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>sweep <span class="ot">&lt;-</span> <span class="fu">load_result</span>(<span class="st">"k-sweep.rds"</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>sweep<span class="sc">$</span>runs</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 81 × 6</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        k  seed     r2 alpha_sum    eta log_likelihood</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;dbl&gt; &lt;int&gt;  &lt;dbl&gt;     &lt;dbl&gt;  &lt;dbl&gt;          &lt;dbl&gt;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1     5     1 0.0445     0.539 0.173       -5608113.</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2     5     2 0.0429     0.634 0.166       -5612639.</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3     5     3 0.0445     0.536 0.173       -5608131.</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4    10     1 0.0608     0.912 0.102       -5492059.</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5    10     2 0.0602     0.947 0.0990      -5494745.</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6    10     3 0.0612     0.918 0.101       -5493948.</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7    15     1 0.0725     1.56  0.0625      -5430919.</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8    15     2 0.0716     1.47  0.0652      -5431667.</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9    15     3 0.0716     1.56  0.0622      -5433220.</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10    20     1 0.0814     1.85  0.0486      -5385843.</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 71 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The range is wide on purpose. Over a narrow range, a measure can look flat or still rising, and the place where it peaks or turns down stays out of view.</p>
+</section>
+<section id="the-number-of-topics" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="the-number-of-topics"><span class="header-section-number">6.3</span> The number of topics</h2>
+<p>Several measures are in common use. Each measures something different, and none is established as the way to choose <code>k</code>.</p>
+<ul>
+<li><strong>Log likelihood</strong> of the training data: how much probability the model gives the corpus it was fit to. Held-out likelihood and perplexity, computed on documents the model did not see, are common variants. tidylda does not compute them, but <a href="08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a> shows how to hold documents out.</li>
+<li><strong>R²</strong> (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>): the share of the variation in word counts the model explains.</li>
+<li><strong>Probabilistic coherence</strong> (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>): whether each topic’s top words appear together in documents.</li>
+<li><strong>Stability</strong>: whether a topic reappears when the model is fit with another seed. For each topic we take the Hellinger distance to its closest match in each other seed’s model with the same <code>k</code>, and average them. Lower is more stable.</li>
+</ul>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>sweep_metrics <span class="ot">&lt;-</span> sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k, seed) <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">mean</span>(coherence),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">instability =</span> <span class="fu">mean</span>(match_distance),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(sweep<span class="sc">$</span>runs, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"k"</span>, <span class="st">"seed"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(log_likelihood, r2, coherence, instability), mean))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>sweep_metrics <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>k, <span class="at">names_to =</span> <span class="st">"metric"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">metric =</span> <span class="fu">factor</span>(</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>      metric,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"log_likelihood"</span>, <span class="st">"r2"</span>, <span class="st">"coherence"</span>, <span class="st">"instability"</span>),</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">c</span>(</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Log likelihood"</span>, <span class="st">"R²"</span>, <span class="st">"Mean coherence"</span>,</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Instability (lower is better)"</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, value)) <span class="sc">+</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>], <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> metric, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>)) <span class="sc">+</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_comma</span>(<span class="at">accuracy =</span> <span class="cn">NULL</span>)) <span class="sc">+</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-sweep" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Three line charts against the number of topics, from 5 to 60. R² rises steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14 and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40, and levels off at 60.">
+<div id="fig-sweep" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Four line charts against the number of topics, from 5 to 300 on a log scale. Log likelihood and R² rise steadily across the whole range, R² from about 0.04 to 0.26. Mean coherence rises from 0.13 at 5 topics to an uneven top of 0.15 to 0.16 between about 20 and 75 topics, then falls, reaching 0.13 at 300. Instability rises from about 0.12 at 5 topics to 0.68 at 300.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="06-choosing-k_files/figure-html/fig-sweep-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Three line charts against the number of topics, from 5 to 60. R² rises steadily, from about 0.04 to 0.13. Mean coherence bounces between 0.14 and 0.155 with no trend. Instability is lowest at 10 topics, rises to 40, and levels off at 60.">
+<img src="06-choosing-k_files/figure-html/fig-sweep-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Four line charts against the number of topics, from 5 to 300 on a log scale. Log likelihood and R² rise steadily across the whole range, R² from about 0.04 to 0.26. Mean coherence rises from 0.13 at 5 topics to an uneven top of 0.15 to 0.16 between about 20 and 75 topics, then falls, reaching 0.13 at 300. Instability rises from about 0.12 at 5 topics to 0.68 at 300.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;6.1: R², mean probabilistic coherence, and instability across seeds, by number of topics. Each point averages two seeds.
+Figure&nbsp;6.1: Four measures against the number of topics, on a log scale. Each point averages three seeds.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>The three measures pull in different directions. R² always rises with <code>k</code>: more topics can always describe the counts more closely, just as more variables always raise R² in a regression. Mean coherence barely changes; its ups and downs are about as large as the differences between seeds. Stability is best at 10 topics and worse at every larger <code>k</code>: with more topics there are more ways to divide the corpus, and different seeds find different ones.</p>
-<p>None of these picks <code>k</code>. What they do is rule out extremes. Five topics fit poorly and lump unrelated research together. Past some point, extra topics mostly split existing ones into finer versions, which may or may not be what you want. In between, choose by purpose:</p>
-<ul>
-<li><strong>To describe a corpus to people,</strong> fewer topics are easier to read and label, and topic families (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>) can coarsen further.</li>
-<li><strong>As measurements in a regression</strong> (<a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>), topics should be stable enough that the conclusion survives a different seed.</li>
-<li><strong>To find niche subjects,</strong> more topics give small subjects room to appear on their own.</li>
-</ul>
-<p>What happens to a topic as <code>k</code> grows? Take one of our 20 topics and find its closest matches in the 60-topic model:</p>
+<p>Log likelihood and R² rise across the whole range. A model with more topics has more parameters, and it fits the data it was trained on more closely, so on their own these two measures favor the largest model tried. They are still used to choose <code>k</code>: the rise can level off, and held-out versions can turn down, and either is taken as a sign of enough topics. Here neither levels off within 300 topics.</p>
+<p>Mean coherence behaves differently. It rises to an uneven top between about 20 and 75 topics and then declines. Instability rises with <code>k</code> throughout. Part of that rise may simply be that more topics are narrower and closer to one another, and so harder to match one to one across seeds.</p>
+<p>A mean can hide how a model’s topics differ. When <code>k</code> is larger than a corpus supports, a common pattern is that the extra topics come out with coherence near zero, while the coherent ones stay much the same from run to run. So instead of averaging coherence, count each model’s topics above a low bar, 0.05. Broad but genuine topics, such as engineering and testing, tend to score around 0.08, so the bar is meant to exclude only topics with almost no coherence:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>model_60 <span class="ot">&lt;-</span> sweep<span class="sc">$</span>model[[<span class="fu">which</span>(sweep<span class="sc">$</span>k <span class="sc">==</span> <span class="dv">60</span>)[<span class="dv">1</span>]]]</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>software <span class="ot">&lt;-</span> <span class="fu">key_topic</span>(model, <span class="st">"cybersecurity"</span>)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>split_distance <span class="ot">&lt;-</span> <span class="fu">hellinger_between</span>(</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  model<span class="sc">$</span>beta[software, , <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  model_60<span class="sc">$</span>beta</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>)[<span class="dv">1</span>, ]</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>closest_60 <span class="ot">&lt;-</span> <span class="fu">order</span>(split_distance)[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>model_60<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">%in%</span> closest_60) <span class="sc">|&gt;</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">distance =</span> split_distance[topic]) <span class="sc">|&gt;</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(distance) <span class="sc">|&gt;</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(topic, distance, prevalence, top_terms)</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 4</span></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic distance prevalence top_terms                                        </span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;                                            </span></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    38    0.397       2.01 security, software, systems, platform, cyber, ...</span></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    55    0.602       2.22 data, analysis, information, platform, tools, ...</span></span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    51    0.617       1.67 time, real, real time, system, monitoring, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>coherence_counts <span class="ot">&lt;-</span> sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k, seed) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">above =</span> <span class="fu">sum</span>(coherence <span class="sc">&gt;</span> <span class="fl">0.05</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">below =</span> <span class="fu">sum</span>(coherence <span class="sc">&lt;=</span> <span class="fl">0.05</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">above =</span> <span class="fu">mean</span>(above), <span class="at">below =</span> <span class="fu">mean</span>(below)) <span class="sc">|&gt;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share_below =</span> below <span class="sc">/</span> k)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>coherence_counts <span class="sc">|&gt;</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(k <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">50</span>, <span class="dv">75</span>, <span class="dv">100</span>, <span class="dv">150</span>, <span class="dv">200</span>, <span class="dv">300</span>))</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 8 × 4</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       k above below share_below</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;       &lt;dbl&gt;</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    10  10    0         0     </span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    20  19    1         0.05  </span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    50  46    4         0.08  </span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    75  70.7  4.33      0.0578</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5   100  89   11         0.11  </span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6   150 131.  19.3       0.129 </span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 7   200 172   28         0.14  </span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 8   300 246.  54.3       0.181</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The 60-topic model has a narrower cybersecurity topic that is the closest match. The rest of the 20-topic version, its generic vocabulary of data, platforms, and real-time systems, has been spread across other, more general topics. Whether the narrower topics are better depends on the question.</p>
-<div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>counts_plot <span class="ot">&lt;-</span> coherence_counts <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, above)) <span class="sc">+</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray60"</span>) <span class="sc">+</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>], <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="st">"Topics above 0.05"</span>) <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>share_plot <span class="ot">&lt;-</span> coherence_counts <span class="sc">|&gt;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, share_below)) <span class="sc">+</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">6</span>]) <span class="sc">+</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">6</span>], <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="st">"Share at or below 0.05"</span>) <span class="sc">+</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>counts_plot <span class="sc">+</span> share_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-coherence-counts" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two line charts against the number of topics, from 5 to 300. On the left, the number of topics with coherence above 0.05 follows the dashed line of all topics closely up to about 50, then falls gradually below it, reaching about 246 at 300 topics. It never stops rising. On the right, the share of topics at or below 0.05 is about 5% up to 45 topics, between 6% and 10% from 50 to 95, and rises to about 18% at 300.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-coherence-counts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-choosing-k_files/figure-html/fig-coherence-counts-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts against the number of topics, from 5 to 300. On the left, the number of topics with coherence above 0.05 follows the dashed line of all topics closely up to about 50, then falls gradually below it, reaching about 246 at 300 topics. It never stops rising. On the right, the share of topics at or below 0.05 is about 5% up to 45 topics, between 6% and 10% from 50 to 95, and rises to about 18% at 300.">
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Do not choose <code>k</code> by log likelihood or perplexity
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-coherence-counts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.2: Left: the number of topics with coherence above 0.05; the dashed line is the number of topics fit. Right: the share of topics with coherence at or below 0.05. Each point averages three seeds.
+</figcaption>
+</figure>
 </div>
 </div>
-<div class="callout-body-container callout-body">
-<p>The log likelihood on the training data always improves with <code>k</code>, so it always picks the largest model you try. Held-out likelihood and perplexity, which some packages report, are better behaved, but they too tend to favor more topics than people find interpretable <span class="citation" data-cites="chang2009reading">(<a href="../references.html#ref-chang2009reading" role="doc-biblioref">Chang et al. 2009</a>)</span>. Use them, if at all, as one input among several.</p>
 </div>
+<p>The count never levels off. Every model in the sweep, up to 300 topics, has more coherent topics than the one before it. What changes is the share that falls below the bar: about one in twenty up to 45 topics, one in ten around 100, and nearly one in five at 300. By this measure the corpus supports many more than 50 topics, which is plausible for a collection as varied as five years of SBIR research. Even so, the answer is a region rather than a number, because the share below the bar creeps up gradually instead of jumping at a particular <code>k</code>.</p>
+<p>Not every topic below the bar is a mixture of unrelated words. Two of the three 50-topic models have a topic of generic proposal language, led by words such as “current” and “approach”. In one of them it makes up a tenth of the average award. Its words appear in almost every award, so they appear together no more often than chance would predict, and coherence scores the topic near zero. The other topics below the bar are small mixtures, such as one of storage, blood, and ice.</p>
+<p>Are the coherent topics the stable ones? Here is the average distance from a topic to its closest match in the other seeds’ models, by coherence, for models of several sizes:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(k <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">coherence =</span> <span class="fu">cut</span>(coherence, <span class="fu">c</span>(<span class="sc">-</span><span class="cn">Inf</span>, <span class="fl">0.05</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="cn">Inf</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k, coherence) <span class="sc">|&gt;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">match_distance =</span> <span class="fu">mean</span>(match_distance), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> coherence, <span class="at">values_from =</span> match_distance)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 5</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       k `(-Inf,0.05]` `(0.05,0.1]` `(0.1,0.2]` `(0.2, Inf]`</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;         &lt;dbl&gt;        &lt;dbl&gt;       &lt;dbl&gt;        &lt;dbl&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    25         0.389        0.413       0.387        0.394</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    50         0.607        0.517       0.457        0.446</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3   100         0.708        0.632       0.550        0.452</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4   200         0.755        0.693       0.628        0.529</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5   300         0.795        0.723       0.648        0.569</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>At 25 topics, coherence and stability are unrelated: almost every topic is coherent, and they are all about equally stable. From 50 topics up, the topics below 0.05 are the least likely to reappear when the model is fit with another seed, and the most coherent topics are the most likely. The coherent topics are the ones the data pin down; the low-coherence ones vary from run to run.</p>
+<section id="fit-and-interpretability" class="level3" data-number="6.3.1">
+<h3 data-number="6.3.1" class="anchored" data-anchor-id="fit-and-interpretability"><span class="header-section-number">6.3.1</span> Fit and interpretability</h3>
+<p><span class="citation" data-cites="chang2009reading">Chang et al. (<a href="../references.html#ref-chang2009reading" role="doc-biblioref">2009</a>)</span> found that models with a better held-out likelihood can have topics that people find harder to interpret, and their result is often cited as a reason to choose <code>k</code> by how readable the topics are. Their study measured one thing, human judgments of word lists, on a few corpora. It treats interpretability as the goal. This guide takes a different view: look for a model that fits the data well, then do the work of interpreting it. Choosing among models mainly by how easy their topics are to read leans toward picking the results you hoped for, which is not good statistical practice.</p>
 </section>
-<section id="what-the-priors-do" class="level2" data-number="6.3">
-<h2 data-number="6.3" class="anchored" data-anchor-id="what-the-priors-do"><span class="header-section-number">6.3</span> What the priors do</h2>
+</section>
+<section id="the-priors" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="the-priors"><span class="header-section-number">6.4</span> The priors</h2>
+<section id="what-the-priors-do" class="level3" data-number="6.4.1">
+<h3 data-number="6.4.1" class="anchored" data-anchor-id="what-the-priors-do"><span class="header-section-number">6.4.1</span> What the priors do</h3>
 <p><code>alpha</code> and <code>eta</code> are Dirichlet priors. A Dirichlet prior is easiest to read as <em>pseudo-counts</em>: imaginary observations added to the real ones before estimating.</p>
 <ul>
-<li><strong><code>alpha</code></strong> adds pseudo-tokens to every topic in every document. With <code>alpha = 0.1</code> and 20 topics, each document gets 2 imaginary tokens spread across all topics, a light touch for abstracts of a hundred words or more. Smaller <code>alpha</code> lets documents concentrate on fewer topics; larger <code>alpha</code> pushes every document toward a mix of everything.</li>
-<li><strong><code>eta</code></strong> adds pseudo-tokens to every word in every topic. With <code>eta = 0.05</code> and 11,733 words, each topic gets about 587 imaginary tokens. Smaller <code>eta</code> lets topics concentrate on fewer words; larger <code>eta</code> makes topics more alike.</li>
+<li><strong><code>alpha</code></strong> adds pseudo-tokens to every topic in every document. With <code>alpha = 0.1</code> and 50 topics, each document gets 5 imaginary tokens spread across all topics, a light touch for abstracts of a hundred words or more. Smaller <code>alpha</code> lets documents concentrate on fewer topics; larger <code>alpha</code> pushes every document toward a mix of everything.</li>
+<li><strong><code>eta</code></strong> adds pseudo-tokens to every word in every topic. With <code>eta = 0.05</code> and 11,726 words, each topic gets about 586 imaginary tokens. Smaller <code>eta</code> lets topics concentrate on fewer words; larger <code>eta</code> makes topics more alike.</li>
 </ul>
-<p>The sums matter more than the individual values: the sum of <code>alpha</code> is the prior’s weight against a document’s real tokens, and the sum of a topic’s <code>eta</code> is its weight against the topic’s real tokens. A scalar <code>alpha</code> is <em>symmetric</em>: it assumes every topic is equally likely to appear in a document. That is rarely true, and our model has one topic, engineering and testing, that appears in nearly every award.</p>
+<p>The sums matter more than the individual values: the sum of <code>alpha</code> is the prior’s weight against a document’s real tokens, and the sum of a topic’s <code>eta</code> is its weight against the topic’s real tokens. A scalar <code>alpha</code> is <em>symmetric</em>: it assumes every topic is equally likely to appear in a document. That is rarely true: our model has broad topics, such as engineering and testing, that appear in a large share of awards, and specialized ones that appear in few.</p>
 </section>
-<section id="estimating-the-priors" class="level2" data-number="6.4">
-<h2 data-number="6.4" class="anchored" data-anchor-id="estimating-the-priors"><span class="header-section-number">6.4</span> Estimating the priors</h2>
+<section id="the-priors-change-with-k" class="level3" data-number="6.4.2">
+<h3 data-number="6.4.2" class="anchored" data-anchor-id="the-priors-change-with-k"><span class="header-section-number">6.4.2</span> The priors change with <code>k</code></h3>
+<p>The sweep estimated the priors at every <code>k</code>. Here are the estimates, averaged over seeds:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>sweep_priors <span class="ot">&lt;-</span> sweep<span class="sc">$</span>runs <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">alpha_sum =</span> <span class="fu">mean</span>(alpha_sum), <span class="at">eta =</span> <span class="fu">mean</span>(eta))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>prior_plot <span class="ot">&lt;-</span> <span class="cf">function</span>(y, label) {</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  sweep_priors <span class="sc">|&gt;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, {{ y }})) <span class="sc">+</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>], <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">300</span>)) <span class="sc">+</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> label) <span class="sc">+</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_guide</span>()</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="fu">prior_plot</span>(alpha_sum, <span class="st">"Sum of alpha"</span>) <span class="sc">+</span> <span class="fu">prior_plot</span>(eta, <span class="st">"eta"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-sweep-priors" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two line charts against the number of topics, both on log scales. The estimated sum of alpha rises from about 0.57 at 5 topics to about 9.8 at 300. The estimated eta falls from about 0.17 at 5 topics to about 0.004 at 300, in a nearly straight line.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sweep-priors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-choosing-k_files/figure-html/fig-sweep-priors-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts against the number of topics, both on log scales. The estimated sum of alpha rises from about 0.57 at 5 topics to about 9.8 at 300. The estimated eta falls from about 0.17 at 5 topics to about 0.004 at 300, in a nearly straight line.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sweep-priors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.3: The estimated sum of alpha (left) and value of eta (right) against the number of topics. Both axes are on a log scale. Each point averages three seeds.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Both priors move steadily with <code>k</code>, over more than an order of magnitude. The sum of <code>alpha</code> grows, but more slowly than <code>k</code>, so each topic’s share of it falls: about 0.11 per topic at 5 topics, 0.065 at 50, and 0.033 at 300. <code>eta</code> falls almost in proportion to <code>k</code>. One way to read this: with more topics, each topic is fit to fewer tokens, so a fixed <code>eta</code> would weigh more and more heavily against the data, and the estimate shrinks to keep pace.</p>
+<p>The defaults, <code>alpha = 0.1</code> and <code>eta = 0.05</code>, suit some values of <code>k</code> better than others. The estimated <code>eta</code> is close to 0.05 at about 20 topics, and less than half of it at 50. A sweep with the priors fixed at the defaults would compare models whose priors suit some values of <code>k</code> and not others, which is why we estimated them.</p>
+</section>
+<section id="sec-estimating-priors" class="level3" data-number="6.4.3">
+<h3 data-number="6.4.3" class="anchored" data-anchor-id="sec-estimating-priors"><span class="header-section-number">6.4.3</span> Estimating the priors</h3>
 <p><code>estimate_alpha</code> and <code>estimate_eta</code> tell tidylda to estimate the priors from the data as it samples, by the method of <span class="citation" data-cites="minka2000dirichlet">Minka (<a href="../references.html#ref-minka2000dirichlet" role="doc-biblioref">2000</a>)</span>. Each takes a number <code>t</code>: the priors are re-estimated every <code>t</code> iterations, until burn-in ends. After burn-in they are held fixed, so that the averaged estimates of <code>theta</code> and <code>beta</code> all come from the same priors.</p>
 <ul>
 <li><code>estimate_alpha</code> estimates a full, <em>asymmetric</em> <code>alpha</code>: one value per topic, which can differ.</li>
 <li><code>estimate_eta</code> estimates only the <em>magnitude</em> of <code>eta</code>: the shape you gave it is multiplied by a single number learned from the data. A full <code>eta</code> would be one parameter per word per topic, far too many to learn.</li>
 </ul>
-<p>Does the estimate depend on where it starts? We fit three models, from the default priors and from two starting points far on either side. Because estimation stops at burn-in, we give it a longer one:</p>
+<p>Does the estimate depend on where it starts? We fit three 50-topic models, from the default priors and from two starting points far on either side. Because estimation stops at burn-in, we give it a longer one, as in the sweep:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>starts <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>start,                       <span class="sc">~</span>alpha, <span class="sc">~</span>eta,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Default (0.1, 0.05)"</span>,          <span class="fl">0.1</span>,  <span class="fl">0.05</span>,</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Large alpha, small eta"</span>,       <span class="dv">1</span>,    <span class="fl">0.005</span>,</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Small alpha, large eta"</span>,       <span class="fl">0.01</span>, <span class="fl">0.5</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>estimated <span class="ot">&lt;-</span> starts <span class="sc">|&gt;</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">model =</span> <span class="fu">vector</span>(<span class="st">"list"</span>, <span class="fu">n</span>()))</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(estimated))) {</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  estimated<span class="sc">$</span>model[[i]] <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">20</span>,</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">2000</span>,</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">1600</span>,</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> estimated<span class="sc">$</span>alpha[i],</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> estimated<span class="sc">$</span>eta[i],</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_alpha =</span> <span class="dv">10</span>,</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">4</span>,</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>starts <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>start,                       <span class="sc">~</span>alpha, <span class="sc">~</span>eta,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Default (0.1, 0.05)"</span>,          <span class="fl">0.1</span>,  <span class="fl">0.05</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Large alpha, small eta"</span>,       <span class="dv">1</span>,    <span class="fl">0.005</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Small alpha, large eta"</span>,       <span class="fl">0.01</span>, <span class="fl">0.5</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>estimated <span class="ot">&lt;-</span> starts <span class="sc">|&gt;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">model =</span> <span class="fu">vector</span>(<span class="st">"list"</span>, <span class="fu">n</span>()))</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(estimated))) {</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  estimated<span class="sc">$</span>model[[i]] <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">50</span>,</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">2000</span>,</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">1600</span>,</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> estimated<span class="sc">$</span>alpha[i],</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> estimated<span class="sc">$</span>eta[i],</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_alpha =</span> <span class="dv">10</span>,</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">4</span>,</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each model records its estimates at every update in <code>hyperparameter_trace</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>estimated<span class="sc">$</span>model[[<span class="dv">1</span>]]<span class="sc">$</span>hyperparameter_trace</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 160 × 3</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    iteration alpha_sum eta_magnitude</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        &lt;int&gt;     &lt;dbl&gt;         &lt;dbl&gt;</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1        10      8.24          716.</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2        20      8.34          624.</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3        30      6.89          538.</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4        40      5.85          493.</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5        50      5.19          469.</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6        60      4.69          458.</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7        70      4.32          455.</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8        80      4.05          451.</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9        90      3.83          456.</span></span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10       100      3.67          457.</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 150 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>estimated<span class="sc">$</span>model[[<span class="dv">1</span>]]<span class="sc">$</span>hyperparameter_trace</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 160 × 3</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    iteration alpha_sum eta_magnitude</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        &lt;int&gt;     &lt;dbl&gt;         &lt;dbl&gt;</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1        10     10.7           537.</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2        20     10.9           428.</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3        30      9.30          346.</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4        40      8.09          302.</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5        50      7.29          277.</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6        60      6.75          263.</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7        70      6.38          254.</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8        80      6.08          248.</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9        90      5.86          244.</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10       100      5.69          243.</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 150 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>alpha_sum</code> is the sum of <code>alpha</code> across topics. <code>eta_magnitude</code> is the sum of <code>eta</code> across words, the prior’s total weight in each topic.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>estimated <span class="sc">|&gt;</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">trace =</span> <span class="fu">map</span>(model, <span class="st">"hyperparameter_trace"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(start, trace) <span class="sc">|&gt;</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(trace) <span class="sc">|&gt;</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(alpha_sum, eta_magnitude), <span class="at">names_to =</span> <span class="st">"prior"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">prior =</span> <span class="fu">factor</span>(</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>      prior,</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"alpha_sum"</span>, <span class="st">"eta_magnitude"</span>),</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Sum of alpha"</span>, <span class="st">"Magnitude of eta"</span>)</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(iteration, value, <span class="at">color =</span> start)) <span class="sc">+</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> prior, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_comma</span>(<span class="at">drop0trailing =</span> <span class="cn">TRUE</span>)) <span class="sc">+</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> okabe_ito[<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">1</span>, <span class="dv">6</span>)]) <span class="sc">+</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Iteration"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="st">"Starting priors"</span>) <span class="sc">+</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>estimated <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">trace =</span> <span class="fu">map</span>(model, <span class="st">"hyperparameter_trace"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(start, trace) <span class="sc">|&gt;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(trace) <span class="sc">|&gt;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(alpha_sum, eta_magnitude), <span class="at">names_to =</span> <span class="st">"prior"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">prior =</span> <span class="fu">factor</span>(</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>      prior,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"alpha_sum"</span>, <span class="st">"eta_magnitude"</span>),</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Sum of alpha"</span>, <span class="st">"Magnitude of eta"</span>)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(iteration, value, <span class="at">color =</span> start)) <span class="sc">+</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> prior, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_comma</span>(<span class="at">drop0trailing =</span> <span class="cn">TRUE</span>)) <span class="sc">+</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> okabe_ito[<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">1</span>, <span class="dv">6</span>)]) <span class="sc">+</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Iteration"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="st">"Starting priors"</span>) <span class="sc">+</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-prior-trace" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two line charts with three lines each, over 1,600 iterations. In both, the runs from the default priors and from large alpha and small eta converge to the same level by about iteration 800: a sum of alpha near 1.9 and a magnitude of eta near 580. The run from small alpha and large eta levels off by about iteration 900 at a different value: a sum of alpha near 1.4 and a magnitude of eta near 700.">
+<div id="fig-prior-trace" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two line charts with three lines each, over 1,600 iterations, on log scales. The runs start far apart: the sum of alpha from under 1 to about 80, the magnitude of eta from about 90 to 2,000. The run from the default priors levels off within a few hundred iterations, at a sum of alpha near 3.4 and a magnitude of eta near 250. The other two approach it from either side and end close to it but not on it, between 2.8 and 3.8 for alpha and between 235 and 275 for eta. The run from large alpha and small eta is still drifting at the end.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-prior-trace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="06-choosing-k_files/figure-html/fig-prior-trace-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts with three lines each, over 1,600 iterations. In both, the runs from the default priors and from large alpha and small eta converge to the same level by about iteration 800: a sum of alpha near 1.9 and a magnitude of eta near 580. The run from small alpha and large eta levels off by about iteration 900 at a different value: a sum of alpha near 1.4 and a magnitude of eta near 700.">
+<img src="06-choosing-k_files/figure-html/fig-prior-trace-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts with three lines each, over 1,600 iterations, on log scales. The runs start far apart: the sum of alpha from under 1 to about 80, the magnitude of eta from about 90 to 2,000. The run from the default priors levels off within a few hundred iterations, at a sum of alpha near 3.4 and a magnitude of eta near 250. The other two approach it from either side and end close to it but not on it, between 2.8 and 3.8 for alpha and between 235 and 275 for eta. The run from large alpha and small eta is still drifting at the end.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prior-trace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;6.2: Estimates of the sum of alpha (left) and the magnitude of eta (right) at each update, from three starting points. Both axes are on a log scale.
+Figure&nbsp;6.4: Estimates of the sum of alpha (left) and the magnitude of eta (right) at each update, from three starting points. Both axes are on a log scale.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>estimated <span class="sc">|&gt;</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha_sum =</span> <span class="fu">map_dbl</span>(model, \(m) <span class="fu">sum</span>(m<span class="sc">$</span>alpha)),</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> <span class="fu">map_dbl</span>(model, \(m) m<span class="sc">$</span>eta),</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">r2 =</span> <span class="fu">map_dbl</span>(model, <span class="st">"r2"</span>),</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">map_dbl</span>(model, \(m) <span class="fu">mean</span>(m<span class="sc">$</span>summary<span class="sc">$</span>coherence))</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(start, alpha_sum, eta, r2, coherence)</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 5</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   start                  alpha_sum    eta     r2 coherence</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                      &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;     &lt;dbl&gt;</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Default (0.1, 0.05)         1.84 0.0492 0.0805     0.145</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Large alpha, small eta      1.89 0.0484 0.0809     0.141</span></span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Small alpha, large eta      1.36 0.0591 0.0827     0.152</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>estimated <span class="sc">|&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha_sum =</span> <span class="fu">map_dbl</span>(model, \(m) <span class="fu">sum</span>(m<span class="sc">$</span>alpha)),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> <span class="fu">map_dbl</span>(model, \(m) m<span class="sc">$</span>eta),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">r2 =</span> <span class="fu">map_dbl</span>(model, <span class="st">"r2"</span>),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">map_dbl</span>(model, \(m) <span class="fu">mean</span>(m<span class="sc">$</span>summary<span class="sc">$</span>coherence))</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(start, alpha_sum, eta, r2, coherence)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 5</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   start                  alpha_sum    eta    r2 coherence</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                      &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Default (0.1, 0.05)         3.39 0.0211 0.122     0.158</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Large alpha, small eta      3.78 0.0201 0.121     0.137</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Small alpha, large eta      2.84 0.0235 0.122     0.166</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Read the trace the way you read a log-likelihood trace in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>: estimates you can use have stopped moving. All three have stopped by iteration 1,000. Two of them, from the defaults and from a large <code>alpha</code> with a small <code>eta</code>, agree, and the defaults turn out to be close to what this corpus supports.</p>
-<p>The third does not agree. Started with a very small <code>alpha</code> and a very large <code>eta</code>, the sampler settles into a different arrangement of topics, with documents concentrated on fewer topics and topics spread over more words, and the estimates settle with it. Both are stable, and by R² and coherence the third is, if anything, slightly better. The estimates are tied to the topics the sampler finds, and LDA has more than one good set of topics (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). So:</p>
+<p>Read the trace the way you read a log-likelihood trace in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>: estimates you can use have stopped moving. From the defaults, the estimates level off within a few hundred iterations, at a sum of <code>alpha</code> of about 3.4 and an <code>eta</code> of about 0.021. The other two runs start much farther away. After 1,600 iterations they have closed most of the distance, but not all of it: they end on either side of the default run, and the run from a large <code>alpha</code> is still drifting.</p>
+<p>All three explain the data equally well, with the same R². Their mean coherence differs more, from 0.137 to 0.166, because each run settled into a somewhat different set of topics. The estimates are tied to the topics the sampler finds, and LDA has more than one good set of topics (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). So:</p>
 <ul>
 <li>Start from reasonable values. The defaults are reasonable for documents of a hundred words or more.</li>
 <li>Make burn-in long enough for the trace to flatten, since estimation stops there.</li>
 <li>If the priors themselves are part of your findings, estimate them from more than one start and report the spread.</li>
 </ul>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -891,7 +996,7 @@ Figure&nbsp;6.2: Estimates of the sum of alpha (left) and the magnitude of eta (
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Minka’s method treats the topic counts in each document as draws from a Dirichlet-multinomial distribution and finds the <code>alpha</code> that maximizes their likelihood, by a fixed-point iteration:</p>
 <p><span class="math display">\[
@@ -904,35 +1009,53 @@ Figure&nbsp;6.2: Estimates of the sum of alpha (left) and the magnitude of eta (
 </div>
 </div>
 </section>
-<section id="an-asymmetric-alpha" class="level2" data-number="6.5">
-<h2 data-number="6.5" class="anchored" data-anchor-id="an-asymmetric-alpha"><span class="header-section-number">6.5</span> An asymmetric <code>alpha</code></h2>
+<section id="an-asymmetric-alpha" class="level3" data-number="6.4.4">
+<h3 data-number="6.4.4" class="anchored" data-anchor-id="an-asymmetric-alpha"><span class="header-section-number">6.4.4</span> An asymmetric <code>alpha</code></h3>
 <p>The estimated <code>alpha</code> is no longer one number. Each topic has its own:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>estimated_default <span class="ot">&lt;-</span> estimated<span class="sc">$</span>model[[<span class="dv">1</span>]]</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>estimated_labels <span class="ot">&lt;-</span> <span class="fu">label_topics</span>(estimated_default)</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">topic =</span> <span class="fu">seq_along</span>(estimated_default<span class="sc">$</span>alpha), <span class="at">alpha =</span> estimated_default<span class="sc">$</span>alpha) <span class="sc">|&gt;</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(estimated_labels, <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(alpha, <span class="fu">fct_reorder</span>(label, alpha))) <span class="sc">+</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated alpha"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>estimated_default <span class="ot">&lt;-</span> estimated<span class="sc">$</span>model[[<span class="dv">1</span>]]</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># The estimated model's topics are not exactly the topics the label keys</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="co"># were written for, so name each by its top three terms</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>estimated_labels <span class="ot">&lt;-</span> estimated_default<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">label =</span> <span class="fu">map_chr</span>(<span class="fu">str_split</span>(top_terms, <span class="st">", "</span>), \(terms) <span class="fu">paste</span>(terms[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>], <span class="at">collapse =</span> <span class="st">", "</span>))</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(topic, label)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">topic =</span> <span class="fu">seq_along</span>(estimated_default<span class="sc">$</span>alpha), <span class="at">alpha =</span> estimated_default<span class="sc">$</span>alpha) <span class="sc">|&gt;</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(estimated_labels, <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(alpha, <span class="fu">fct_reorder</span>(label, alpha))) <span class="sc">+</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated alpha"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-alpha" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A horizontal bar chart of alpha for 20 topics. One topic, engineering and testing, has an alpha several times larger than any other. The rest range from a few hundredths to a little over a tenth.">
+<div id="fig-alpha" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A horizontal bar chart of alpha for 50 topics, each named by its top three terms. A topic of generic language led by based, current, and approach has the largest alpha, about 0.53. Two broad topics, led by design, system, and testing and by cost, low, and performance, have about 0.26. Most topics fall between 0.02 and 0.1. The smallest, about 0.015, belong to specialized biomedical topics such as medical imaging, infections, and vaccines.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-alpha-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="06-choosing-k_files/figure-html/fig-alpha-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of alpha for 20 topics. One topic, engineering and testing, has an alpha several times larger than any other. The rest range from a few hundredths to a little over a tenth.">
+<img src="06-choosing-k_files/figure-html/fig-alpha-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of alpha for 50 topics, each named by its top three terms. A topic of generic language led by based, current, and approach has the largest alpha, about 0.53. Two broad topics, led by design, system, and testing and by cost, low, and performance, have about 0.26. Most topics fall between 0.02 and 0.1. The smallest, about 0.015, belong to specialized biomedical topics such as medical imaging, infections, and vaccines.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-alpha-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;6.3: The estimated alpha for each topic, starting from the default priors.
+Figure&nbsp;6.5: The estimated alpha for each topic, starting from the default priors.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>A large <code>alpha</code> for a topic means the prior expects it in almost every document. Engineering and testing earns the largest by far: it is the vocabulary of proposals in general, and it is present in nearly every award. The specialized topics get small values, because most awards have little or none of them.</p>
-<p>An asymmetric <code>alpha</code> lets a model put a catch-all topic where it belongs instead of spreading generic vocabulary into every other topic <span class="citation" data-cites="wallach2009rethinking">(<a href="../references.html#ref-wallach2009rethinking" role="doc-biblioref">Wallach et al. 2009</a>)</span>. On this corpus the effect on the topics is modest, because 20 topics already gave the generic vocabulary a home. The labels from chapter 3 still match one topic each, and R² and coherence barely move.</p>
+<p>A large <code>alpha</code> for a topic means the prior expects it in almost every document; a small one lets most documents leave it out. The estimates follow how widely each topic is used. The largest belongs to a topic of generic proposal language, the words an abstract uses whatever its subject, and the next to broad engineering topics. The smallest belong to specialized subjects, such as vaccines and medical imaging, that an award either is about or is not. <span class="citation" data-cites="wallach2009rethinking">Wallach et al. (<a href="../references.html#ref-wallach2009rethinking" role="doc-biblioref">2009</a>)</span> found the same pattern: with an asymmetric <code>alpha</code>, words common to every document gather in a few topics with a large <code>alpha</code>. The topics are named here by their top terms rather than by chapter 3’s labels, because estimating the priors also changed the topics.</p>
+<p>The sum of the estimates, about 3.4, is lower than the default’s 5, so the data favor documents concentrated on somewhat fewer topics than the default assumes.</p>
+</section>
+</section>
+<section id="choosing-a-model-for-this-book" class="level2" data-number="6.5">
+<h2 data-number="6.5" class="anchored" data-anchor-id="choosing-a-model-for-this-book"><span class="header-section-number">6.5</span> Choosing a model for this book</h2>
+<p>The evidence points to a region rather than a number.</p>
+<ul>
+<li>Mean coherence is highest between about 20 and 75 topics.</li>
+<li>The share of topics with almost no coherence stays near 5% up to about 45 topics and rises gradually after that.</li>
+<li>The number of coherent topics keeps rising to 300, so larger models are defensible too.</li>
+</ul>
+<p>The rest of the book uses 50 topics. That is in the middle of the region where mean coherence is highest, and about nine in ten of its topics clear the bar. It is also few enough to read, label, and plot, which is a practical reason, not a statistical one. A study of this corpus that needed finer distinctions, such as between kinds of cancer research, could justify a model with a hundred topics or more, and should report its evidence the same way.</p>
+<p>The rest of the book also keeps the default priors, so that its results match chapters 2 to 5. Estimating them would be a reasonable choice: at 50 topics the data favor a smaller <code>eta</code> and a smaller, asymmetric <code>alpha</code>.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -956,7 +1079,7 @@ Figure&nbsp;6.3: The estimated alpha for each topic, starting from the default p
 </ul>
 <p>Reasons to hold them fixed:</p>
 <ul>
-<li>To compare models that differ in something else, such as <code>k</code> or preprocessing, hold the priors fixed so that differences are not due to the priors.</li>
+<li>To compare models that differ in preprocessing, holding the priors fixed keeps the differences from being due to the priors. For <code>k</code>, the priors and <code>k</code> work together, which is why this chapter estimated them together.</li>
 <li>The estimates carry the Monte Carlo noise of a single chain, and they depend on which set of topics that chain found. Read the trace.</li>
 </ul>
 </section>
@@ -977,33 +1100,38 @@ Figure&nbsp;6.3: The estimated alpha for each topic, starting from the default p
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>k</code></td>
-<td>A sweep over R², coherence, and stability</td>
-<td>Rules out extremes; choose by purpose</td>
+<td><code>k</code> and priors</td>
+<td>A wide sweep over <code>k</code>, estimating the priors at each</td>
+<td>Search them together; no measure is established</td>
 </tr>
 <tr class="even">
+<td><code>k</code></td>
+<td>Mean coherence, counts of coherent topics, R², stability</td>
+<td>Look for a region where coherence is high and few topics fall below the bar</td>
+</tr>
+<tr class="odd">
 <td><code>alpha</code></td>
 <td><code>estimate_alpha = t</code></td>
 <td>Asymmetric; read <code>hyperparameter_trace</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>eta</code></td>
 <td><code>estimate_eta = t</code></td>
 <td>Magnitude only; keeps the shape you gave</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Burn-in</td>
 <td><code>burnin</code></td>
 <td>Estimation stops there; make it long enough to converge</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>optimize_alpha</code></td>
 <td>Deprecated</td>
 <td>Use <code>estimate_alpha</code></td>
 </tr>
 </tbody>
 </table>
-<p>The model is now built and checked. The next chapter puts it to work, relating topics to the awards’ agencies, years, and dollars.</p>
+<p>The model is now built and checked, and its settings have a basis. The next chapter puts it to work, relating topics to the awards’ agencies, years, and dollars.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">

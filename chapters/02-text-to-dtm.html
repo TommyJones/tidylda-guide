@@ -729,24 +729,26 @@ Figure&nbsp;2.1: Frequency against frequency rank, on log scales, for single wor
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"The intellectual merit of this (project|proposal)"</span>,</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Small Business (Innovation Research|Technology Transfer)( </span><span class="sc">\\</span><span class="st">((SBIR|STTR)</span><span class="sc">\\</span><span class="st">))?"</span>,</span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Project Summary( ?/ ?Abstract)?"</span>,</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Project Narrative"</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>sbir_text <span class="ot">&lt;-</span> sbir <span class="sc">|&gt;</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">paste</span>(award_title, abstract),</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_remove_all</span>(</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>      text,</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>      <span class="fu">regex</span>(<span class="fu">paste</span>(boilerplate, <span class="at">collapse =</span> <span class="st">"|"</span>), <span class="at">ignore_case =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(award_id, text)</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="co"># How many awards still contain NSF's closing sentence?</span></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">str_detect</span>(sbir_text<span class="sc">$</span>text, <span class="st">"statutory mission"</span>))</span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Project Narrative"</span>,</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Approved for Public Release[ |]*[0-9]+-MDA-[0-9]+ ?</span><span class="sc">\\</span><span class="st">([^)]*</span><span class="sc">\\</span><span class="st">)"</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>sbir_text <span class="ot">&lt;-</span> sbir <span class="sc">|&gt;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">paste</span>(award_title, abstract),</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_remove_all</span>(</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>      text,</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>      <span class="fu">regex</span>(<span class="fu">paste</span>(boilerplate, <span class="at">collapse =</span> <span class="st">"|"</span>), <span class="at">ignore_case =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(award_id, text)</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="co"># How many awards still contain NSF's closing sentence?</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">str_detect</span>(sbir_text<span class="sc">$</span>text, <span class="st">"statutory mission"</span>))</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Finding these takes looking, and each corpus has its own. The bigram table is the quickest place to look. Reading a few dozen documents from each source is the most reliable.</p>
+<p>The last pattern is a distribution statement that ends about a hundred Missile Defense Agency abstracts: “Approved for Public Release | 21-MDA-11013 (19 Nov 21)”, with a different case number and date each time. Its one fixed phrase, <em>public release</em>, ranks 55th among bigrams, well below the table above. We found it only when a model with more topics gave it a topic of its own.</p>
+<p>Finding these takes looking, and each corpus has its own. The bigram table is the quickest place to look. Reading a few dozen documents from each source is the most reliable, and a fitted model’s topics can point to what both missed.</p>
 </section>
 <section id="stop-words-general-and-corpus-specific" class="level2" data-number="2.4">
 <h2 data-number="2.4" class="anchored" data-anchor-id="stop-words-general-and-corpus-specific"><span class="header-section-number">2.4</span> Stop words: general and corpus-specific</h2>
@@ -869,12 +871,12 @@ Figure&nbsp;2.2: The 25 words, after removing standard stop words, that appear i
 <span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 3</span></span>
 <span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   min_docs vocabulary share_of_text</span></span>
 <span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      &lt;dbl&gt;      &lt;int&gt;         &lt;dbl&gt;</span></span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1        1      46636         1    </span></span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2        2      19389         0.947</span></span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3        3      14101         0.925</span></span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4        5       9992         0.896</span></span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5       10       6448         0.849</span></span>
-<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6       20       4043         0.785</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1        1      46633         1    </span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2        2      19384         0.947</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3        3      14095         0.924</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4        5       9986         0.896</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5       10       6444         0.849</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6       20       4039         0.785</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This is Zipf’s law at work. Requiring a word to appear in at least five awards cuts the vocabulary to 21% of its full size while keeping 90% of the text. A word used in only one or two documents tells the model almost nothing about which words go together, so little is lost. Where to draw the line is a judgment call, and five is ours. For bigrams we chose a higher cutoff of 10, to keep phrases that appear in only a handful of awards from crowding the vocabulary. That is our choice, not a standard practice: one cutoff for every term is more common and just as defensible. We keep single words used in at least 5 awards and bigrams used in at least 10:</p>
 <div class="cell" data-layout-align="center">
@@ -886,11 +888,11 @@ Figure&nbsp;2.2: The 25 words, after removing standard stop words, that appear i
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_sparse</span>(award_id, term, n)</span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dtm)</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  5000 11733</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  5000 11726</span></span>
 <span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="co"># How many of the terms are bigrams?</span></span>
 <span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">str_detect</span>(<span class="fu">colnames</span>(dtm), <span class="st">" "</span>))</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1741</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1740</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -918,12 +920,12 @@ Figure&nbsp;2.2: The 25 words, after removing standard stop words, that appear i
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_docs <span class="sc">&gt;=</span> <span class="dv">5</span>) <span class="sc">|&gt;</span></span>
 <span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_sparse</span>(award_id, word, n)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Then one function that fits a model the way chapter 1 did, applied to each with the same seed:</p>
+<p>Then one function that fits a model the way chapter 1 did, but with 50 topics instead of 20. A corpus as varied as SBIR supports many more topics than 20, and <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> shows how we arrived at 50. We apply the function to each matrix with the same seed:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>fit_model <span class="ot">&lt;-</span> <span class="cf">function</span>(data) {</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> data,</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">50</span>,</span>
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
 <span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
 <span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
@@ -948,15 +950,16 @@ Figure&nbsp;2.2: The 25 words, after removing standard stop words, that appear i
 <span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">token =</span> <span class="fu">reorder_within</span>(token, beta, topic)) <span class="sc">|&gt;</span></span>
 <span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(beta, token)) <span class="sc">+</span></span>
 <span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> topic, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> topic, <span class="at">scales =</span> <span class="st">"free_y"</span>, <span class="at">ncol =</span> <span class="dv">5</span>) <span class="sc">+</span></span>
 <span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"P(term | topic)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.05</span>)) <span class="sc">+</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"P(term | topic)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grid of 20 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, Air Force missions, machine learning, materials and manufacturing, space missions, and health care. Bigrams such as &quot;air force&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;.">
+<div id="fig-top-terms" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grid of 50 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, cancer, Air Force missions, machine learning, artificial intelligence, carbon emissions, batteries, space missions, and patient care. Bigrams such as &quot;air force&quot;, &quot;machine learning&quot;, and &quot;supply chain&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-top-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="02-text-to-dtm_files/figure-html/fig-top-terms-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grid of 20 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, Air Force missions, machine learning, materials and manufacturing, space missions, and health care. Bigrams such as &quot;air force&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;.">
+<img src="02-text-to-dtm_files/figure-html/fig-top-terms-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grid of 50 horizontal bar charts of each topic's eight most probable terms. The topics are research areas and applications, such as drugs and clinical studies, cancer, Air Force missions, machine learning, artificial intelligence, carbon emissions, batteries, space missions, and patient care. Bigrams such as &quot;air force&quot;, &quot;machine learning&quot;, and &quot;supply chain&quot; appear among the top terms. No topic is made of proposal language like &quot;phase&quot; or &quot;sbir&quot;.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-top-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;2.3: The eight most probable terms in each topic of the model fit to the deliberate document-term matrix.
@@ -965,7 +968,7 @@ Figure&nbsp;2.3: The eight most probable terms in each topic of the model fit to
 </div>
 </div>
 </div>
-<p>The two proposal-language topics are gone. Chapter 1’s matrix produced a topic led by <em>phase</em>, <em>ii</em>, <em>design</em>, <em>system</em> and another led by <em>project</em>, <em>phase</em>, <em>sbir</em>, <em>broader</em>. In the new model, the nearest thing to either is a topic led by <em>cost</em>, <em>market</em>, <em>industry</em>, <em>costs</em>: the language applicants use to describe their market, which is a real part of what these awards are about. <em>Air force</em> now appears as a term in its own right, in topic 8.</p>
+<p>The proposal-language topics are gone. With 50 topics, chapter 1’s matrix produces three of them, including a topic led by <em>phase</em>, <em>ii</em>, <em>system</em>, <em>design</em> and another led by <em>project</em>, <em>phase</em>, <em>sbir</em>, <em>broader</em>. In the new model, the nearest thing to either is a topic led by <em>market</em>, <em>cost</em>, <em>costs</em>, <em>industry</em>: the language applicants use to describe their market, which is a real part of what these awards are about. <em>Air force</em> now appears as a term in its own right, in topic 44.</p>
 <p>Has anything been lost? A topic model has no single score that settles it, and <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a> looks at diagnostics in detail. But two summaries the model reports make a reasonable check here:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(</span>
@@ -978,12 +981,12 @@ Figure&nbsp;2.3: The eight most probable terms in each topic of the model fit to
 <span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">r2 =</span> <span class="fu">c</span>(model_basic<span class="sc">$</span>r2, model<span class="sc">$</span>r2)</span>
 <span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 4</span></span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   matrix       terms mean_coherence     r2</span></span>
-<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;        &lt;int&gt;          &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 chapter 1     9952          0.146 0.0931</span></span>
-<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 this chapter 11733          0.141 0.0814</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   matrix       terms mean_coherence    r2</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;        &lt;int&gt;          &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 chapter 1     9952          0.141 0.132</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 this chapter 11726          0.150 0.121</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Both are a little lower for the new model. The comparison is rough, because each is computed against the model’s own matrix, and the two matrices contain different terms. The drop in R-squared, the share of the word counts the model explains, is the expected one: the boilerplate we removed was the easiest text in the corpus to explain, the same sentence in hundreds of documents, and the old model got credit for it. Explaining boilerplate well is not what we want from the model. Coherence is nearly unchanged, and no topic is spent on proposal language.</p>
+<p>R² is a little lower for the new model, and coherence a little higher. The comparison is rough, because each is computed against the model’s own matrix, and the two matrices contain different terms. The drop in R-squared, the share of the word counts the model explains, is the expected one: the boilerplate we removed was the easiest text in the corpus to explain, the same sentence in hundreds of documents, and the old model got credit for it. Explaining boilerplate well is not what we want from the model. Coherence rises, and no topic is spent on proposal language.</p>
 </section>
 <section id="the-finding-again" class="level2" data-number="2.9">
 <h2 data-number="2.9" class="anchored" data-anchor-id="the-finding-again"><span class="header-section-number">2.9</span> The finding, again</h2>
@@ -1013,10 +1016,10 @@ Figure&nbsp;2.3: The eight most probable terms in each topic of the model fit to
 <span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Average share</span><span class="sc">\n</span><span class="st">of an award"</span>) <span class="sc">+</span></span>
 <span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with five agencies as columns and 20 topics as rows. Health and Human Services is concentrated in drugs and clinical studies, patients and devices, and health care. Energy is concentrated in lasers and optics and in water and carbon. NASA is concentrated in space and in materials. Defense is spread across many topics, led by the Air Force topic. The National Science Foundation has no single dominant topic.">
+<div id="fig-agency-topics" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with five agencies as columns and 50 topics as rows. No cell is above 12%. Health and Human Services is concentrated in drugs and clinical studies, disease and therapeutics, cells and proteins, and patient care. Energy is concentrated in carbon emissions, radiation and beams, and power and grid. NASA's largest topic by far is space missions. Defense is spread thinly across many topics, led by the Air Force topic. The National Science Foundation's largest topic is markets and costs, and the rest of its profile is spread out.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="02-text-to-dtm_files/figure-html/fig-agency-topics-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with five agencies as columns and 20 topics as rows. Health and Human Services is concentrated in drugs and clinical studies, patients and devices, and health care. Energy is concentrated in lasers and optics and in water and carbon. NASA is concentrated in space and in materials. Defense is spread across many topics, led by the Air Force topic. The National Science Foundation has no single dominant topic.">
+<img src="02-text-to-dtm_files/figure-html/fig-agency-topics-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with five agencies as columns and 50 topics as rows. No cell is above 12%. Health and Human Services is concentrated in drugs and clinical studies, disease and therapeutics, cells and proteins, and patient care. Energy is concentrated in carbon emissions, radiation and beams, and power and grid. NASA's largest topic by far is space missions. Defense is spread thinly across many topics, led by the Air Force topic. The National Science Foundation's largest topic is markets and costs, and the rest of its profile is spread out.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agency-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;2.4: The average share of an award’s language devoted to each topic, for the five agencies with the most awards, using the deliberate document-term matrix.
@@ -1025,7 +1028,7 @@ Figure&nbsp;2.4: The average share of an award’s language devoted to each topi
 </div>
 </div>
 </div>
-<p>NSF’s profile changes the most. In chapter 1 a single boilerplate topic took almost a third of its average award. Now its largest topic, led by <em>cost</em>, <em>market</em>, <em>industry</em>, takes 13%, and the rest of its profile spreads across research areas, as we would expect of an agency that funds all of science and engineering.</p>
+<p>NSF’s profile changes the most. In chapter 1 a single boilerplate topic took almost a third of its average award. Now its largest topic, led by <em>market</em>, <em>cost</em>, <em>costs</em>, takes 8%, and the rest of its profile spreads across research areas, as we would expect of an agency that funds all of science and engineering.</p>
 </section>
 <section id="another-way-to-tokenize-subword-vocabularies" class="level2" data-number="2.10">
 <h2 data-number="2.10" class="anchored" data-anchor-id="another-way-to-tokenize-subword-vocabularies"><span class="header-section-number">2.10</span> Another way to tokenize: subword vocabularies</h2>
@@ -1189,7 +1192,7 @@ Figure&nbsp;2.5: Frequency against rank for words and for GPT-2 subword tokens i
 </tr>
 </tbody>
 </table>
-<p>The result is a model whose topics are all about research. Other choices at each step would give a different matrix, and possibly an equally useful model. Whether a vocabulary can be prepared to fit better, rather than just to be cheaper or easier to read, is largely an open question. Whatever you choose, record it and report it (<a href="13-validation.html" class="quarto-xref"><span>Chapter 13</span></a>). The next chapter takes this model and learns to read it closely.</p>
+<p>The result, fit with 50 topics instead of 20, is a model whose topics are all about research. Other choices at each step would give a different matrix, and possibly an equally useful model. Whether a vocabulary can be prepared to fit better, rather than just to be cheaper or easier to read, is largely an open question. Whatever you choose, record it and report it (<a href="13-validation.html" class="quarto-xref"><span>Chapter 13</span></a>). The next chapter takes this model and learns to read it closely.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">

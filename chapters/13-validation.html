@@ -591,7 +591,7 @@ div.csl-indent {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">50</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
@@ -652,14 +652,14 @@ div.csl-indent {
 <span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(word_tasks)</span>
 <span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 3</span></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    task words                                               intruder</span></span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt; &lt;chr&gt;                                               &lt;chr&gt;   </span></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     1 design, system, fuel, testing, test, requirements   fuel    </span></span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2     2 heat, brain, energy, storage, fuel, power           brain   </span></span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     3 patients, system, sensors, sensor, detection, data  patients</span></span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4     4 power, protein, low, systems, rf, frequency         protein </span></span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     5 machine, data, patients, models, learning, analysis patients</span></span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6     6 protein, quantum, cells, cell, human, platform      quantum</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    task words                                                     intruder  </span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt; &lt;chr&gt;                                                     &lt;chr&gt;     </span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     1 virus, infection, infections, covid, vaccine, solutions   solutions </span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2     2 process, additive, 3d, manufacturing, materials, ai       ai        </span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     3 air force, product, stability, food, production, products air force </span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4     4 ray, disease, radiation, materials, beam, detector        disease   </span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     5 properties, data, decision, information, tool, analysis   properties</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6     6 treatment, missions, lunar, spacecraft, space, nasa       treatment</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The <code>words</code> column goes to the raters, shuffled and without the topic number; the <code>intruder</code> column is the answer key. A topic’s <strong>model precision</strong> is the share of raters who chose the intruder. With six words, chance is one in six.</p>
 <div class="cell" data-layout-align="center">
@@ -710,9 +710,9 @@ div.csl-indent {
 <span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 3</span></span>
 <span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   award_id   choices                                                    intruder</span></span>
 <span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;      &lt;chr&gt;                                                         &lt;int&gt;</span></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sbir006748 drug, treatment, studies, clinical, cancer, ... | patient…        7</span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 sbir032650 space, system, missions, spacecraft, lunar, ... | design,…       14</span></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 sbir014697 sensor, system, sensors, detection, data, ... | cell, cel…        6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sbir006748 drug, clinical, studies, treatment, efficacy, ... | disea…       44</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 sbir032650 cancer, tumor, cell, cells, patients, ... | aircraft, veh…       27</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 sbir014697 monitoring, sensors, sensor, health, detection, ... | blo…       50</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="validating-labels-and-measurement" class="level2" data-number="13.5">
@@ -725,7 +725,7 @@ div.csl-indent {
 <ul>
 <li><strong>Use people who did not build the model.</strong> The analyst’s labels are a hypothesis; validation tests it.</li>
 <li><strong>Sample enough.</strong> A few raters per task and at least a few tasks per topic. Crowdsourcing platforms make this cheap <span class="citation" data-cites="ying2022topics">(<a href="../references.html#ref-ying2022topics" role="doc-biblioref">Ying et al. 2022</a>)</span>.</li>
-<li><strong>Validate the topics you report.</strong> A study that uses five of twenty topics needs strong evidence about those five.</li>
+<li><strong>Validate the topics you report.</strong> A study that uses five of fifty topics needs strong evidence about those five.</li>
 <li><strong>Read documents.</strong> Exemplars (<a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>) are the fastest check of all, and they catch problems no statistic will, such as a topic that is really boilerplate.</li>
 </ul>
 </section>
@@ -784,10 +784,10 @@ div.csl-indent {
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 5</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   num_topics num_documents num_tokens iterations burnin</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        &lt;int&gt;         &lt;int&gt;      &lt;int&gt;      &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1         20          5000      11733       1000    800</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1         50          5000      11726       1000    800</span></span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>model<span class="sc">$</span>call</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tidylda(data = dtm, k = 20, iterations = 1000, burnin = 800, </span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tidylda(data = dtm, k = 50, iterations = 1000, burnin = 800, </span></span>
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     calc_r2 = TRUE, threads = 4, verbose = FALSE)</span></span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="fu">packageVersion</span>(<span class="st">"tidylda"</span>)</span>
@@ -800,7 +800,7 @@ div.csl-indent {
 <p>A fitted model is an ordinary R object. Save it with <code>saveRDS()</code> or <code>readr::write_rds()</code>:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(model), <span class="at">units =</span> <span class="st">"MB"</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "9.9 Mb"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "20.4 Mb"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The model contains <code>theta</code>, <code>beta</code>, <code>lambda</code>, the priors, and the sampler’s counts, which <code>refit()</code> and <code>posterior()</code> need. The counts make the object larger, but without them the model cannot be updated. Share the saved model along with the code that built the document-term matrix, so others can apply the model to new documents with exactly the same preprocessing.</p>
 </section>

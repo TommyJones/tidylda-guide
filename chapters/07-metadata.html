@@ -627,7 +627,7 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">50</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
@@ -678,20 +678,20 @@ window.Quarto = {
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(covariates, <span class="at">by =</span> <span class="st">"award_id"</span>)</span>
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>theta</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 100,000 × 7</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 250,000 × 7</span></span>
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    award_id   topic   theta agency                      phase  year award_amount</span></span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;      &lt;dbl&gt;   &lt;dbl&gt; &lt;fct&gt;                       &lt;chr&gt; &lt;int&gt;        &lt;dbl&gt;</span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 sbir000031     1 0.0626  Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 sbir000031     2 0.00417 Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 sbir000031     3 0.178   Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 sbir000031     4 0.0129  Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 sbir000031     5 0.00791 Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 sbir000031     6 0.00262 Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 sbir000031     7 0.0718  Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 sbir000031     8 0.00277 Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 sbir000031     9 0.0393  Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031    10 0.217   Department of Health and H… Phas…  2023       173075</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 99,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 sbir000031     1 0.00212 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 sbir000031     2 0.00269 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 sbir000031     3 0.00179 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 sbir000031     4 0.00637 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 sbir000031     5 0.0573  Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 sbir000031     6 0.00472 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 sbir000031     7 0.302   Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 sbir000031     8 0.00887 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 sbir000031     9 0.00679 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031    10 0.00302 Department of Health and H… Phas…  2023       173075</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 249,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="prevalence-by-group" class="level2" data-number="7.2">
@@ -713,10 +713,10 @@ window.Quarto = {
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-phase" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with 20 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text." data-fig-align="center">
+<div id="fig-phase" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dot plot with 50 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-phase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="07-metadata_files/figure-html/fig-phase-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 20 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text.">
+<img src="07-metadata_files/figure-html/fig-phase-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 50 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-phase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;7.1: Average share of an award devoted to each topic, Phase I against Phase II.
@@ -733,15 +733,15 @@ Figure&nbsp;7.1: Average share of an award devoted to each topic, Phase I agains
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="fu">abs</span>(difference))) <span class="sc">|&gt;</span></span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">5</span>)</span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 4</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   label                        `Phase I` `Phase II` difference</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                            &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;</span></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Air Force missions              0.0630     0.0800    0.0170 </span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Engineering and testing         0.0622     0.0781    0.0158 </span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Materials and manufacturing     0.0648     0.0560   -0.00882</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Energy and batteries            0.0482     0.0398   -0.00841</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Water, carbon, and chemistry    0.0480     0.0397   -0.00827</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   label                               `Phase I` `Phase II` difference</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                   &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Drug discovery and inflammation        0.0283     0.0184   -0.00980</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Drugs and clinical trials              0.0243     0.0325    0.00811</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Engineering and testing                0.0322     0.0402    0.00802</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Materials, composites, and coatings    0.0286     0.0224   -0.00622</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Carbon, gas, and fuels                 0.0222     0.0161   -0.00616</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Phase II awards are, on average, a little more about Air Force missions and about engineering and testing, the language of building and evaluating prototypes. Phase I awards are a little more about materials, energy, and chemistry. The differences are a point or two at most. Comparisons of means like this one are a good first look, but they confound everything that differs between the groups. Phase II awards are not spread across agencies in the same way as Phase I awards, so some of the gap could be an agency difference. Regression separates them.</p>
+<p>Phase II awards are, on average, a little more about drugs and clinical trials, and about engineering and testing, the language of building and evaluating prototypes. Phase I awards are a little more about drug discovery, materials, and carbon and fuels. The differences are about a percentage point at most. Comparisons of means like this one are a good first look, but they confound everything that differs between the groups. Phase II awards are not spread across agencies in the same way as Phase I awards, so some of the gap could be an agency difference. Regression separates them.</p>
 </section>
 <section id="regression-on-topic-shares" class="level2" data-number="7.3">
 <h2 data-number="7.3" class="anchored" data-anchor-id="regression-on-topic-shares"><span class="header-section-number">7.3</span> Regression on topic shares</h2>
@@ -756,22 +756,22 @@ Figure&nbsp;7.1: Average share of an award devoted to each topic, Phase I agains
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>theta_draws</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 10,000,000 × 4</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    document   topic sample  theta</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;      &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 sbir000031     1      1 0.0747</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 sbir000031     1      2 0.0895</span></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 sbir000031     1      3 0.0327</span></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 sbir000031     1      4 0.0723</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 sbir000031     1      5 0.105 </span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 sbir000031     1      6 0.0994</span></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 sbir000031     1      7 0.0441</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 sbir000031     1      8 0.0694</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 sbir000031     1      9 0.0561</span></span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031     1     10 0.0838</span></span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 9,999,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 25,000,000 × 4</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    document   topic sample    theta</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;      &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1 sbir000031     1      1 4.08e- 4</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2 sbir000031     1      2 2.01e- 3</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3 sbir000031     1      3 1.06e- 3</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4 sbir000031     1      4 1.63e- 4</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5 sbir000031     1      5 3.89e- 3</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6 sbir000031     1      6 9.78e-10</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7 sbir000031     1      7 6.28e- 4</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8 sbir000031     1      8 4.35e- 6</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9 sbir000031     1      9 4.39e- 5</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031     1     10 1.33e- 5</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 24,999,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>That is 10,000,000 rows: 100 draws of 20 topics for 5,000 awards. Now 2,000 regressions, one per draw per topic:</p>
+<p>That is 25,000,000 rows: 100 draws of 50 topics for 5,000 awards. Now 5,000 regressions, one per draw per topic:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>year_effects <span class="ot">&lt;-</span> theta_draws <span class="sc">|&gt;</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document) <span class="sc">|&gt;</span></span>
@@ -833,10 +833,10 @@ B = \frac{1}{m - 1}\sum_j \left(\hat\beta_j - \bar\beta\right)^2,
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Change in share per year (percentage points)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-trends" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A point-range chart of 20 topics. Air Force missions, space, and markets and supply have intervals entirely above zero, each growing by about a quarter of a percentage point per year; water, carbon, and chemistry grows by as much, with an interval that just touches zero. Lasers, RF, and engineering and testing have intervals entirely below zero, lasers falling by about 0.4 points per year. The rest overlap zero." data-fig-align="center">
+<div id="fig-trends" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A point-range chart of 50 topics. AI and robotics grows the most, by about a third of a percentage point per year, followed by space, water and recycling, and maintenance and digital twins, all with intervals above zero. RF and antennas, simulation and modeling, Air Force missions, and navigation and control have intervals below zero, RF falling by about 0.3 points per year. The rest overlap zero.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-trends-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="07-metadata_files/figure-html/fig-trends-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range chart of 20 topics. Air Force missions, space, and markets and supply have intervals entirely above zero, each growing by about a quarter of a percentage point per year; water, carbon, and chemistry grows by as much, with an interval that just touches zero. Lasers, RF, and engineering and testing have intervals entirely below zero, lasers falling by about 0.4 points per year. The rest overlap zero.">
+<img src="07-metadata_files/figure-html/fig-trends-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range chart of 50 topics. AI and robotics grows the most, by about a third of a percentage point per year, followed by space, water and recycling, and maintenance and digital twins, all with intervals above zero. RF and antennas, simulation and modeling, Air Force missions, and navigation and control have intervals below zero, RF falling by about 0.3 points per year. The rest overlap zero.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-trends-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;7.2: Change in each topic’s share of an award per year, 2019 to 2023, controlling for agency and phase, with 95% intervals combining sampling and posterior uncertainty.
@@ -845,12 +845,12 @@ Figure&nbsp;7.2: Change in each topic’s share of an award per year, 2019 to 20
 </div>
 </div>
 </div>
-<p>A handful of topics changed beyond what sampling noise can explain. Air Force missions, space, and markets and supply each gained about a quarter of a percentage point of the average award per year; lasers, RF, and engineering and testing lost ground. Five years is a short window, and <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a> looks at forty.</p>
+<p>A handful of topics changed beyond what sampling noise can explain. AI and robotics gained about a third of a percentage point of the average award per year, and space, water and recycling, and maintenance and digital twins gained smaller amounts. RF and antennas, simulation and modeling, Air Force missions, and navigation and control lost ground. With 50 topics, two or three 95% intervals would clear zero by chance alone, so any one of these could be a false positive. Five years is a short window, and <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a> looks at forty.</p>
 <p>How much did the posterior draws add?</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(year_trends<span class="sc">$</span>between_share)</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     Min.  1st Qu.   Median     Mean  3rd Qu.     Max. </span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.008692 0.017845 0.021900 0.025095 0.032223 0.054775</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.01723 0.02713 0.03530 0.04046 0.04691 0.11025</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Very little. The variance between draws is a few percent of the total. With 5,000 awards, the uncertainty in any one award’s <code>theta</code> averages out, and ordinary sampling uncertainty dominates. This will not always be true. With few documents, short documents, or a regression on a small subgroup, the uncertainty in <code>theta</code> can matter, and the only way to know is to check.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -946,10 +946,10 @@ Figure&nbsp;7.2: Change in each topic’s share of an award per year, 2019 to 20
 <span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated dollars"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A point-range chart of 20 topics, sorted by dollars. Drugs and therapeutics is highest, at about 240 million dollars, followed by engineering and testing, machine learning, and Air Force missions at about 200 million each. Training and education is lowest, under 80 million. The intervals are barely wider than the points." data-fig-align="center">
+<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A point-range chart of 50 topics, sorted by dollars. Drugs and clinical trials is highest, at about 130 million dollars, followed by engineering and testing at about 110 million and patient care, drug discovery, and simulation and modeling at about 80 to 85 million. Most topics fall between 40 and 70 million. Batteries, pain, and opioids is lowest, at about 34 million. The intervals are barely wider than the points.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dollars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="07-metadata_files/figure-html/fig-dollars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range chart of 20 topics, sorted by dollars. Drugs and therapeutics is highest, at about 240 million dollars, followed by engineering and testing, machine learning, and Air Force missions at about 200 million each. Training and education is lowest, under 80 million. The intervals are barely wider than the points.">
+<img src="07-metadata_files/figure-html/fig-dollars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range chart of 50 topics, sorted by dollars. Drugs and clinical trials is highest, at about 130 million dollars, followed by engineering and testing at about 110 million and patient care, drug discovery, and simulation and modeling at about 80 to 85 million. Most topics fall between 40 and 70 million. Batteries, pain, and opioids is lowest, at about 34 million. The intervals are barely wider than the points.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dollars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;7.3: Estimated dollars by topic across the 5,000 sampled awards, with 95% posterior intervals.
@@ -979,14 +979,14 @@ Figure&nbsp;7.3: Estimated dollars by topic across the 5,000 sampled awards, wit
 <span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> dollars <span class="sc">/</span> <span class="fu">sum</span>(dollars)) <span class="sc">|&gt;</span></span>
 <span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(dollars))</span>
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 5</span></span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   family                                      low       high    dollars  share</span></span>
-<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                     &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Biomedicine                          739803702. 745955992. 743197068. 0.258 </span></span>
-<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Software, AI, and defense operations 573412550. 581637309. 577652983. 0.200 </span></span>
-<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Sensing, electronics, and photonics  473292716. 479119610. 476329479. 0.165 </span></span>
-<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Energy, materials, and environment   464932268. 471170552. 467967216. 0.162 </span></span>
-<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Aerospace and engineering            413777575. 422284217. 417887698. 0.145 </span></span>
-<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Health and education services        199576114. 203646931. 201410580. 0.0698</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   family                                       low       high    dollars  share</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                      &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Biomedicine                           740182245. 746712854. 743427961. 0.258 </span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Energy, materials, and environment    605015364. 611942860. 608524055. 0.211 </span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Software, AI, and defense operations  589052982. 596915958. 593114789. 0.206 </span></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Aerospace, sensing, and navigation    574195649. 582318847. 578512456. 0.201 </span></span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Electronics, photonics, and radiation 214957981. 220232050. 217552360. 0.0754</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Health and education services         141087979. 145119357. 143313402. 0.0497</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="by-agency-and-year" class="level3" data-number="7.4.2">
@@ -1009,10 +1009,10 @@ Figure&nbsp;7.3: Estimated dollars by topic across the 5,000 sampled awards, wit
 <span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
 <span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">ncol =</span> <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-family-agency" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A stacked horizontal bar chart of six topic families. Biomedicine is funded almost entirely by Health and Human Services. Software, AI, and defense operations, and sensing, electronics, and photonics, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, and others. Aerospace and engineering is mostly Defense, then NASA." data-fig-align="center">
+<div id="fig-family-agency" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A stacked horizontal bar chart of six topic families. Biomedicine, the largest at about 740 million dollars, is funded mostly by Health and Human Services, with a sizable share from Defense. Software, AI, and defense operations, and aerospace, sensing, and navigation, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, Health and Human Services, and others. Health and education services is the smallest, mostly Health and Human Services.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-family-agency-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="07-metadata_files/figure-html/fig-family-agency-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A stacked horizontal bar chart of six topic families. Biomedicine is funded almost entirely by Health and Human Services. Software, AI, and defense operations, and sensing, electronics, and photonics, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, and others. Aerospace and engineering is mostly Defense, then NASA.">
+<img src="07-metadata_files/figure-html/fig-family-agency-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A stacked horizontal bar chart of six topic families. Biomedicine, the largest at about 740 million dollars, is funded mostly by Health and Human Services, with a sizable share from Defense. Software, AI, and defense operations, and aerospace, sensing, and navigation, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, Health and Human Services, and others. Health and education services is the smallest, mostly Health and Human Services.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-family-agency-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;7.4: Estimated dollars by topic family, divided by funding agency.
@@ -1050,10 +1050,10 @@ Figure&nbsp;7.4: Estimated dollars by topic family, divided by funding agency.
 <span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Estimated dollars"</span>) <span class="sc">+</span></span>
 <span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-family-year" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 175 million in 2020 to about 115 million in 2023, and software, AI, and defense operations jumps in 2022. The posterior intervals are so narrow that they are barely visible." data-fig-align="center">
+<div id="fig-family-year" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 175 million in 2020 to about 115 million in 2023, and software, AI, and defense operations jumps from about 100 million in 2021 to about 145 million in 2022. The posterior intervals are so narrow that they are barely visible.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-family-year-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="07-metadata_files/figure-html/fig-family-year-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 175 million in 2020 to about 115 million in 2023, and software, AI, and defense operations jumps in 2022. The posterior intervals are so narrow that they are barely visible.">
+<img src="07-metadata_files/figure-html/fig-family-year-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 175 million in 2020 to about 115 million in 2023, and software, AI, and defense operations jumps from about 100 million in 2021 to about 145 million in 2022. The posterior intervals are so narrow that they are barely visible.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-family-year-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;7.5: Estimated dollars by topic family and award year, with 95% posterior intervals.

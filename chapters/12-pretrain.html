@@ -731,9 +731,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 4 × 4</span></span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   approach                               r2 coherence instability</span></span>
 <span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;fct&gt;                               &lt;dbl&gt;     &lt;dbl&gt;       &lt;dbl&gt;</span></span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Fine-tuned, weight 0.1             0.0626    0.0879     0.0442 </span></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Fine-tuned, weight 0.1, +10 topics 0.0801    0.0843     0.153  </span></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Fine-tuned, weight 1               0.0506    0.0828     0.00560</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Fine-tuned, weight 0.1             0.0598    0.0944     0.0399 </span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Fine-tuned, weight 0.1, +10 topics 0.0813    0.0875     0.174  </span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Fine-tuned, weight 1               0.0480    0.0983     0.00701</span></span>
 <span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 From scratch                       0.0824    0.0836     0.355</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
@@ -752,10 +752,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-pretrain" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Three dot plots with four approaches as rows. Held-out R² is highest for the model from scratch and the fine-tuned model with ten added topics, near 0.08, and lower for the two fine-tuned models without added topics. Coherence is similar for all four. Instability is about 0.36 from scratch, 0.15 with added topics, and under 0.05 for the fine-tuned models without added topics.">
+<div id="fig-pretrain" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Three dot plots with four approaches as rows. Held-out R² is highest for the model from scratch and the fine-tuned model with ten added topics, near 0.08, and lower for the two fine-tuned models without added topics. Coherence is similar for all four, slightly higher for the fine-tuned models without added topics. Instability is about 0.36 from scratch, 0.17 with added topics, and under 0.05 for the fine-tuned models without added topics.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pretrain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="12-pretrain_files/figure-html/fig-pretrain-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Three dot plots with four approaches as rows. Held-out R² is highest for the model from scratch and the fine-tuned model with ten added topics, near 0.08, and lower for the two fine-tuned models without added topics. Coherence is similar for all four. Instability is about 0.36 from scratch, 0.15 with added topics, and under 0.05 for the fine-tuned models without added topics.">
+<img src="12-pretrain_files/figure-html/fig-pretrain-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Three dot plots with four approaches as rows. Held-out R² is highest for the model from scratch and the fine-tuned model with ten added topics, near 0.08, and lower for the two fine-tuned models without added topics. Coherence is similar for all four, slightly higher for the fine-tuned models without added topics. Instability is about 0.36 from scratch, 0.17 with added topics, and under 0.05 for the fine-tuned models without added topics.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pretrain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;12.1: Held-out R², held-out coherence, and instability across seeds, for four ways of modeling 100 Energy awards. Each value averages two seeds.
@@ -767,7 +767,7 @@ Figure&nbsp;12.1: Held-out R², held-out coherence, and instability across seeds
 <p>The comparison is not one-sided.</p>
 <ul>
 <li><strong>Fit.</strong> The model from scratch fits the held-out awards better than the fine-tuned models with 20 topics. All of its topics are about Energy awards, while many of the pretrained topics, drugs or Air Force missions, have nothing to describe in them. Adding ten topics during fine-tuning closes the gap.</li>
-<li><strong>Coherence</strong> is about the same across approaches.</li>
+<li><strong>Coherence</strong> is similar across approaches, a little higher for the fine-tuned models without added topics.</li>
 <li><strong>Stability</strong> is where fine-tuning wins, by a wide margin. Two models from scratch on 100 awards share little; two fine-tuned models are nearly identical. Adding topics brings back some instability, since the new topics are learned from 100 awards alone, but much less than fitting from scratch.</li>
 </ul>
 </section>
@@ -802,27 +802,27 @@ Figure&nbsp;12.1: Held-out R², held-out coherence, and instability across seeds
 <span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 5</span></span>
 <span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic drift prevalence_in_energy</span></span>
 <span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;dbl&gt;                &lt;dbl&gt;</span></span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    15 0.251               0.185 </span></span>
-<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    10 0.233               0.168 </span></span>
-<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    16 0.195               0.156 </span></span>
-<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    18 0.132               0.0926</span></span>
-<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     6 0.202               0.0870</span></span>
-<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   pretrained_terms                                            </span></span>
-<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                       </span></span>
-<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 power, energy, system, temperature, heat, ...               </span></span>
-<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power, optical, low, laser, design, ...                     </span></span>
-<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 cost, market, industry, costs, production, ...              </span></span>
-<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 design, simulation, test, system, model, ...                </span></span>
-<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 materials, manufacturing, material, process, properties, ...</span></span>
-<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   energy_terms                                                </span></span>
-<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                       </span></span>
-<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 energy, power, system, fuel, heat, ...                      </span></span>
-<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power, quantum, low, laser, design, ...                     </span></span>
-<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 cost, market, energy, production, industry, ...             </span></span>
-<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 design, simulation, system, modeling, model, ...            </span></span>
-<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 materials, material, process, manufacturing, properties, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    13 0.253               0.189 </span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    18 0.252               0.137 </span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     9 0.233               0.135 </span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4     2 0.134               0.0936</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     5 0.257               0.0897</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   pretrained_terms                                     </span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                </span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 power, energy, low, applications, performance, ...   </span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 water, chemical, energy, cost, carbon, ...           </span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 imaging, sensor, optical, laser, resolution, ...     </span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 cost, market, manufacturing, product, production, ...</span></span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 temperature, heat, system, space, thermal, ...       </span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   energy_terms                                         </span></span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                </span></span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 power, energy, quantum, low, applications, ...       </span></span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 water, energy, gas, system, carbon, ...              </span></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 imaging, sensor, laser, optical, ray, ...            </span></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 market, cost, product, production, manufacturing, ...</span></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 heat, temperature, fuel, system, thermal, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The topics Energy awards use most have shifted toward how Energy awards describe those subjects: “fuel” enters the power and heat topic, “quantum” the lasers and optics topic, and “energy” the cost and market topic. Each is still recognizably the topic it was, which is what makes the comparison possible.</p>
+<p>The topics Energy awards use most have shifted toward how Energy awards describe those subjects: “quantum” enters the power and energy topic, “gas” the water and carbon topic, and “fuel” the heat and thermal topic. Each is still recognizably the topic it was, which is what makes the comparison possible.</p>
 </section>
 <section id="choosing-an-approach" class="level2" data-number="12.6">
 <h2 data-number="12.6" class="anchored" data-anchor-id="choosing-an-approach"><span class="header-section-number">12.6</span> Choosing an approach</h2>

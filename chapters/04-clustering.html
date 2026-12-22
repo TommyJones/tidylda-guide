@@ -595,7 +595,7 @@ window.Quarto = {
 </header>
 
 
-<p>Twenty topics and five thousand documents are too many to hold in your head one at a time. This chapter groups them. Clustering documents finds the kinds of awards the SBIR program makes, each defined by a typical mix of topics. Clustering topics finds families of related topics, which give a coarser view of the corpus and, in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, a way to add up spending across related research areas.</p>
+<p>Fifty topics and five thousand documents are too many to hold in your head one at a time. This chapter groups them. Clustering documents finds the kinds of awards the SBIR program makes, each defined by a typical mix of topics. Clustering topics finds families of related topics, which give a coarser view of the corpus and, in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, a way to add up spending across related research areas.</p>
 <p>Both use the same two tools. <strong>Hellinger distance</strong> measures how different two probability distributions are, and suits topic models because everything a topic model produces is a probability distribution. <strong>Ward’s method</strong> builds a hierarchy of clusters by repeatedly merging the two groups whose merger adds the least spread.</p>
 <section id="the-model" class="level2" data-number="4.1">
 <h2 data-number="4.1" class="anchored" data-anchor-id="the-model"><span class="header-section-number">4.1</span> The model</h2>
@@ -621,7 +621,7 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> dtm,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">50</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">burnin =</span> <span class="dv">800</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
@@ -640,7 +640,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Everything in this chapter is computed from one model’s <code>theta</code> and <code>beta</code>. A model with a different number of topics, or different priors, gives different distances and so different clusters. So far, this guide’s choices of 20 topics and tidylda’s default priors have been arbitrary. <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> looks at how to make them. Read the clusters here as a demonstration of the method, not as findings about the SBIR program.</p>
+<p>Everything in this chapter is computed from one model’s <code>theta</code> and <code>beta</code>. A model with a different number of topics, or different priors, gives different distances and so different clusters. We have not yet justified this guide’s choice of 50 topics or tidylda’s default priors. <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> shows where 50 comes from and looks at the priors. Read the clusters here as a demonstration of the method, not as findings about the SBIR program.</p>
 </div>
 </div>
 </section>
@@ -673,7 +673,7 @@ H(p, q) = \frac{1}{\sqrt 2}
 </section>
 <section id="clustering-documents" class="level2" data-number="4.3">
 <h2 data-number="4.3" class="anchored" data-anchor-id="clustering-documents"><span class="header-section-number">4.3</span> Clustering documents</h2>
-<p>Each award’s row of <code>theta</code> is a distribution over the 20 topics. The Hellinger distance between two rows says how different the two awards’ topic mixtures are. Clustering all 5,000 awards takes a second or two:</p>
+<p>Each award’s row of <code>theta</code> is a distribution over the 50 topics. The Hellinger distance between two rows says how different the two awards’ topic mixtures are. Clustering all 5,000 awards takes a second or two:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>document_distance <span class="ot">&lt;-</span> <span class="fu">dist</span>(<span class="fu">sqrt</span>(model<span class="sc">$</span>theta)) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="dv">2</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -688,10 +688,10 @@ H(p, q) = \frac{1}{\sqrt 2}
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_blank</span>(), <span class="at">panel.grid.major.x =</span> <span class="fu">element_blank</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-doc-dendrogram" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dendrogram of 5,000 awards with no labels. The highest join, at a height of about 17, splits off a branch on the left from the rest. Below a height of about 12, the tree divides into many branches whose joins are progressively lower, with no single height at which it separates cleanly.">
+<div id="fig-doc-dendrogram" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dendrogram of 5,000 awards with no labels. The highest join, at a height of about 13, splits a branch on the left, about a third of the awards, from the rest. Below a height of about 10, the tree divides into many branches whose joins are progressively lower, with no single height at which it separates cleanly." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-doc-dendrogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-doc-dendrogram-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dendrogram of 5,000 awards with no labels. The highest join, at a height of about 17, splits off a branch on the left from the rest. Below a height of about 12, the tree divides into many branches whose joins are progressively lower, with no single height at which it separates cleanly.">
+<img src="04-clustering_files/figure-html/fig-doc-dendrogram-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dendrogram of 5,000 awards with no labels. The highest join, at a height of about 13, splits a branch on the left, about a third of the awards, from the rest. Below a height of about 10, the tree divides into many branches whose joins are progressively lower, with no single height at which it separates cleanly.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-doc-dendrogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;4.1: The hierarchy of document clusters. Each of the 5,000 awards is a leaf at the bottom; the height of each join is the cost of the merge.
@@ -700,9 +700,9 @@ Figure&nbsp;4.1: The hierarchy of document clusters. Each of the 5,000 awards is
 </div>
 </div>
 </div>
-<p>Where to cut the tree is a choice. One guide is the <strong>silhouette width</strong> <span class="citation" data-cites="rousseeuw1987silhouettes">(<a href="../references.html#ref-rousseeuw1987silhouettes" role="doc-biblioref">Rousseeuw 1987</a>)</span>. For each award, take its average distance to the other awards in its own cluster, <span class="math inline">\(a\)</span>, and its average distance to the awards in the nearest other cluster, <span class="math inline">\(b\)</span>. Its silhouette width is <span class="math inline">\((b - a) / \max(a, b)\)</span>: near 1 if the award sits well inside its cluster, near 0 if it sits between two clusters, and negative if it is closer to another cluster than to its own. The average over all awards measures how well separated the clusters are. The cluster package computes it for each cut, from 2 to 30 clusters:</p>
+<p>Where to cut the tree is a choice. One guide is the <strong>silhouette width</strong> <span class="citation" data-cites="rousseeuw1987silhouettes">(<a href="../references.html#ref-rousseeuw1987silhouettes" role="doc-biblioref">Rousseeuw 1987</a>)</span>. For each award, take its average distance to the other awards in its own cluster, <span class="math inline">\(a\)</span>, and its average distance to the awards in the nearest other cluster, <span class="math inline">\(b\)</span>. Its silhouette width is <span class="math inline">\((b - a) / \max(a, b)\)</span>: near 1 if the award sits well inside its cluster, near 0 if it sits between two clusters, and negative if it is closer to another cluster than to its own. The average over all awards measures how well separated the clusters are. The cluster package computes it for each cut. We try 2 to 80 clusters, a range wide enough to see where the widths stop rising:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>doc_silhouette <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">clusters =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">30</span>) <span class="sc">|&gt;</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>doc_silhouette <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">clusters =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">80</span>) <span class="sc">|&gt;</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">width =</span> <span class="fu">map_dbl</span>(clusters, \(k) {</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(<span class="fu">silhouette</span>(<span class="fu">cutree</span>(document_tree, <span class="at">k =</span> k), document_distance)[, <span class="st">"sil_width"</span>])</span>
@@ -717,20 +717,20 @@ Figure&nbsp;4.1: The hierarchy of document clusters. Each of the 5,000 awards is
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of clusters"</span>, <span class="at">y =</span> <span class="st">"Average silhouette width"</span>) <span class="sc">+</span></span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-doc-silhouette" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A line of average silhouette width against the number of clusters. It is highest at two clusters, about 0.13, drops to about 0.11 at three to six, rises to a plateau of about 0.12 to 0.13 from 8 to 19 clusters with its highest point at 18, then falls to about 0.09 beyond 23.">
+<div id="fig-doc-silhouette" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A line of average silhouette width against the number of clusters. It is about 0.062 at two clusters, drops to about 0.05 at three to six, then rises with small dips to a plateau of about 0.08 from 34 to 51 clusters, with its highest point at 47. Beyond 51 it falls steadily, to about 0.063 at 80." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-doc-silhouette-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-doc-silhouette-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A line of average silhouette width against the number of clusters. It is highest at two clusters, about 0.13, drops to about 0.11 at three to six, rises to a plateau of about 0.12 to 0.13 from 8 to 19 clusters with its highest point at 18, then falls to about 0.09 beyond 23.">
+<img src="04-clustering_files/figure-html/fig-doc-silhouette-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A line of average silhouette width against the number of clusters. It is about 0.062 at two clusters, drops to about 0.05 at three to six, then rises with small dips to a plateau of about 0.08 from 34 to 51 clusters, with its highest point at 47. Beyond 51 it falls steadily, to about 0.063 at 80.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-doc-silhouette-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4.2: The average silhouette width of the document clusters, for each number of clusters from 2 to 30.
+Figure&nbsp;4.2: The average silhouette width of the document clusters, for each number of clusters from 2 to 80.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
 <p>The average is a guide, not a verdict. A few well-separated clusters and a few poorly separated ones can average out to a middling width, so it is best read for where the curve is high, not for its exact value.</p>
-<p>The highest width is at two clusters, which splits health and biomedical awards from everything else. That split is too coarse to tell us much. Between 8 and 20 clusters, several cuts score nearly as well. Among them, we take the highest peak: the number of clusters whose width is higher than both its neighbors’ and highest among such peaks.</p>
+<p>Two clusters score fairly well. That cut splits about 1,700 awards, mostly from Health and Human Services, from everything else, which is too coarse to tell us much. The widths then rise with the number of clusters, level off between about 34 and 51, and fall after that. Had we stopped at 30 clusters, we would have missed the plateau. We take the highest peak: the number of clusters whose width is higher than both its neighbors’ and highest among such peaks.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>doc_peaks <span class="ot">&lt;-</span> doc_silhouette <span class="sc">|&gt;</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(clusters <span class="sc">&gt;</span> <span class="dv">2</span>, width <span class="sc">&gt;</span> <span class="fu">lag</span>(width), width <span class="sc">&gt;</span> <span class="fu">lead</span>(width))</span>
@@ -738,7 +738,7 @@ Figure&nbsp;4.2: The average silhouette width of the document clusters, for each
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>n_doc_clusters <span class="ot">&lt;-</span> doc_peaks<span class="sc">$</span>clusters[<span class="fu">which.max</span>(doc_peaks<span class="sc">$</span>width)]</span>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>n_doc_clusters</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 18</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 47</span></span>
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>document_clusters <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
 <span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">award_id =</span> <span class="fu">rownames</span>(model<span class="sc">$</span>theta),</span>
@@ -746,29 +746,22 @@ Figure&nbsp;4.2: The average silhouette width of the document clusters, for each
 <span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(document_clusters, cluster)</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 18 × 2</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 47 × 2</span></span>
 <span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    cluster     n</span></span>
 <span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      &lt;int&gt; &lt;int&gt;</span></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1       1   153</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2       2   248</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3       3   357</span></span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4       4   352</span></span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5       5   431</span></span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6       6   246</span></span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7       7   224</span></span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8       8   254</span></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9       9   296</span></span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10      10   405</span></span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11      11   410</span></span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12      12   196</span></span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 13      13   398</span></span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 14      14   276</span></span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 15      15   218</span></span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 16      16   112</span></span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 17      17   186</span></span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 18      18   238</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  1       1    58</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  2       2   137</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3       3   148</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4       4   100</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  5       5    37</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  6       6   122</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  7       7   140</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  8       8   125</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  9       9    88</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10      10   132</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 37 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The highest peak is at 18 clusters, so we cut the tree into 18.</p>
+<p>The highest peak is at 47 clusters, so we cut the tree into 47.</p>
 <p>What makes each cluster? Its average topic mixture:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>cluster_profiles <span class="ot">&lt;-</span> <span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"theta"</span>) <span class="sc">|&gt;</span></span>
@@ -778,17 +771,29 @@ Figure&nbsp;4.2: The average silhouette width of the document clusters, for each
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">theta =</span> <span class="fu">mean</span>(theta), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_labels, <span class="at">by =</span> <span class="st">"topic"</span>)</span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>cluster_profiles <span class="sc">|&gt;</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="fu">factor</span>(cluster), <span class="fu">fct_rev</span>(label), <span class="at">fill =</span> theta)) <span class="sc">+</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Document cluster"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Average</span><span class="sc">\n</span><span class="st">share"</span>) <span class="sc">+</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Order the clusters by the label of their leading topic, so that the</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co"># leading topics run down the diagonal</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>cluster_leads <span class="ot">&lt;-</span> cluster_profiles <span class="sc">|&gt;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(cluster) <span class="sc">|&gt;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(theta, <span class="at">n =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(label)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>cluster_order <span class="ot">&lt;-</span> cluster_leads<span class="sc">$</span>cluster</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>cluster_profiles <span class="sc">|&gt;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="fu">factor</span>(cluster, <span class="at">levels =</span> cluster_order), <span class="fu">fct_rev</span>(label), <span class="at">fill =</span> theta)) <span class="sc">+</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_discrete</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">angle =</span> <span class="dv">90</span>)) <span class="sc">+</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Document cluster"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Average</span><span class="sc">\n</span><span class="st">share"</span>) <span class="sc">+</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">7</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-cluster-profiles" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with 18 clusters as columns and 20 topic labels as rows. Each cluster has one bright cell, a dominant topic, and most have one or two dimmer ones. Nearly every topic leads one cluster. Drugs leads the brightest, at almost 60 percent. Secondary topics pair cell biology with drugs, diagnostics with medical devices, health care with neuroscience, machine learning with software and Air Force missions, and lasers with RF. The cluster led by markets, farms, and supply is the most mixed.">
+<div id="fig-cluster-profiles" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A heatmap with 47 clusters as columns and 50 topic labels as rows. The clusters are ordered so that their leading topics form a diagonal from top left to bottom right. Most clusters have one bright cell, at 25% to 45%, and a few dimmer ones. Two topics lead two clusters each, diagnostics and RF and antennas, and five lead none, among them engineering and testing and markets and costs, which appear thinly in nearly every cluster. The brightest secondary cells pair cancer, and drug discovery, with drugs and clinical trials." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cluster-profiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-cluster-profiles-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with 18 clusters as columns and 20 topic labels as rows. Each cluster has one bright cell, a dominant topic, and most have one or two dimmer ones. Nearly every topic leads one cluster. Drugs leads the brightest, at almost 60 percent. Secondary topics pair cell biology with drugs, diagnostics with medical devices, health care with neuroscience, machine learning with software and Air Force missions, and lasers with RF. The cluster led by markets, farms, and supply is the most mixed.">
+<img src="04-clustering_files/figure-html/fig-cluster-profiles-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with 47 clusters as columns and 50 topic labels as rows. The clusters are ordered so that their leading topics form a diagonal from top left to bottom right. Most clusters have one bright cell, at 25% to 45%, and a few dimmer ones. Two topics lead two clusters each, diagnostics and RF and antennas, and five lead none, among them engineering and testing and markets and costs, which appear thinly in nearly every cluster. The brightest secondary cells pair cancer, and drug discovery, with drugs and clinical trials.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cluster-profiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;4.3: The average topic mixture of the awards in each document cluster.
@@ -797,7 +802,7 @@ Figure&nbsp;4.3: The average topic mixture of the awards in each document cluste
 </div>
 </div>
 </div>
-<p>Each cluster is led by one topic, and nearly every topic leads a cluster. The secondary topics are the interesting part: they are the combinations of research that awards actually make, such as diagnostics with medical devices, or machine learning with software and Air Force missions. And which agencies fund each kind of award?</p>
+<p>Each cluster is led by one topic, and most topics lead a cluster. The exceptions are informative. Engineering and testing, and markets and costs, lead none: they are a little of nearly every award rather than most of any. The secondary topics are the combinations of research that awards actually make, such as cancer with drugs and clinical trials, or cybersecurity with Air Force missions. And which agencies fund each kind of award?</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>top_agencies <span class="ot">&lt;-</span> <span class="fu">names</span>(<span class="fu">sort</span>(<span class="fu">table</span>(sbir<span class="sc">$</span>agency), <span class="at">decreasing =</span> <span class="cn">TRUE</span>))[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>]</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -809,20 +814,38 @@ Figure&nbsp;4.3: The average topic mixture of the awards in each document cluste
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(cluster) <span class="sc">|&gt;</span></span>
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
 <span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="fu">factor</span>(cluster), agency, <span class="at">fill =</span> share)) <span class="sc">+</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_discrete</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_wrap</span>(<span class="dv">25</span>)) <span class="sc">+</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Document cluster"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Share of</span><span class="sc">\n</span><span class="st">cluster"</span>) <span class="sc">+</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(cluster_leads <span class="sc">|&gt;</span> <span class="fu">select</span>(cluster, <span class="at">lead =</span> label), <span class="at">by =</span> <span class="st">"cluster"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">cluster =</span> <span class="fu">factor</span>(cluster, <span class="at">levels =</span> <span class="fu">rev</span>(cluster_order)),</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">agency =</span> <span class="fu">fct_relevel</span>(agency, <span class="st">"Other"</span>, <span class="at">after =</span> <span class="cn">Inf</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(agency, cluster, <span class="at">fill =</span> share)) <span class="sc">+</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_discrete</span>(</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">labels =</span> <span class="fu">c</span>(</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Department of Defense"</span> <span class="ot">=</span> <span class="st">"Defense"</span>,</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Department of Energy"</span> <span class="ot">=</span> <span class="st">"Energy"</span>,</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Department of Health and Human Services"</span> <span class="ot">=</span> <span class="st">"HHS"</span>,</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>      <span class="st">"National Aeronautics and Space Administration"</span> <span class="ot">=</span> <span class="st">"NASA"</span>,</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>      <span class="st">"National Science Foundation"</span> <span class="ot">=</span> <span class="st">"NSF"</span>,</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Other"</span> <span class="ot">=</span> <span class="st">"Other"</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">position =</span> <span class="st">"top"</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_discrete</span>(<span class="at">labels =</span> \(x) {</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste0</span>(cluster_leads<span class="sc">$</span>label[<span class="fu">match</span>(x, cluster_leads<span class="sc">$</span>cluster)], <span class="st">" ("</span>, x, <span class="st">")"</span>)</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>  }) <span class="sc">+</span></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Document cluster, by its leading topic"</span>, <span class="at">fill =</span> <span class="st">"Share of</span><span class="sc">\n</span><span class="st">cluster"</span>) <span class="sc">+</span></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-cluster-agencies" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A heatmap with 18 clusters as columns and six agency groups as rows. Health and Human Services makes most of the awards in the five clusters led by drugs, cell biology, diagnostics, health care, and medical devices. Defense makes most of the awards in the clusters led by Air Force missions, software, machine learning, materials, sensors, RF, aircraft, and space, and the largest share, 43 percent, of the cluster led by energy and batteries, where Energy makes a third. Energy makes the largest share of the cluster led by water and carbon. The cluster led by markets, farms, and supply is the most mixed, with the largest share from smaller agencies, chiefly Agriculture.">
+<div id="fig-cluster-agencies" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A heatmap with six agency groups as columns and 47 clusters as rows, each named by its leading topic. Health and Human Services makes most of the awards in the biomedical and health clusters, such as cancer, drug discovery, heart and organs, and mental health. Defense makes most of the awards in many more clusters, among them Air Force missions, supply chains, radar, undersea systems, cybersecurity, and AI. Energy makes the largest share of the clusters led by radiation and detectors, carbon and fuels, and water and recycling. NASA makes a large share of the space and protection clusters. The most mixed clusters are food and agriculture, where Agriculture makes about a third, and the smaller of the two diagnostics clusters." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cluster-agencies-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-cluster-agencies-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with 18 clusters as columns and six agency groups as rows. Health and Human Services makes most of the awards in the five clusters led by drugs, cell biology, diagnostics, health care, and medical devices. Defense makes most of the awards in the clusters led by Air Force missions, software, machine learning, materials, sensors, RF, aircraft, and space, and the largest share, 43 percent, of the cluster led by energy and batteries, where Energy makes a third. Energy makes the largest share of the cluster led by water and carbon. The cluster led by markets, farms, and supply is the most mixed, with the largest share from smaller agencies, chiefly Agriculture.">
+<img src="04-clustering_files/figure-html/fig-cluster-agencies-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A heatmap with six agency groups as columns and 47 clusters as rows, each named by its leading topic. Health and Human Services makes most of the awards in the biomedical and health clusters, such as cancer, drug discovery, heart and organs, and mental health. Defense makes most of the awards in many more clusters, among them Air Force missions, supply chains, radar, undersea systems, cybersecurity, and AI. Energy makes the largest share of the clusters led by radiation and detectors, carbon and fuels, and water and recycling. NASA makes a large share of the space and protection clusters. The most mixed clusters are food and agriculture, where Agriculture makes about a third, and the smaller of the two diagnostics clusters.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cluster-agencies-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4.4: The share of each document cluster’s awards made by each agency. Agencies with fewer awards are grouped as Other.
+Figure&nbsp;4.4: The share of each document cluster’s awards made by each agency. Each cluster is named by its leading topic, with its number in parentheses. Agencies with fewer awards are grouped as Other.
 </figcaption>
 </figure>
 </div>
@@ -896,7 +919,7 @@ D = \sqrt{w \, H_\text{words}^2 + (1 - w) \, H_\text{documents}^2}
 <span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>      <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">nudge_y =</span> <span class="fl">0.01</span>, <span class="at">size =</span> <span class="dv">3</span></span>
 <span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">+</span></span>
 <span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
-<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_reverse</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">0.9</span>))) <span class="sc">+</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_reverse</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">1.4</span>))) <span class="sc">+</span></span>
 <span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">title =</span> title, <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_void</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
 <span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span>
@@ -906,10 +929,10 @@ D = \sqrt{w \, H_\text{words}^2 + (1 - w) \, H_\text{documents}^2}
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_tree</span>(<span class="fu">cluster_topics</span>(<span class="dv">1</span>), <span class="st">"By words"</span>) <span class="sc">+</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_tree</span>(<span class="fu">cluster_topics</span>(<span class="dv">0</span>), <span class="st">"By co-occurrence"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-topic-trees" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two dendrograms of the 20 topics side by side. Both group the five biomedical topics together and group training with health care. By words, Air Force missions joins space and aircraft, and machine learning joins sensors and software. By co-occurrence, Air Force missions joins machine learning and software, and engineering and testing joins space and aircraft.">
+<div id="fig-topic-trees" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two dendrograms of the 50 topics side by side. Both separate the biomedical topics from the rest and group mental health, caregiving, and training together. By words, wearable and assistive devices joins undersea systems, and simulation and modeling joins navigation and engineering. By co-occurrence, wearable devices joins patient care and surgery, and simulation and modeling joins machine learning and AI." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-topic-trees-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-topic-trees-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two dendrograms of the 20 topics side by side. Both group the five biomedical topics together and group training with health care. By words, Air Force missions joins space and aircraft, and machine learning joins sensors and software. By co-occurrence, Air Force missions joins machine learning and software, and engineering and testing joins space and aircraft.">
+<img src="04-clustering_files/figure-html/fig-topic-trees-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two dendrograms of the 50 topics side by side. Both separate the biomedical topics from the rest and group mental health, caregiving, and training together. By words, wearable and assistive devices joins undersea systems, and simulation and modeling joins navigation and engineering. By co-occurrence, wearable devices joins patient care and surgery, and simulation and modeling joins machine learning and AI.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-topic-trees-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;4.5: Topics clustered by the words they use (left) and by the documents they appear in (right).
@@ -918,17 +941,17 @@ Figure&nbsp;4.5: Topics clustered by the words they use (left) and by the docume
 </div>
 </div>
 </div>
-<p>Both trees agree on the big picture: the five biomedical topics belong together, and so do training and health care. They disagree in instructive places. By its words, Air Force missions belongs with space and aircraft: they all talk about missions, flight, and vehicles. By where it appears, it belongs with machine learning and software: Air Force awards are very often about data and software, whatever their vocabulary. Neither view is wrong. The words view groups topics by <em>what they are about</em>, the co-occurrence view by <em>how the work is actually combined</em>.</p>
+<p>Both trees agree on the big picture: the biomedical topics belong together, and so do mental health, caregiving, and training. They disagree in instructive places. By its words, wearable and assistive devices belongs with undersea systems: both lean on generic hardware words such as <em>system</em>, <em>design</em>, and <em>device</em>. By where it appears, it belongs with patient care and surgery, because awards for prosthetics and wearable devices describe patients and injuries, even though Defense makes most of them. Likewise, simulation and modeling shares its words with navigation and engineering but appears alongside machine learning and AI. Neither view is wrong. The words view groups topics by <em>what they are about</em>, the co-occurrence view by <em>how the work is actually combined</em>.</p>
 <p>For a single grouping we weight the two equally, <span class="math inline">\(w = 0.5\)</span>:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>topic_tree <span class="ot">&lt;-</span> <span class="fu">cluster_topics</span>(<span class="fl">0.5</span>)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_tree</span>(topic_tree, <span class="st">"Words and co-occurrence, weighted equally"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-topic-tree" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dendrogram of 20 topic labels. The five biomedical topics form one branch, which splits from the rest at the top. The rest divide into software, machine learning, and Air Force missions, joined with health care and training; and a larger branch of physical sciences and engineering: lasers, RF, and sensors; aircraft, engineering, and space; and materials, energy, water and carbon, and markets.">
+<div id="fig-topic-tree" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dendrogram of 50 topic labels. Eleven biomedical topics, with food and agriculture, form one branch, which splits from the rest at the top. The rest divide into software, AI, and Air Force missions, joined with mental health, caregiving, and training; and a larger branch of physical sciences and engineering: sensing, navigation, aircraft, and space; circuits, radiation, RF, and quantum; and materials, manufacturing, energy, water, and markets." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-topic-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-topic-tree-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dendrogram of 20 topic labels. The five biomedical topics form one branch, which splits from the rest at the top. The rest divide into software, machine learning, and Air Force missions, joined with health care and training; and a larger branch of physical sciences and engineering: lasers, RF, and sensors; aircraft, engineering, and space; and materials, energy, water and carbon, and markets.">
+<img src="04-clustering_files/figure-html/fig-topic-tree-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dendrogram of 50 topic labels. Eleven biomedical topics, with food and agriculture, form one branch, which splits from the rest at the top. The rest divide into software, AI, and Air Force missions, joined with mental health, caregiving, and training; and a larger branch of physical sciences and engineering: sensing, navigation, aircraft, and space; circuits, radiation, RF, and quantum; and materials, manufacturing, energy, water, and markets.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-topic-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;4.6: Topics clustered by words and co-occurrence, weighted equally.
@@ -937,9 +960,9 @@ Figure&nbsp;4.6: Topics clustered by words and co-occurrence, weighted equally.
 </div>
 </div>
 </div>
-<p>As with documents, we choose where to cut by silhouette width, from 2 to 12 families:</p>
+<p>As with documents, we choose where to cut by silhouette width, from 2 to 25 families:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>topic_silhouette <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">families =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">12</span>) <span class="sc">|&gt;</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>topic_silhouette <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">families =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">25</span>) <span class="sc">|&gt;</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">width =</span> <span class="fu">map_dbl</span>(families, \(k) {</span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mean</span>(<span class="fu">silhouette</span>(<span class="fu">cutree</span>(topic_tree, <span class="at">k =</span> k), <span class="fu">topic_distance</span>(<span class="fl">0.5</span>))[, <span class="st">"sil_width"</span>])</span>
@@ -951,23 +974,23 @@ Figure&nbsp;4.6: Topics clustered by words and co-occurrence, weighted equally.
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(families, width)) <span class="sc">+</span></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">12</span>) <span class="sc">+</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">2</span>, <span class="dv">25</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
 <span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of families"</span>, <span class="at">y =</span> <span class="st">"Average silhouette width"</span>) <span class="sc">+</span></span>
 <span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-topic-silhouette" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A line of average silhouette width against the number of families. It is highest at two families, about 0.07, falls to about 0.055 at four and five, rises slightly at six, then falls steadily to about 0.03 at 12.">
+<div id="fig-topic-silhouette" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A line of average silhouette width against the number of families. It is highest at two families, about 0.049, falls to about 0.036 at four, rises slightly to a peak at six, falls to about 0.033 at 12, rises again to nearly the same height at 16 to 19, then falls to about 0.033 at 25." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-topic-silhouette-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-topic-silhouette-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A line of average silhouette width against the number of families. It is highest at two families, about 0.07, falls to about 0.055 at four and five, rises slightly at six, then falls steadily to about 0.03 at 12.">
+<img src="04-clustering_files/figure-html/fig-topic-silhouette-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A line of average silhouette width against the number of families. It is highest at two families, about 0.049, falls to about 0.036 at four, rises slightly to a peak at six, falls to about 0.033 at 12, rises again to nearly the same height at 16 to 19, then falls to about 0.033 at 25.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-topic-silhouette-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4.7: The average silhouette width of the topic families, for each number of families from 2 to 12.
+Figure&nbsp;4.7: The average silhouette width of the topic families, for each number of families from 2 to 25.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>The widths are again highest at two families, which split the five biomedical topics from the rest. Beyond that, there is one peak, at six families, though four and five score almost the same.</p>
+<p>The widths are again highest at two families, which split the biomedical topics from the rest. Beyond that, the highest peak is at six families, though 16 to 19 score almost as well.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>topic_peaks <span class="ot">&lt;-</span> topic_silhouette <span class="sc">|&gt;</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(families <span class="sc">&gt;</span> <span class="dv">2</span>, width <span class="sc">&gt;</span> <span class="fu">lag</span>(width), width <span class="sc">&gt;</span> <span class="fu">lead</span>(width))</span>
@@ -991,27 +1014,27 @@ Figure&nbsp;4.7: The average silhouette width of the topic families, for each nu
 <span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">topics =</span> <span class="fu">paste</span>(label, <span class="at">collapse =</span> <span class="st">"; "</span>)) <span class="sc">|&gt;</span></span>
 <span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">width =</span> <span class="cn">Inf</span>)</span>
 <span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 2</span></span>
-<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   family                              </span></span>
-<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                               </span></span>
-<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Aerospace and engineering           </span></span>
-<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Biomedicine                         </span></span>
-<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Energy, materials, and environment  </span></span>
-<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Health and education services       </span></span>
-<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Sensing, electronics, and photonics </span></span>
-<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Software, AI, and defense operations</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   family                               </span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                </span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Aerospace, sensing, and navigation   </span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Biomedicine                          </span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Electronics, photonics, and radiation</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Energy, materials, and environment   </span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Health and education services        </span></span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Software, AI, and defense operations </span></span>
 <span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topics                                                                        </span></span>
 <span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                                                                         </span></span>
-<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Engineering and testing; Space; Aircraft and propulsion                       </span></span>
-<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Cell and gene biology; Diagnostics; Drugs and therapeutics; Neuroscience and …</span></span>
-<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Energy and batteries; Markets, farms, and supply; Materials and manufacturing…</span></span>
-<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Training and education; Health care and behavior                              </span></span>
-<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Sensors; RF and electronics; Lasers, optics, and quantum                      </span></span>
-<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Machine learning and AI; Air Force missions; Software and cybersecurity</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Space; Weather and the atmosphere; Chemical analysis and microscopy; Real-tim…</span></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Infectious disease and vaccines; Food and agriculture; Patient care; Cancer; …</span></span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Radiation and detectors; Integrated circuits; Quantum and photonics; RF and a…</span></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Manufacturing and 3D printing; Water, waste, and recycling; Batteries; pain a…</span></span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Caregiving and family support; Training, VR, and education; Mental and behavi…</span></span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Data analytics and decision support; Simulation and modeling; Software platfo…</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="the-families-across-agencies" class="level2" data-number="4.5">
 <h2 data-number="4.5" class="anchored" data-anchor-id="the-families-across-agencies"><span class="header-section-number">4.5</span> The families across agencies</h2>
-<p>Each family’s share of an award is the sum of its topics’ shares. With six families instead of twenty topics, the agency comparison from chapter 1 becomes much easier to read:</p>
+<p>Each family’s share of an award is the sum of its topics’ shares. With six families instead of fifty topics, the agency comparison from chapter 1 becomes much easier to read:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"theta"</span>) <span class="sc">|&gt;</span></span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document) <span class="sc">|&gt;</span></span>
@@ -1030,10 +1053,10 @@ Figure&nbsp;4.7: The average silhouette width of the topic families, for each nu
 <span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Average share of an award"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>(<span class="at">base_size =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-family-agencies" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grouped bar chart with five agencies, each with six bars, one per family. Health and Human Services is dominated by biomedicine. Defense is led by software, AI, and defense operations, then sensing and electronics. Energy is led by energy, materials, and environment, then sensing and electronics. NASA is led by aerospace and engineering. The National Science Foundation is the most evenly spread.">
+<div id="fig-family-agencies" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A grouped bar chart with five agencies, each with six bars, one per family. Health and Human Services is dominated by biomedicine, at about 60%. Defense is led by software, AI, and defense operations, then aerospace, sensing, and navigation, then energy and materials. Energy is led by energy, materials, and environment, at about 50%. NASA is led by aerospace, sensing, and navigation, then energy and materials. The National Science Foundation is led by energy and materials, then biomedicine, and is the most evenly spread." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-family-agencies-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="04-clustering_files/figure-html/fig-family-agencies-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grouped bar chart with five agencies, each with six bars, one per family. Health and Human Services is dominated by biomedicine. Defense is led by software, AI, and defense operations, then sensing and electronics. Energy is led by energy, materials, and environment, then sensing and electronics. NASA is led by aerospace and engineering. The National Science Foundation is the most evenly spread.">
+<img src="04-clustering_files/figure-html/fig-family-agencies-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A grouped bar chart with five agencies, each with six bars, one per family. Health and Human Services is dominated by biomedicine, at about 60%. Defense is led by software, AI, and defense operations, then aerospace, sensing, and navigation, then energy and materials. Energy is led by energy, materials, and environment, at about 50%. NASA is led by aerospace, sensing, and navigation, then energy and materials. The National Science Foundation is led by energy and materials, then biomedicine, and is the most evenly spread.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-family-agencies-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;4.8: The average share of an award devoted to each family of topics, for the five agencies with the most awards.
@@ -1048,8 +1071,8 @@ Figure&nbsp;4.8: The average share of an award devoted to each family of topics,
 <ul>
 <li><strong>Hellinger distance</strong> compares probability distributions, which is what rows of <code>theta</code> and <code>beta</code> are. It is Euclidean distance on square roots, so it works with Ward’s method and anything else built for Euclidean space.</li>
 <li><strong>Document clusters</strong> group awards by their mix of topics. Their profiles show which topics travel together in practice.</li>
-<li><strong>Silhouette width</strong> measures how well separated a set of clusters is, and guides where to cut a tree. It is an average over documents, so read it for where it is high rather than for its exact value.</li>
-<li><strong>The clusters depend on the model.</strong> A different number of topics or different priors would give different clusters, and our choices so far have been arbitrary.</li>
+<li><strong>Silhouette width</strong> measures how well separated a set of clusters is, and guides where to cut a tree. It is an average over documents, so read it for where it is high rather than for its exact value, and try enough cuts to see where it stops rising.</li>
+<li><strong>The clusters depend on the model.</strong> A different number of topics or different priors would give different clusters. <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> examines those choices.</li>
 <li><strong>Topic clusters</strong> depend on what “similar” means: shared words, shared documents, or a weighted mix. Combine squared distances to keep Ward’s method valid.</li>
 <li><strong>Families</strong> of topics give a coarser, more readable view of the corpus, which <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> uses to estimate spending.</li>
 </ul>
