@@ -7,7 +7,7 @@
 # correct if the topics are renumbered.
 ```
 
-Twenty topics and five thousand documents are too many to hold in your head
+Fifty topics and five thousand documents are too many to hold in your head
 one at a time. This chapter groups them. Clustering documents finds the kinds
 of awards the SBIR program makes, each defined by a typical mix of topics.
 Clustering topics finds families of related topics, which give a coarser view
@@ -48,7 +48,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -63,9 +63,9 @@ topic_labels <- label_topics(model)
 
 Everything in this chapter is computed from one model's `theta` and `beta`. A
 model with a different number of topics, or different priors, gives different
-distances and so different clusters. So far, this guide's choices of 20 topics
-and tidylda's default priors have been arbitrary. @sec-choosing-k looks at how
-to make them. Read the clusters here as a demonstration of the method, not as
+distances and so different clusters. We have not yet justified this guide's
+choice of 50 topics or tidylda's default priors. @sec-choosing-k shows where
+50 comes from and looks at the priors. Read the clusters here as a demonstration of the method, not as
 findings about the SBIR program.
 :::
 
@@ -111,7 +111,7 @@ them.
 
 ## Clustering documents
 
-Each award's row of `theta` is a distribution over the 20 topics. The
+Each award's row of `theta` is a distribution over the 50 topics. The
 Hellinger distance between two rows says how different the two awards' topic
 mixtures are. Clustering all 5,000 awards takes a second or two:
 
@@ -133,10 +133,10 @@ of merging them:
 #| fig-cap: "The hierarchy of document clusters. Each of the 5,000 awards is a leaf at the bottom; the height of each join is the cost of the merge."
 #| fig-alt: >
 #|   A dendrogram of 5,000 awards with no labels. The highest join, at a
-#|   height of about 17, splits off a branch on the left from the rest. Below
-#|   a height of about 12, the tree divides into many branches whose joins
-#|   are progressively lower, with no single height at which it separates
-#|   cleanly.
+#|   height of about 13, splits a branch on the left, about a third of the
+#|   awards, from the rest. Below a height of about 10, the tree divides
+#|   into many branches whose joins are progressively lower, with no single
+#|   height at which it separates cleanly.
 segment(dendro_data(document_tree)) |>
   ggplot() +
   geom_segment(aes(x = x, y = y, xend = xend, yend = yend), linewidth = 0.2) +
@@ -152,12 +152,13 @@ in the nearest other cluster, $b$. Its silhouette width is
 $(b - a) / \max(a, b)$: near 1 if the award sits well inside its cluster, near
 0 if it sits between two clusters, and negative if it is closer to another
 cluster than to its own. The average over all awards measures how well
-separated the clusters are. The cluster package computes it for each cut,
-from 2 to 30 clusters:
+separated the clusters are. The cluster package computes it for each cut.
+We try 2 to 80 clusters, a range wide enough to see where the widths stop
+rising:
 
 ```{r}
 #| label: doc-silhouette
-doc_silhouette <- tibble(clusters = 2:30) |>
+doc_silhouette <- tibble(clusters = 2:80) |>
   mutate(
     width = map_dbl(clusters, \(k) {
       mean(silhouette(cutree(document_tree, k = k), document_distance)[, "sil_width"])
@@ -167,12 +168,13 @@ doc_silhouette <- tibble(clusters = 2:30) |>
 
 ```{r}
 #| label: fig-doc-silhouette
-#| fig-cap: "The average silhouette width of the document clusters, for each number of clusters from 2 to 30."
+#| fig-cap: "The average silhouette width of the document clusters, for each number of clusters from 2 to 80."
 #| fig-alt: >
 #|   A line of average silhouette width against the number of clusters. It is
-#|   highest at two clusters, about 0.13, drops to about 0.11 at three to six,
-#|   rises to a plateau of about 0.12 to 0.13 from 8 to 19 clusters with its
-#|   highest point at 18, then falls to about 0.09 beyond 23.
+#|   about 0.062 at two clusters, drops to about 0.05 at three to six, then
+#|   rises with small dips to a plateau of about 0.08 from 34 to 51 clusters,
+#|   with its highest point at 47. Beyond 51 it falls steadily, to about
+#|   0.063 at 80.
 doc_silhouette |>
   ggplot(aes(clusters, width)) +
   geom_line(color = okabe_ito[5]) +
@@ -185,11 +187,13 @@ The average is a guide, not a verdict. A few well-separated clusters and a
 few poorly separated ones can average out to a middling width, so it is best
 read for where the curve is high, not for its exact value.
 
-The highest width is at two clusters, which splits health and biomedical
-awards from everything else. That split is too coarse to tell us much.
-Between 8 and 20 clusters, several cuts score nearly as well. Among them, we
-take the highest peak: the number of clusters whose width is higher than both
-its neighbors' and highest among such peaks.
+Two clusters score fairly well. That cut splits about 1,700 awards, mostly
+from Health and Human Services, from everything else, which is too coarse to
+tell us much. The widths then rise with the number of clusters, level off
+between about 34 and 51, and fall after that. Had we stopped at 30 clusters,
+we would have missed the plateau. We take the highest peak: the number of
+clusters whose width is higher than both its neighbors' and highest among
+such peaks.
 
 ```{r}
 #| label: doc-cut
@@ -215,16 +219,17 @@ What makes each cluster? Its average topic mixture:
 
 ```{r}
 #| label: fig-cluster-profiles
-#| fig-height: 7
+#| fig-height: 13
 #| fig-cap: "The average topic mixture of the awards in each document cluster."
 #| fig-alt: >
-#|   A heatmap with 18 clusters as columns and 20 topic labels as rows. Each
-#|   cluster has one bright cell, a dominant topic, and most have one or two
-#|   dimmer ones. Nearly every topic leads one cluster. Drugs leads the
-#|   brightest, at almost 60 percent. Secondary topics pair cell biology with
-#|   drugs, diagnostics with medical devices, health care with neuroscience,
-#|   machine learning with software and Air Force missions, and lasers with
-#|   RF. The cluster led by markets, farms, and supply is the most mixed.
+#|   A heatmap with 47 clusters as columns and 50 topic labels as rows. The
+#|   clusters are ordered so that their leading topics form a diagonal from
+#|   top left to bottom right. Most clusters have one bright cell, at 25% to
+#|   45%, and a few dimmer ones. Two topics lead two clusters each,
+#|   diagnostics and RF and antennas, and five lead none, among them
+#|   engineering and testing and markets and costs, which appear thinly in
+#|   nearly every cluster. The brightest secondary cells pair cancer, and
+#|   drug discovery, with drugs and clinical trials.
 cluster_profiles <- tidy(model, matrix = "theta") |>
   rename(award_id = document) |>
   left_join(document_clusters, by = "award_id") |>
@@ -232,35 +237,49 @@ cluster_profiles <- tidy(model, matrix = "theta") |>
   summarise(theta = mean(theta), .groups = "drop") |>
   left_join(topic_labels, by = "topic")
 
+# Order the clusters by the label of their leading topic, so that the
+# leading topics run down the diagonal
+cluster_leads <- cluster_profiles |>
+  group_by(cluster) |>
+  slice_max(theta, n = 1) |>
+  ungroup() |>
+  arrange(label)
+
+cluster_order <- cluster_leads$cluster
+
 cluster_profiles |>
-  ggplot(aes(factor(cluster), fct_rev(label), fill = theta)) +
+  ggplot(aes(factor(cluster, levels = cluster_order), fct_rev(label), fill = theta)) +
   geom_tile() +
   scale_fill_viridis_c(labels = scales::label_percent()) +
+  scale_x_discrete(guide = guide_axis(angle = 90)) +
   labs(x = "Document cluster", y = NULL, fill = "Average\nshare") +
-  theme_guide()
+  theme_guide() +
+  theme(axis.text.x = element_text(size = 7))
 ```
 
-Each cluster is led by one topic, and nearly every topic leads a cluster.
-The secondary topics are the interesting part: they are the combinations of
-research that awards actually make, such as diagnostics with medical devices,
-or machine learning with software and Air Force missions. And which agencies
-fund each kind of award?
+Each cluster is led by one topic, and most topics lead a cluster. The
+exceptions are informative. Engineering and testing, and markets and costs,
+lead none: they are a little of nearly every award rather than most of any.
+The secondary topics are the combinations of research that awards actually
+make, such as cancer with drugs and clinical trials, or cybersecurity with
+Air Force missions. And which agencies fund each kind of award?
 
 ```{r}
 #| label: fig-cluster-agencies
-#| fig-height: 5
-#| fig-cap: "The share of each document cluster's awards made by each agency. Agencies with fewer awards are grouped as Other."
+#| fig-height: 12
+#| fig-cap: "The share of each document cluster's awards made by each agency. Each cluster is named by its leading topic, with its number in parentheses. Agencies with fewer awards are grouped as Other."
 #| fig-alt: >
-#|   A heatmap with 18 clusters as columns and six agency groups as rows.
-#|   Health and Human Services makes most of the awards in the five
-#|   clusters led by drugs, cell biology, diagnostics, health care, and
-#|   medical devices. Defense makes most of the awards in the clusters led by
-#|   Air Force missions, software, machine learning, materials, sensors, RF,
-#|   aircraft, and space, and the largest share, 43 percent, of the cluster
-#|   led by energy and batteries, where Energy makes a third. Energy makes the largest share of the cluster led by
-#|   water and carbon. The cluster led by markets, farms, and supply is the
-#|   most mixed, with the largest share from smaller agencies, chiefly
-#|   Agriculture.
+#|   A heatmap with six agency groups as columns and 47 clusters as rows,
+#|   each named by its leading topic. Health and Human Services makes most of
+#|   the awards in the biomedical and health clusters, such as cancer, drug
+#|   discovery, heart and organs, and mental health. Defense makes most of
+#|   the awards in many more clusters, among them Air Force missions, supply
+#|   chains, radar, undersea systems, cybersecurity, and AI. Energy makes the
+#|   largest share of the clusters led by radiation and detectors, carbon and
+#|   fuels, and water and recycling. NASA makes a large share of the space
+#|   and protection clusters. The most mixed clusters are food and
+#|   agriculture, where Agriculture makes about a third, and the smaller of
+#|   the two diagnostics clusters.
 top_agencies <- names(sort(table(sbir$agency), decreasing = TRUE))[1:5]
 
 document_clusters |>
@@ -271,11 +290,29 @@ document_clusters |>
   group_by(cluster) |>
   mutate(share = n / sum(n)) |>
   ungroup() |>
-  ggplot(aes(factor(cluster), agency, fill = share)) +
+  left_join(cluster_leads |> select(cluster, lead = label), by = "cluster") |>
+  mutate(
+    cluster = factor(cluster, levels = rev(cluster_order)),
+    agency = fct_relevel(agency, "Other", after = Inf)
+  ) |>
+  ggplot(aes(agency, cluster, fill = share)) +
   geom_tile() +
   scale_fill_viridis_c(labels = scales::label_percent()) +
-  scale_y_discrete(labels = scales::label_wrap(25)) +
-  labs(x = "Document cluster", y = NULL, fill = "Share of\ncluster") +
+  scale_x_discrete(
+    labels = c(
+      "Department of Defense" = "Defense",
+      "Department of Energy" = "Energy",
+      "Department of Health and Human Services" = "HHS",
+      "National Aeronautics and Space Administration" = "NASA",
+      "National Science Foundation" = "NSF",
+      "Other" = "Other"
+    ),
+    position = "top"
+  ) +
+  scale_y_discrete(labels = \(x) {
+    paste0(cluster_leads$label[match(x, cluster_leads$cluster)], " (", x, ")")
+  }) +
+  labs(x = NULL, y = "Document cluster, by its leading topic", fill = "Share of\ncluster") +
   theme_guide()
 ```
 
@@ -360,7 +397,7 @@ plot_tree <- function(tree, title) {
       hjust = 0, nudge_y = 0.01, size = 3
     ) +
     coord_flip() +
-    scale_y_reverse(expand = expansion(mult = c(0.05, 0.9))) +
+    scale_y_reverse(expand = expansion(mult = c(0.05, 1.4))) +
     labs(title = title, x = NULL, y = NULL) +
     theme_void(base_size = 11) +
     theme(plot.title = element_text(face = "bold"))
@@ -369,25 +406,27 @@ plot_tree <- function(tree, title) {
 
 ```{r}
 #| label: fig-topic-trees
-#| fig-height: 7
+#| fig-height: 13
 #| fig-cap: "Topics clustered by the words they use (left) and by the documents they appear in (right)."
 #| fig-alt: >
-#|   Two dendrograms of the 20 topics side by side. Both group the five
-#|   biomedical topics together and group training with health care. By words,
-#|   Air Force missions joins space and aircraft, and machine learning joins
-#|   sensors and software. By co-occurrence, Air Force missions joins machine
-#|   learning and software, and engineering and testing joins space and
-#|   aircraft.
+#|   Two dendrograms of the 50 topics side by side. Both separate the
+#|   biomedical topics from the rest and group mental health, caregiving, and
+#|   training together. By words, wearable and assistive devices joins
+#|   undersea systems, and simulation and modeling joins navigation and
+#|   engineering. By co-occurrence, wearable devices joins patient care and
+#|   surgery, and simulation and modeling joins machine learning and AI.
 plot_tree(cluster_topics(1), "By words") +
   plot_tree(cluster_topics(0), "By co-occurrence")
 ```
 
-Both trees agree on the big picture: the five biomedical topics belong
-together, and so do training and health care. They disagree in instructive
-places. By its words, Air Force missions belongs with space and aircraft:
-they all talk about missions, flight, and vehicles. By where it appears, it
-belongs with machine learning and software: Air Force awards are very often
-about data and software, whatever their vocabulary. Neither view is wrong.
+Both trees agree on the big picture: the biomedical topics belong together,
+and so do mental health, caregiving, and training. They disagree in
+instructive places. By its words, wearable and assistive devices belongs
+with undersea systems: both lean on generic hardware words such as *system*,
+*design*, and *device*. By where it appears, it belongs with patient care
+and surgery, because awards for prosthetics and wearable devices describe
+patients and injuries, even though Defense makes most of them. Likewise, simulation and modeling shares its words with navigation
+and engineering but appears alongside machine learning and AI. Neither view is wrong.
 The words view groups topics by *what they are about*, the co-occurrence view
 by *how the work is actually combined*.
 
@@ -395,26 +434,27 @@ For a single grouping we weight the two equally, $w = 0.5$:
 
 ```{r}
 #| label: fig-topic-tree
-#| fig-height: 5
+#| fig-height: 11
 #| fig-cap: "Topics clustered by words and co-occurrence, weighted equally."
 #| fig-alt: >
-#|   A dendrogram of 20 topic labels. The five biomedical topics form one
-#|   branch, which splits from the rest at the top. The rest divide into
-#|   software, machine learning, and Air Force missions, joined with health
-#|   care and training; and a larger branch of physical sciences and
-#|   engineering: lasers, RF, and sensors; aircraft, engineering, and space;
-#|   and materials, energy, water and carbon, and markets.
+#|   A dendrogram of 50 topic labels. Eleven biomedical topics, with food and
+#|   agriculture, form one branch, which splits from the rest at the top. The
+#|   rest divide into software, AI, and Air Force missions, joined with mental
+#|   health, caregiving, and training; and a larger branch of physical
+#|   sciences and engineering: sensing, navigation, aircraft, and space;
+#|   circuits, radiation, RF, and quantum; and materials, manufacturing,
+#|   energy, water, and markets.
 topic_tree <- cluster_topics(0.5)
 
 plot_tree(topic_tree, "Words and co-occurrence, weighted equally")
 ```
 
-As with documents, we choose where to cut by silhouette width, from 2 to 12
+As with documents, we choose where to cut by silhouette width, from 2 to 25
 families:
 
 ```{r}
 #| label: topic-silhouette
-topic_silhouette <- tibble(families = 2:12) |>
+topic_silhouette <- tibble(families = 2:25) |>
   mutate(
     width = map_dbl(families, \(k) {
       mean(silhouette(cutree(topic_tree, k = k), topic_distance(0.5))[, "sil_width"])
@@ -424,23 +464,24 @@ topic_silhouette <- tibble(families = 2:12) |>
 
 ```{r}
 #| label: fig-topic-silhouette
-#| fig-cap: "The average silhouette width of the topic families, for each number of families from 2 to 12."
+#| fig-cap: "The average silhouette width of the topic families, for each number of families from 2 to 25."
 #| fig-alt: >
 #|   A line of average silhouette width against the number of families. It is
-#|   highest at two families, about 0.07, falls to about 0.055 at four and
-#|   five, rises slightly at six, then falls steadily to about 0.03 at 12.
+#|   highest at two families, about 0.049, falls to about 0.036 at four,
+#|   rises slightly to a peak at six, falls to about 0.033 at 12, rises again
+#|   to nearly the same height at 16 to 19, then falls to about 0.033 at 25.
 topic_silhouette |>
   ggplot(aes(families, width)) +
   geom_line(color = okabe_ito[5]) +
   geom_point(color = okabe_ito[5]) +
-  scale_x_continuous(breaks = 2:12) +
+  scale_x_continuous(breaks = seq(2, 25, 2)) +
   labs(x = "Number of families", y = "Average silhouette width") +
   theme_guide()
 ```
 
-The widths are again highest at two families, which split the five biomedical
-topics from the rest. Beyond that, there is one peak, at six families, though
-four and five score almost the same.
+The widths are again highest at two families, which split the biomedical
+topics from the rest. Beyond that, the highest peak is at six families,
+though 16 to 19 score almost as well.
 
 ```{r}
 #| label: topic-cut
@@ -473,7 +514,7 @@ topic_families |>
 ## The families across agencies
 
 Each family's share of an award is the sum of its topics' shares. With six
-families instead of twenty topics, the agency comparison from chapter 1
+families instead of fifty topics, the agency comparison from chapter 1
 becomes much easier to read:
 
 ```{r}
@@ -482,11 +523,13 @@ becomes much easier to read:
 #| fig-cap: "The average share of an award devoted to each family of topics, for the five agencies with the most awards."
 #| fig-alt: >
 #|   A grouped bar chart with five agencies, each with six bars, one per
-#|   family. Health and Human Services is dominated by biomedicine. Defense is
-#|   led by software, AI, and defense operations, then sensing and
-#|   electronics. Energy is led by energy, materials, and environment, then
-#|   sensing and electronics. NASA is led by aerospace and engineering. The
-#|   National Science Foundation is the most evenly spread.
+#|   family. Health and Human Services is dominated by biomedicine, at about
+#|   60%. Defense is led by software, AI, and defense operations, then
+#|   aerospace, sensing, and navigation, then energy and materials. Energy is
+#|   led by energy, materials, and environment, at about 50%. NASA is led by
+#|   aerospace, sensing, and navigation, then energy and materials. The
+#|   National Science Foundation is led by energy and materials, then
+#|   biomedicine, and is the most evenly spread.
 tidy(model, matrix = "theta") |>
   rename(award_id = document) |>
   left_join(select(topic_families, topic, family), by = "topic") |>
@@ -514,10 +557,11 @@ tidy(model, matrix = "theta") |>
   show which topics travel together in practice.
 - **Silhouette width** measures how well separated a set of clusters is, and
   guides where to cut a tree. It is an average over documents, so read it for
-  where it is high rather than for its exact value.
+  where it is high rather than for its exact value, and try enough cuts to
+  see where it stops rising.
 - **The clusters depend on the model.** A different number of topics or
-  different priors would give different clusters, and our choices so far have
-  been arbitrary.
+  different priors would give different clusters. @sec-choosing-k examines
+  those choices.
 - **Topic clusters** depend on what "similar" means: shared words, shared
   documents, or a weighted mix. Combine squared distances to keep Ward's
   method valid.

@@ -24,7 +24,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -44,7 +44,7 @@ segment(dendro_data(document_tree)) |>
   theme_guide() +
   theme(axis.text.x = element_blank(), panel.grid.major.x = element_blank())
 
-doc_silhouette <- tibble(clusters = 2:30) |>
+doc_silhouette <- tibble(clusters = 2:80) |>
   mutate(
     width = map_dbl(clusters, \(k) {
       mean(silhouette(cutree(document_tree, k = k), document_distance)[, "sil_width"])
@@ -79,12 +79,24 @@ cluster_profiles <- tidy(model, matrix = "theta") |>
   summarise(theta = mean(theta), .groups = "drop") |>
   left_join(topic_labels, by = "topic")
 
+# Order the clusters by the label of their leading topic, so that the
+# leading topics run down the diagonal
+cluster_leads <- cluster_profiles |>
+  group_by(cluster) |>
+  slice_max(theta, n = 1) |>
+  ungroup() |>
+  arrange(label)
+
+cluster_order <- cluster_leads$cluster
+
 cluster_profiles |>
-  ggplot(aes(factor(cluster), fct_rev(label), fill = theta)) +
+  ggplot(aes(factor(cluster, levels = cluster_order), fct_rev(label), fill = theta)) +
   geom_tile() +
   scale_fill_viridis_c(labels = scales::label_percent()) +
+  scale_x_discrete(guide = guide_axis(angle = 90)) +
   labs(x = "Document cluster", y = NULL, fill = "Average\nshare") +
-  theme_guide()
+  theme_guide() +
+  theme(axis.text.x = element_text(size = 7))
 
 top_agencies <- names(sort(table(sbir$agency), decreasing = TRUE))[1:5]
 
@@ -96,11 +108,29 @@ document_clusters |>
   group_by(cluster) |>
   mutate(share = n / sum(n)) |>
   ungroup() |>
-  ggplot(aes(factor(cluster), agency, fill = share)) +
+  left_join(cluster_leads |> select(cluster, lead = label), by = "cluster") |>
+  mutate(
+    cluster = factor(cluster, levels = rev(cluster_order)),
+    agency = fct_relevel(agency, "Other", after = Inf)
+  ) |>
+  ggplot(aes(agency, cluster, fill = share)) +
   geom_tile() +
   scale_fill_viridis_c(labels = scales::label_percent()) +
-  scale_y_discrete(labels = scales::label_wrap(25)) +
-  labs(x = "Document cluster", y = NULL, fill = "Share of\ncluster") +
+  scale_x_discrete(
+    labels = c(
+      "Department of Defense" = "Defense",
+      "Department of Energy" = "Energy",
+      "Department of Health and Human Services" = "HHS",
+      "National Aeronautics and Space Administration" = "NASA",
+      "National Science Foundation" = "NSF",
+      "Other" = "Other"
+    ),
+    position = "top"
+  ) +
+  scale_y_discrete(labels = \(x) {
+    paste0(cluster_leads$label[match(x, cluster_leads$cluster)], " (", x, ")")
+  }) +
+  labs(x = NULL, y = "Document cluster, by its leading topic", fill = "Share of\ncluster") +
   theme_guide()
 
 word_distance <- as.matrix(dist(sqrt(model$beta))) / sqrt(2)
@@ -139,7 +169,7 @@ plot_tree <- function(tree, title) {
       hjust = 0, nudge_y = 0.01, size = 3
     ) +
     coord_flip() +
-    scale_y_reverse(expand = expansion(mult = c(0.05, 0.9))) +
+    scale_y_reverse(expand = expansion(mult = c(0.05, 1.4))) +
     labs(title = title, x = NULL, y = NULL) +
     theme_void(base_size = 11) +
     theme(plot.title = element_text(face = "bold"))
@@ -152,7 +182,7 @@ topic_tree <- cluster_topics(0.5)
 
 plot_tree(topic_tree, "Words and co-occurrence, weighted equally")
 
-topic_silhouette <- tibble(families = 2:12) |>
+topic_silhouette <- tibble(families = 2:25) |>
   mutate(
     width = map_dbl(families, \(k) {
       mean(silhouette(cutree(topic_tree, k = k), topic_distance(0.5))[, "sil_width"])
@@ -163,7 +193,7 @@ topic_silhouette |>
   ggplot(aes(families, width)) +
   geom_line(color = okabe_ito[5]) +
   geom_point(color = okabe_ito[5]) +
-  scale_x_continuous(breaks = 2:12) +
+  scale_x_continuous(breaks = seq(2, 25, 2)) +
   labs(x = "Number of families", y = "Average silhouette width") +
   theme_guide()
 

@@ -92,13 +92,13 @@ label_topics <- function(model, keys = sbir_label_keys) {
 # Names for families of topics, found by clustering topics in chapter 4.
 # Each family is named for one topic it contains, again keyed to a term.
 sbir_family_keys <- tibble::tribble(
-  ~key,               ~family,
-  "spacecraft",       "Aerospace and engineering",
-  "co2",              "Energy, materials, and environment",
-  "laser",            "Sensing, electronics, and photonics",
-  "cybersecurity",    "Software, AI, and defense operations",
-  "drug",             "Biomedicine",
-  "mental health",    "Health and education services"
+  ~key,         ~family,
+  "spacecraft", "Aerospace, sensing, and navigation",
+  "co2",        "Energy, materials, and environment",
+  "antenna",    "Electronics, photonics, and radiation",
+  "cyber",      "Software, AI, and defense operations",
+  "tumor",      "Biomedicine",
+  "caregivers", "Health and education services"
 )
 
 #' Name clusters of topics
