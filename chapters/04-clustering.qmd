@@ -181,17 +181,15 @@ doc_silhouette |>
   theme_guide()
 ```
 
-Every width is low. @kaufman1990finding suggest reading an average below 0.25
-as no substantial cluster structure. That is not surprising here: awards' topic
-mixtures spread continuously across the range of possible mixtures rather
-than falling into separate clumps, so any set of clusters divides a continuum.
-The clusters are still useful summaries, but they are not natural kinds.
+The average is a guide, not a verdict. A few well-separated clusters and a
+few poorly separated ones can average out to a middling width, so it is best
+read for where the curve is high, not for its exact value.
 
 The highest width is at two clusters, which splits health and biomedical
-awards from everything else. That split is real but
-too coarse to tell us much. Beyond it, we take the highest peak: the number of
-clusters whose width is higher than both its neighbors' and highest among
-such peaks.
+awards from everything else. That split is too coarse to tell us much.
+Between 8 and 20 clusters, several cuts score nearly as well. Among them, we
+take the highest peak: the number of clusters whose width is higher than both
+its neighbors' and highest among such peaks.
 
 ```{r}
 #| label: doc-cut
@@ -498,8 +496,8 @@ tidy(model, matrix = "theta") |>
 - **Document clusters** group awards by their mix of topics. Their profiles
   show which topics travel together in practice.
 - **Silhouette width** measures how well separated a set of clusters is, and
-  guides where to cut a tree. Low widths, as here, mean the clusters divide a
-  continuum rather than separate natural groups.
+  guides where to cut a tree. It is an average over documents, so read it for
+  where it is high rather than for its exact value.
 - **The clusters depend on the model.** A different number of topics or
   different priors would give different clusters, and our choices so far have
   been arbitrary.
