@@ -124,7 +124,11 @@ yearly_summary |>
 
 yearly_drift |>
   ggplot(aes(year, drift)) +
-  geom_jitter(width = 0.2, height = 0, alpha = 0.25, color = okabe_ito[5]) +
+  geom_point(
+    position = position_jitter(width = 0.2, height = 0, seed = 1),
+    alpha = 0.25,
+    color = okabe_ito[5]
+  ) +
   stat_summary(fun = median, geom = "line", color = "black", linewidth = 0.9) +
   labs(x = NULL, y = "Hellinger distance from previous year") +
   theme_guide()
@@ -155,6 +159,104 @@ yearly_summary |>
   scale_y_continuous(labels = scales::label_percent(), limits = c(0, NA)) +
   labs(x = NULL, y = "Prevalence") +
   theme_guide()
+
+award_phase <- load_sbir(sample = FALSE) |>
+  select(award_id, phase)
+
+phase_prevalence <- map_dfr(chain, \(period) {
+  phase <- award_phase$phase[match(rownames(period$theta), award_phase$award_id)]
+
+  means <- rowsum(period$theta, phase) / as.vector(table(phase))
+
+  as_tibble(means, rownames = "phase") |>
+    pivot_longer(-phase, names_to = "topic", values_to = "prevalence") |>
+    mutate(topic = as.integer(str_remove(topic, "^V")), year = period$year)
+})
+
+phase_prevalence |>
+  filter(topic %in% original_topics, year >= 2001) |>
+  left_join(topic_names, by = "topic") |>
+  ggplot(aes(year, prevalence, color = phase)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~ name, labeller = label_wrap_gen(25)) +
+  scale_color_manual(values = okabe_ito[c(1, 5)]) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, NA)) +
+  labs(x = NULL, y = "Prevalence", color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+
+phase_series <- phase_prevalence |>
+  filter(year >= 2001) |>
+  mutate(prevalence = 100 * prevalence) |>
+  pivot_wider(names_from = phase, values_from = prevalence) |>
+  rename(phase_1 = `Phase I`, phase_2 = `Phase II`) |>
+  group_by(topic) |>
+  filter(n() >= 12) |>
+  arrange(year, .by_group = TRUE) |>
+  mutate(
+    change_1 = phase_1 - lag(phase_1),
+    change_2 = phase_2 - lag(phase_2)
+  ) |>
+  ungroup()
+
+phase_correlations <- phase_series |>
+  group_by(topic) |>
+  summarise(
+    levels = cor(phase_1, phase_2),
+    changes = cor(change_1, change_2, use = "complete.obs")
+  )
+
+summary(phase_correlations)
+
+lag_correlations <- map_dfr(-3:3, \(years) {
+  phase_series |>
+    group_by(topic) |>
+    mutate(
+      earlier_1 = if (years >= 0) lag(change_1, years) else lead(change_1, -years)
+    ) |>
+    summarise(correlation = cor(change_2, earlier_1, use = "complete.obs")) |>
+    mutate(lag = years)
+})
+
+lag_correlations |>
+  ggplot(aes(lag, correlation)) +
+  geom_hline(yintercept = 0, color = "gray50") +
+  stat_summary(fun = mean, geom = "col", fill = okabe_ito[5], alpha = 0.7) +
+  geom_point(
+    position = position_jitter(width = 0.15, height = 0, seed = 1),
+    color = "gray40",
+    alpha = 0.5
+  ) +
+  scale_x_continuous(breaks = -3:3) +
+  labs(x = "Lag in years (positive: Phase I first)", y = "Correlation") +
+  theme_guide()
+
+lag_correlations |>
+  group_by(lag) |>
+  summarise(average = mean(correlation), share_positive = mean(correlation > 0))
+
+lagged <- phase_series |>
+  group_by(topic) |>
+  mutate(
+    across(c(change_1, change_2), list(lag1 = \(x) lag(x), lag2 = \(x) lag(x, 2)))
+  ) |>
+  ungroup()
+
+bind_rows(
+  "Phase II on Phase I" = broom::tidy(lm(
+    change_2 ~ change_1 + change_1_lag1 + change_1_lag2 +
+      change_2_lag1 + change_2_lag2,
+    data = lagged
+  )),
+  "Phase I on Phase II" = broom::tidy(lm(
+    change_1 ~ change_2 + change_2_lag1 + change_2_lag2 +
+      change_1_lag1 + change_1_lag2,
+    data = lagged
+  )),
+  .id = "model"
+) |>
+  filter(term != "(Intercept)") |>
+  select(model, term, estimate, std.error)
 
 chains <- c(0.4, 0.8, 1.2) |>
   set_names() |>

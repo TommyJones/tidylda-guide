@@ -250,7 +250,11 @@ with zeros for new terms (@sec-refit):
 #|   2000 and a spike to about 0.16 in 2001.
 yearly_drift |>
   ggplot(aes(year, drift)) +
-  geom_jitter(width = 0.2, height = 0, alpha = 0.25, color = okabe_ito[5]) +
+  geom_point(
+    position = position_jitter(width = 0.2, height = 0, seed = 1),
+    alpha = 0.25,
+    color = okabe_ito[5]
+  ) +
   stat_summary(fun = median, geom = "line", color = "black", linewidth = 0.9) +
   labs(x = NULL, y = "Hellinger distance from previous year") +
   theme_guide()
@@ -323,6 +327,203 @@ the data changed at the same time.
 
 Combined with each year's `theta` and the award amounts, these series give
 dollars by topic over time, exactly as in @sec-metadata.
+
+## Phase I and Phase II over time
+
+Prevalence series can also be split by any of the metadata from
+@sec-metadata. Phase I awards are small feasibility studies, and a Phase II
+award usually follows a successful Phase I a year or two later. If a subject
+becomes popular, we might expect it to show up in Phase I first and in Phase
+II after. Do the two phases move together, and does one lead the other?
+
+What follows is exploratory. It is one way to ask the question, and the
+answers are suggestive at best.
+
+Each year's `theta` comes with award IDs, so we can average it separately
+for each phase:
+
+```{r}
+#| label: phase-prevalence
+award_phase <- load_sbir(sample = FALSE) |>
+  select(award_id, phase)
+
+phase_prevalence <- map_dfr(chain, \(period) {
+  phase <- award_phase$phase[match(rownames(period$theta), award_phase$award_id)]
+
+  means <- rowsum(period$theta, phase) / as.vector(table(phase))
+
+  as_tibble(means, rownames = "phase") |>
+    pivot_longer(-phase, names_to = "topic", values_to = "prevalence") |>
+    mutate(topic = as.integer(str_remove(topic, "^V")), year = period$year)
+})
+```
+
+The data have only 58 Phase II awards in 1999 and 19 in 2000, so this
+section uses 2001 to 2023, a run of years with thousands of awards in each
+phase.
+
+```{r}
+#| label: fig-phase-prevalence
+#| fig-height: 5
+#| fig-cap: "Prevalence by year and phase, 2001 to 2023, for the six topics in @fig-prevalence."
+#| fig-alt: >
+#|   Six small line charts from 2001 to 2023, each with a line for Phase I
+#|   and a line for Phase II. Within each topic the two lines share the same
+#|   long-run direction and are usually close together, while their
+#|   year-to-year wiggles mostly do not line up. The exception is treatment,
+#|   studies, and drug, where Phase I runs one to three points above Phase II
+#|   until about 2016, after which the two are close.
+phase_prevalence |>
+  filter(topic %in% original_topics, year >= 2001) |>
+  left_join(topic_names, by = "topic") |>
+  ggplot(aes(year, prevalence, color = phase)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~ name, labeller = label_wrap_gen(25)) +
+  scale_color_manual(values = okabe_ito[c(1, 5)]) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, NA)) +
+  labs(x = NULL, y = "Prevalence", color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+To compare all topics, we keep those with at least 12 years in this range
+and look at both the levels and the year-to-year changes, in percentage
+points:
+
+```{r}
+#| label: phase-series
+phase_series <- phase_prevalence |>
+  filter(year >= 2001) |>
+  mutate(prevalence = 100 * prevalence) |>
+  pivot_wider(names_from = phase, values_from = prevalence) |>
+  rename(phase_1 = `Phase I`, phase_2 = `Phase II`) |>
+  group_by(topic) |>
+  filter(n() >= 12) |>
+  arrange(year, .by_group = TRUE) |>
+  mutate(
+    change_1 = phase_1 - lag(phase_1),
+    change_2 = phase_2 - lag(phase_2)
+  ) |>
+  ungroup()
+
+phase_correlations <- phase_series |>
+  group_by(topic) |>
+  summarise(
+    levels = cor(phase_1, phase_2),
+    changes = cor(change_1, change_2, use = "complete.obs")
+  )
+
+summary(phase_correlations)
+```
+
+Across `r n_distinct(phase_series$topic)` topics, the median correlation
+between a topic's Phase I and Phase II prevalence is
+`r round(median(phase_correlations$levels), 2)`. The median correlation of
+their year-to-year changes is only
+`r round(median(phase_correlations$changes), 2)`. The two phases share their
+long-run trends, but most of the movement from one year to the next is not
+shared. Part of what is shared may be mechanical. Both phases' `theta` in a
+given year come from the same model, so any change in that year's topics
+appears in both.
+
+To ask whether one phase leads, we can correlate Phase II's change in one
+year with Phase I's change some number of years earlier. A positive lag
+means Phase I's change came first.
+
+```{r}
+#| label: fig-phase-lags
+#| fig-height: 4
+#| fig-cap: "Correlation between Phase II's change in prevalence and Phase I's change some years earlier. Each gray point is a topic; the bars are the averages."
+#| fig-alt: >
+#|   A bar chart of average correlations at lags from minus 3 to 3 years,
+#|   with one gray point per topic at each lag. The averages are near zero
+#|   at negative lags, about 0.13 at lag 0 and 0.14 at lag 1, smaller at
+#|   lag 2, and about minus 0.13 at lag 3. The topic points spread widely at
+#|   every lag, roughly from minus 0.6 to 0.6, and from minus 0.7 to 0.9 overall.
+lag_correlations <- map_dfr(-3:3, \(years) {
+  phase_series |>
+    group_by(topic) |>
+    mutate(
+      earlier_1 = if (years >= 0) lag(change_1, years) else lead(change_1, -years)
+    ) |>
+    summarise(correlation = cor(change_2, earlier_1, use = "complete.obs")) |>
+    mutate(lag = years)
+})
+
+lag_correlations |>
+  ggplot(aes(lag, correlation)) +
+  geom_hline(yintercept = 0, color = "gray50") +
+  stat_summary(fun = mean, geom = "col", fill = okabe_ito[5], alpha = 0.7) +
+  geom_point(
+    position = position_jitter(width = 0.15, height = 0, seed = 1),
+    color = "gray40",
+    alpha = 0.5
+  ) +
+  scale_x_continuous(breaks = -3:3) +
+  labs(x = "Lag in years (positive: Phase I first)", y = "Correlation") +
+  theme_guide()
+```
+
+```{r}
+#| label: lag-shares
+lag_correlations |>
+  group_by(lag) |>
+  summarise(average = mean(correlation), share_positive = mean(correlation > 0))
+```
+
+The average correlation peaks when Phase I's change comes a year before
+Phase II's, and it is lopsided. Most topics have a positive correlation at
+a one-year lag, while at minus one year the split is close to even. That
+fits how the program works. I have no good explanation for the negative
+average at three years, and it may be noise. The topic-level correlations are spread widely,
+however, as one would expect from about 20 yearly changes per topic.
+
+A regression that pools all topics asks the same question in both
+directions. Each phase's change is regressed on the other phase's change in
+the same year and the two years before, and on its own changes in the two
+years before:
+
+```{r}
+#| label: lead-lag
+lagged <- phase_series |>
+  group_by(topic) |>
+  mutate(
+    across(c(change_1, change_2), list(lag1 = \(x) lag(x), lag2 = \(x) lag(x, 2)))
+  ) |>
+  ungroup()
+
+bind_rows(
+  "Phase II on Phase I" = broom::tidy(lm(
+    change_2 ~ change_1 + change_1_lag1 + change_1_lag2 +
+      change_2_lag1 + change_2_lag2,
+    data = lagged
+  )),
+  "Phase I on Phase II" = broom::tidy(lm(
+    change_1 ~ change_2 + change_2_lag1 + change_2_lag2 +
+      change_1_lag1 + change_1_lag2,
+    data = lagged
+  )),
+  .id = "model"
+) |>
+  filter(term != "(Intercept)") |>
+  select(model, term, estimate, std.error)
+```
+
+Past changes in Phase I help predict changes in Phase II, but past changes
+in Phase II also help predict changes in Phase I, by a similar amount. The
+large negative coefficients on each phase's own past changes say that much
+of the yearly movement reverses the next year, as noise would.
+So the evidence that Phase I leads is the lopsided correlation at a
+one-year lag, and the regressions do not single out a leader. The standard
+errors also ignore that a topic's years are related to one another and that
+topic shares sum to one, so they overstate the precision.
+
+I read this as two phases that track each other over the long run, with a
+hint that Phase I moves first and a good deal of influence in both
+directions. A sharper test might link each Phase II award to its Phase I,
+weight awards by their dollars, or model each agency separately. The point
+here is that once topics keep their identities, questions like this become
+ordinary time-series analysis.
 
 ## Choosing the prior weight
 
