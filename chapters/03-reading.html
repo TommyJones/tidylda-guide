@@ -1053,7 +1053,8 @@ Figure&nbsp;3.2: Each topic’s prevalence, its share of all words (dark points)
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><code>augment()</code> assigns each word to its most probable topic using <code>lambda</code>, <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>, which does not depend on the document. So the same word gets the same topic in every document: <em>power</em> is assigned to the same topic in a battery award and in a laser award. It is a quick way to see which words a topic draws on, not a reading of each word in its context. For how a particular document divides among topics, use <code>theta</code>.</p>
+<p>For each word in a document, <code>augment()</code> multiplies two probabilities: the word’s share of the document, <span class="math inline">\(P(\text{word} \mid \text{document})\)</span>, and <code>lambda</code>, <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>. With <code>type = "prob"</code>, it returns that product for every topic. Summed over a document’s distinct words, the products give exactly the topic shares that <code>predict()</code> returns with <code>method = "dot"</code> (<a href="08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a>).</p>
+<p>With <code>type = "class"</code>, it returns the topic with the largest product. A word’s share of the document is the same for every topic, so the choice depends only on <code>lambda</code>, which does not depend on the document. The same word gets the same topic in every document: <em>power</em> is assigned to the same topic in a battery award and in a laser award. It is a quick way to see which words a topic draws on, not a reading of each word in its context. For how a particular document divides among topics, use <code>theta</code>.</p>
 </div>
 </div>
 </section>
@@ -1183,7 +1184,7 @@ Figure&nbsp;3.4: Posterior medians and 90% intervals for the probabilities of th
 <li><strong><code>beta</code></strong>, <span class="math inline">\(P(\text{word} \mid \text{topic})\)</span>, shows a topic’s most common words. <strong><code>lambda</code></strong>, <span class="math inline">\(P(\text{topic} \mid \text{word})\)</span>, shows its most exclusive ones. <strong>Relevance</strong> is a weighted average of the logs of the two, and its weight slides between them.</li>
 <li><strong>Labels</strong> are a judgment. Write them from the words and from exemplar documents, and key them to terms rather than topic numbers.</li>
 <li><strong>Prevalence</strong> is an average over very skewed shares. The share of documents in which a topic is substantial tells a fuller story.</li>
-<li><strong><code>augment()</code></strong> assigns words to topics without regard to their document. <code>theta</code> is the document-level answer.</li>
+<li><strong><code>augment()</code></strong> with <code>type = "class"</code> gives a word the same topic in every document. <code>theta</code> is the document-level answer.</li>
 <li><strong><code>posterior()</code></strong> measures uncertainty. Short documents are much less certain than long ones.</li>
 </ul>
 <p>Reading topics one at a time only goes so far with dozens of them. The next chapter groups related topics, and similar documents, by clustering.</p>
