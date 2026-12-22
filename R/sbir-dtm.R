@@ -13,7 +13,8 @@ sbir_boilerplate <- c(
   "The intellectual merit of this (project|proposal)",
   "Small Business (Innovation Research|Technology Transfer)( \\((SBIR|STTR)\\))?",
   "Project Summary( ?/ ?Abstract)?",
-  "Project Narrative"
+  "Project Narrative",
+  "Approved for Public Release[ |]*[0-9]+-MDA-[0-9]+ ?\\([^)]*\\)"
 )
 
 # Words that describe the proposal rather than the research

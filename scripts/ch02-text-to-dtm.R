@@ -87,7 +87,8 @@ boilerplate <- c(
   "The intellectual merit of this (project|proposal)",
   "Small Business (Innovation Research|Technology Transfer)( \\((SBIR|STTR)\\))?",
   "Project Summary( ?/ ?Abstract)?",
-  "Project Narrative"
+  "Project Narrative",
+  "Approved for Public Release[ |]*[0-9]+-MDA-[0-9]+ ?\\([^)]*\\)"
 )
 
 sbir_text <- sbir |>
@@ -195,7 +196,7 @@ dtm_basic <- raw_words |>
 fit_model <- function(data) {
   tidylda(
     data = data,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
@@ -238,10 +239,11 @@ top_terms |>
   mutate(token = reorder_within(token, beta, topic)) |>
   ggplot(aes(beta, token)) +
   geom_col(fill = okabe_ito[5]) +
-  facet_wrap(~ topic, scales = "free_y", ncol = 4) +
+  facet_wrap(~ topic, scales = "free_y", ncol = 5) +
   scale_y_reordered() +
+  scale_x_continuous(breaks = c(0, 0.05)) +
   labs(x = "P(term | topic)", y = NULL) +
-  theme_guide(base_size = 9)
+  theme_guide(base_size = 8)
 
 tibble(
   matrix = c("chapter 1", "this chapter"),

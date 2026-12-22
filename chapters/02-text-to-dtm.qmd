@@ -199,7 +199,8 @@ boilerplate <- c(
   "The intellectual merit of this (project|proposal)",
   "Small Business (Innovation Research|Technology Transfer)( \\((SBIR|STTR)\\))?",
   "Project Summary( ?/ ?Abstract)?",
-  "Project Narrative"
+  "Project Narrative",
+  "Approved for Public Release[ |]*[0-9]+-MDA-[0-9]+ ?\\([^)]*\\)"
 )
 
 sbir_text <- sbir |>
@@ -216,9 +217,17 @@ sbir_text <- sbir |>
 sum(str_detect(sbir_text$text, "statutory mission"))
 ```
 
+The last pattern is a distribution statement that ends about a hundred
+Missile Defense Agency abstracts: "Approved for Public Release |
+21-MDA-11013 (19 Nov 21)", with a different case number and date each time.
+Its one fixed phrase, *public release*, ranks 55th among bigrams, well below
+the table above. We found it only when a model with more topics gave it a
+topic of its own.
+
 Finding these takes looking, and each corpus has its own. The bigram table is
 the quickest place to look. Reading a few dozen documents from each source is
-the most reliable.
+the most reliable, and a fitted model's topics can point to what both
+missed.
 
 ## Stop words: general and corpus-specific
 
@@ -416,15 +425,17 @@ dtm_basic <- raw_words |>
   cast_sparse(award_id, word, n)
 ```
 
-Then one function that fits a model the way chapter 1 did, applied to each
-with the same seed:
+Then one function that fits a model the way chapter 1 did, but with 50
+topics instead of 20. A corpus as varied as SBIR supports many more topics
+than 20, and @sec-choosing-k shows how we arrived at 50. We apply the
+function to each matrix with the same seed:
 
 ```{r}
 #| label: fit
 fit_model <- function(data) {
   tidylda(
     data = data,
-    k = 20,
+    k = 50,
     iterations = 1000,
     burnin = 800,
     calc_r2 = TRUE,
@@ -467,15 +478,16 @@ The new model's topics:
 
 ```{r}
 #| label: fig-top-terms
-#| fig-height: 10
+#| fig-height: 24
 #| fig-cap: "The eight most probable terms in each topic of the model fit to the deliberate document-term matrix."
 #| fig-alt: >
-#|   A grid of 20 horizontal bar charts of each topic's eight most probable
+#|   A grid of 50 horizontal bar charts of each topic's eight most probable
 #|   terms. The topics are research areas and applications, such as drugs and
-#|   clinical studies, Air Force missions, machine learning, materials and
-#|   manufacturing, space missions, and health care. Bigrams such as "air
-#|   force" appear among the top terms. No topic is made of proposal language
-#|   like "phase" or "sbir".
+#|   clinical studies, cancer, Air Force missions, machine learning, artificial
+#|   intelligence, carbon emissions, batteries, space missions, and patient
+#|   care. Bigrams such as "air force", "machine learning", and "supply chain"
+#|   appear among the top terms. No topic is made of proposal language like
+#|   "phase" or "sbir".
 top_terms <- tidy(model, matrix = "beta") |>
   group_by(topic) |>
   slice_max(beta, n = 8, with_ties = FALSE) |>
@@ -485,14 +497,15 @@ top_terms |>
   mutate(token = reorder_within(token, beta, topic)) |>
   ggplot(aes(beta, token)) +
   geom_col(fill = okabe_ito[5]) +
-  facet_wrap(~ topic, scales = "free_y", ncol = 4) +
+  facet_wrap(~ topic, scales = "free_y", ncol = 5) +
   scale_y_reordered() +
+  scale_x_continuous(breaks = c(0, 0.05)) +
   labs(x = "P(term | topic)", y = NULL) +
-  theme_guide(base_size = 9)
+  theme_guide(base_size = 8)
 ```
 
-The two proposal-language topics are gone. Chapter 1's matrix produced a
-topic led by `r top_words(model_basic, topic_of(model_basic, "ii"))` and
+The proposal-language topics are gone. With 50 topics, chapter 1's matrix
+produces three of them, including a topic led by `r top_words(model_basic, topic_of(model_basic, "ii"))` and
 another led by `r top_words(model_basic, topic_of(model_basic, "broader"))`.
 In the new model, the nearest thing to either is a topic led by
 `r top_words(model, topic_of(model, "market"))`: the language applicants use to
@@ -517,14 +530,14 @@ tibble(
 )
 ```
 
-Both are a little lower for the new model. The comparison is rough, because
+R² is a little lower for the new model, and coherence a little higher. The
+comparison is rough, because
 each is computed against the model's own matrix, and the two matrices contain
 different terms. The drop in R-squared, the share of the word counts the model
 explains, is the expected one: the boilerplate we removed was the easiest text
 in the corpus to explain, the same sentence in hundreds of documents, and the
 old model got credit for it. Explaining boilerplate well is not what we want
-from the model. Coherence is nearly unchanged, and no topic is spent on
-proposal language.
+from the model. Coherence rises, and no topic is spent on proposal language.
 
 ## The finding, again
 
@@ -533,15 +546,17 @@ answer.
 
 ```{r}
 #| label: fig-agency-topics
-#| fig-height: 7
+#| fig-height: 14
 #| fig-cap: "The average share of an award's language devoted to each topic, for the five agencies with the most awards, using the deliberate document-term matrix."
 #| fig-alt: >
-#|   A heatmap with five agencies as columns and 20 topics as rows. Health and
-#|   Human Services is concentrated in drugs and clinical studies, patients and
-#|   devices, and health care. Energy is concentrated in lasers and optics and
-#|   in water and carbon. NASA is concentrated in space and in materials.
-#|   Defense is spread across many topics, led by the Air Force topic. The
-#|   National Science Foundation has no single dominant topic.
+#|   A heatmap with five agencies as columns and 50 topics as rows. No cell
+#|   is above 12%. Health and Human Services is concentrated in drugs and
+#|   clinical studies, disease and therapeutics, cells and proteins, and
+#|   patient care. Energy is concentrated in carbon emissions, radiation and
+#|   beams, and power and grid. NASA's largest topic by far is space missions.
+#|   Defense is spread thinly across many topics, led by the Air Force topic.
+#|   The National Science Foundation's largest topic is markets and costs, and
+#|   the rest of its profile is spread out.
 topic_labels <- top_terms |>
   group_by(topic) |>
   summarise(label = paste(token[1:3], collapse = " · ")) |>
@@ -776,7 +791,8 @@ aimed at something chapter 1's topics revealed:
 
 : How the two document-term matrices were built {.striped}
 
-The result is a model whose topics are all about research. Other choices at
+The result, fit with 50 topics instead of 20, is a model whose topics are
+all about research. Other choices at
 each step would give a different matrix, and possibly an equally useful
 model. Whether a vocabulary can be prepared to fit better, rather than just
 to be cheaper or easier to read, is largely an open question. Whatever you
