@@ -21,7 +21,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -38,14 +38,14 @@ topic_of <- function(...) {
     pull(topic)
 }
 
-t_engineering <- topic_of("requirements")
-t_market <- topic_of("market")
+t_navigation <- topic_of("navigation")
+t_supply <- topic_of("nsn")
+t_food <- topic_of("pest")
 t_air_force <- topic_of("air force")
-t_software <- topic_of("cybersecurity")
 
 tidy(model, matrix = "lambda")
 
-four_topics <- c(t_engineering, t_market, t_air_force, t_software)
+four_topics <- c(t_navigation, t_supply, t_food, t_air_force)
 
 bind_rows(
   tidy(model, matrix = "beta") |> rename(value = beta) |> mutate(measure = "beta"),
@@ -81,27 +81,57 @@ relevant_terms |>
   print(n = 20)
 
 label_keys <- tribble(
-  ~key,               ~label,
-  "requirements",     "Engineering and testing",
-  "battery",          "Energy and batteries",
-  "sensors",          "Sensors",
-  "rf",               "RF and electronics",
-  "machine learning", "Machine learning and AI",
-  "cells",            "Cell and gene biology",
-  "market",           "Markets, farms, and supply",
-  "air force",        "Air Force missions",
-  "cybersecurity",    "Software and cybersecurity",
-  "diagnostic",       "Diagnostics",
-  "manufacturing",    "Materials and manufacturing",
-  "co2",              "Water, carbon, and chemistry",
-  "laser",            "Lasers, optics, and quantum",
-  "spacecraft",       "Space",
-  "drug",             "Drugs and therapeutics",
-  "brain",            "Neuroscience and pain",
-  "students",         "Training and education",
-  "surgical",         "Medical devices and surgery",
-  "propulsion",       "Aircraft and propulsion",
-  "mental health",    "Health care and behavior"
+  ~key,                    ~label,
+  "vaccine",               "Infectious disease and vaccines",
+  "additive manufacturing", "Manufacturing and 3D printing",
+  "pest",                  "Food and agriculture",
+  "neutron",               "Radiation and detectors",
+  "decision makers",       "Data analytics and decision support",
+  "spacecraft",            "Space",
+  "wastewater",            "Water, waste, and recycling",
+  "lithium",               "Batteries; pain and opioids",
+  "cmos",                  "Integrated circuits",
+  "heat exchanger",        "Heat and thermal systems",
+  "cfd",                   "Simulation and modeling",
+  "weather",               "Weather and the atmosphere",
+  "mass spectrometry",     "Chemical analysis and microscopy",
+  "real time",             "Real-time sensing and data",
+  "qubits",                "Quantum and photonics",
+  "user interface",        "Software platforms and apps",
+  "physician",             "Patient care",
+  "artificial intelligence", "AI and robotics",
+  "uas",                   "Drones and aircraft",
+  "extreme environments",  "Hardware for harsh environments",
+  "antenna",               "RF and antennas",
+  "blockchain",            "Networks and secure communications",
+  "design requirements",   "Engineering and testing",
+  "supply chain",          "Supply chains and spare parts",
+  "caregivers",            "Caregiving and family support",
+  "digital twin",          "Maintenance and digital twins",
+  "tumor",                 "Cancer",
+  "prosthetic",            "Wearable and assistive devices",
+  "inflammatory",          "Drug discovery and inflammation",
+  "co2",                   "Carbon, gas, and fuels",
+  "composites",            "Materials, composites, and coatings",
+  "gps",                   "Navigation and control",
+  "pharmacokinetics",      "Drugs and clinical trials",
+  "assay",                 "Diagnostics",
+  "health monitoring",     "Monitoring and sensors",
+  "students",              "Training, VR, and education",
+  "infrared",              "Radar and infrared sensing",
+  "armor",                 "Protection and equipment",
+  "brain",                 "Brain and neurology",
+  "market",                "Markets and costs",
+  "underwater",            "Undersea systems",
+  "deep learning",         "Machine learning",
+  "sequencing",            "Genomics and cell biology",
+  "air force",             "Air Force missions",
+  "microscope",            "Imaging",
+  "mental health",         "Mental and behavioral health",
+  "cyber",                 "Cybersecurity and situational awareness",
+  "solar",                 "Solar power and the grid",
+  "surgical",              "Surgery and wound healing",
+  "heart failure",         "Heart, blood, and organs"
 )
 
 topic_labels <- label_keys |>
@@ -114,7 +144,7 @@ stopifnot(!anyDuplicated(topic_labels$topic))
 
 topic_labels |>
   left_join(relevant_terms, by = "topic") |>
-  print(n = 20, width = Inf)
+  print(n = 50, width = Inf)
 
 source("R/sbir-labels.R")
 

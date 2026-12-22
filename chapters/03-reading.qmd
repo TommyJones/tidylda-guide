@@ -43,7 +43,7 @@ set.seed(1983)
 
 model <- tidylda(
   data = dtm,
-  k = 20,
+  k = 50,
   iterations = 1000,
   burnin = 800,
   calc_r2 = TRUE,
@@ -64,10 +64,10 @@ topic_of <- function(...) {
     pull(topic)
 }
 
-t_engineering <- topic_of("requirements")
-t_market <- topic_of("market")
+t_navigation <- topic_of("navigation")
+t_supply <- topic_of("nsn")
+t_food <- topic_of("pest")
 t_air_force <- topic_of("air force")
-t_software <- topic_of("cybersecurity")
 ```
 
 ## Two ways to read a topic's words
@@ -127,12 +127,12 @@ ways:
 #| fig-cap: "The top eight words in four topics, ranked by `beta` (left) and by `lambda` (right)."
 #| fig-alt: >
 #|   Two columns of horizontal bar charts, one row per topic, for four topics.
-#|   Ranked by beta, the topics lead with common words such as design,
-#|   system, cost, market, air, force, data, and software. Ranked by lambda,
-#|   they lead with rare, specific words: national stock numbers and reverse
-#|   engineering; farmers, farms, and crops; defense-related and dual-purpose;
-#|   and cyber, blockchain, and digital twin.
-four_topics <- c(t_engineering, t_market, t_air_force, t_software)
+#|   Ranked by beta, the topics lead with common words such as system, design,
+#|   navigation, supply, chain, food, product, air, and force. Ranked by
+#|   lambda, they lead with rare, specific words: a company name, GPS, and
+#|   PNT; national stock numbers and reverse engineering; pheromones,
+#|   chitosan, and pests; and defense-related and dual-purpose.
+four_topics <- c(t_navigation, t_supply, t_food, t_air_force)
 
 bind_rows(
   tidy(model, matrix = "beta") |> rename(value = beta) |> mutate(measure = "beta"),
@@ -154,13 +154,18 @@ bind_rows(
   theme_guide(base_size = 9)
 ```
 
-By `beta`, topic `r t_engineering` is *design*, *system*, *testing*: a
-generic engineering topic. By `lambda` it is *nsn*, *reverse engineering*, and
-*technical data*. NSN stands for National Stock Number, and those words come
+By `beta`, topic `r t_navigation` is *system*, *design*, *navigation*:
+generic engineering with a lean toward navigation. By `lambda` it is
+*intellisense*, *gps*, and *pnt* (positioning, navigation, and timing).
+IntelliSense Systems is a company. Its name heads the list because it
+names itself in the abstracts of most of its 36 awards, nearly all from the
+Department of Defense. By `beta`, topic `r t_supply` is *supply*, *chain*,
+*research*, and *team*. By `lambda` it is *supply chain*, *nsn*, *dla*,
+and *reverse engineering*. NSN stands for National Stock Number, and those words come
 from a cluster of Defense Logistics Agency awards to reverse-engineer spare
-parts. By `beta`, topic `r t_market` is about costs and markets. By `lambda`
-it is about *farmers*, *farms*, and *crops*: much of the Department of
-Agriculture's portfolio has landed in it. And topic `r t_air_force`'s
+parts. By `beta`, topic `r t_food` is *food*, *product*, *stability*, and
+*production*. By `lambda` it is *pheromone*, *chitosan*, *pest*, and
+*pesticide*: pest control in agriculture. And topic `r t_air_force`'s
 `lambda` words are *defense related*, *related dual*, and *dual purpose*:
 pieces of another template sentence, "The Air Force also wants innovative
 defense-related dual-purpose technologies…", that chapter 2's boilerplate list
@@ -253,27 +258,57 @@ topic, and find each key's topic in the model:
 ```{r}
 #| label: labels
 label_keys <- tribble(
-  ~key,               ~label,
-  "requirements",     "Engineering and testing",
-  "battery",          "Energy and batteries",
-  "sensors",          "Sensors",
-  "rf",               "RF and electronics",
-  "machine learning", "Machine learning and AI",
-  "cells",            "Cell and gene biology",
-  "market",           "Markets, farms, and supply",
-  "air force",        "Air Force missions",
-  "cybersecurity",    "Software and cybersecurity",
-  "diagnostic",       "Diagnostics",
-  "manufacturing",    "Materials and manufacturing",
-  "co2",              "Water, carbon, and chemistry",
-  "laser",            "Lasers, optics, and quantum",
-  "spacecraft",       "Space",
-  "drug",             "Drugs and therapeutics",
-  "brain",            "Neuroscience and pain",
-  "students",         "Training and education",
-  "surgical",         "Medical devices and surgery",
-  "propulsion",       "Aircraft and propulsion",
-  "mental health",    "Health care and behavior"
+  ~key,                    ~label,
+  "vaccine",               "Infectious disease and vaccines",
+  "additive manufacturing", "Manufacturing and 3D printing",
+  "pest",                  "Food and agriculture",
+  "neutron",               "Radiation and detectors",
+  "decision makers",       "Data analytics and decision support",
+  "spacecraft",            "Space",
+  "wastewater",            "Water, waste, and recycling",
+  "lithium",               "Batteries; pain and opioids",
+  "cmos",                  "Integrated circuits",
+  "heat exchanger",        "Heat and thermal systems",
+  "cfd",                   "Simulation and modeling",
+  "weather",               "Weather and the atmosphere",
+  "mass spectrometry",     "Chemical analysis and microscopy",
+  "real time",             "Real-time sensing and data",
+  "qubits",                "Quantum and photonics",
+  "user interface",        "Software platforms and apps",
+  "physician",             "Patient care",
+  "artificial intelligence", "AI and robotics",
+  "uas",                   "Drones and aircraft",
+  "extreme environments",  "Hardware for harsh environments",
+  "antenna",               "RF and antennas",
+  "blockchain",            "Networks and secure communications",
+  "design requirements",   "Engineering and testing",
+  "supply chain",          "Supply chains and spare parts",
+  "caregivers",            "Caregiving and family support",
+  "digital twin",          "Maintenance and digital twins",
+  "tumor",                 "Cancer",
+  "prosthetic",            "Wearable and assistive devices",
+  "inflammatory",          "Drug discovery and inflammation",
+  "co2",                   "Carbon, gas, and fuels",
+  "composites",            "Materials, composites, and coatings",
+  "gps",                   "Navigation and control",
+  "pharmacokinetics",      "Drugs and clinical trials",
+  "assay",                 "Diagnostics",
+  "health monitoring",     "Monitoring and sensors",
+  "students",              "Training, VR, and education",
+  "infrared",              "Radar and infrared sensing",
+  "armor",                 "Protection and equipment",
+  "brain",                 "Brain and neurology",
+  "market",                "Markets and costs",
+  "underwater",            "Undersea systems",
+  "deep learning",         "Machine learning",
+  "sequencing",            "Genomics and cell biology",
+  "air force",             "Air Force missions",
+  "microscope",            "Imaging",
+  "mental health",         "Mental and behavioral health",
+  "cyber",                 "Cybersecurity and situational awareness",
+  "solar",                 "Solar power and the grid",
+  "surgical",              "Surgery and wound healing",
+  "heart failure",         "Heart, blood, and organs"
 )
 
 topic_labels <- label_keys |>
@@ -286,8 +321,12 @@ stopifnot(!anyDuplicated(topic_labels$topic))
 
 topic_labels |>
   left_join(relevant_terms, by = "topic") |>
-  print(n = 20, width = Inf)
+  print(n = 50, width = Inf)
 ```
+
+Not every topic is clean. One joins lithium-ion batteries with pain and
+opioids, two subjects with little in common, and its label says so instead
+of choosing one.
 
 If a key no longer picks out its own topic, for example after an update to
 tidylda, the check stops with an error instead of silently attaching the wrong
@@ -326,8 +365,12 @@ theta |>
   print(width = Inf)
 ```
 
-The engineering topic's best examples are Defense Logistics Agency awards
-whose titles are mostly stock numbers, as `lambda` had already hinted. Reading
+The examples confirm what `lambda` hinted at. The supply-chain topic's best
+examples are Defense Logistics Agency awards for technical data on spare
+parts, one titled with a stock number. Two of the navigation topic's three are
+the same IntelliSense award, a robotic calibration system. The pest-control
+awards lead the food topic, and the Air Force topic's include open calls
+titled with the template sentence itself. Reading
 exemplars is the fastest way to catch a topic that is not what its top words
 suggest, and to find strange documents: duplicated awards, abstracts that are
 only a title, text in the wrong field. It is worth reading several for every
@@ -343,16 +386,17 @@ the topic makes up at least a tenth of the text.
 
 ```{r}
 #| label: fig-prevalence
-#| fig-height: 6
+#| fig-height: 11
 #| fig-cap: "Each topic's prevalence, its share of all words (dark points), and the share of awards in which it makes up at least 10% of the text (light points)."
 #| fig-alt: >
-#|   A dot plot with one row per topic label. For every topic, the share of
-#|   awards in which the topic is at least 10% of the text is larger than the
-#|   topic's overall prevalence, by a factor between about one and a half and
-#|   five. Drugs and therapeutics has the highest prevalence but one of the
-#|   smallest gaps. Engineering and testing, machine learning, and Air Force
-#|   missions are substantial in more than a fifth of awards; neuroscience and
-#|   training, in under a tenth.
+#|   A dot plot with one row for each of 50 topic labels. Prevalences run
+#|   from about 1% to 4%. For every topic, the share of awards in which the
+#|   topic is at least 10% of the text is larger than the topic's overall
+#|   prevalence, by a factor between about 1.8 and 5. Drugs and clinical
+#|   trials has the highest prevalence, about 4%, and is substantial in about
+#|   8% of awards. Engineering and testing is substantial in the most awards,
+#|   about 12%. Air Force missions has one of the lower prevalences but is
+#|   substantial in about 8% of awards, the largest gap of any topic.
 prevalence <- theta |>
   group_by(topic) |>
   summarise(share_of_awards = mean(theta >= 0.1)) |>
@@ -372,9 +416,10 @@ prevalence |>
 
 Every topic is substantial in more awards than its prevalence suggests,
 because most awards mix several topics. How much more varies. Drugs and
-therapeutics has the highest prevalence, yet it is substantial in relatively
-few awards: it fills most of the awards it appears in. Air Force missions is
-the opposite, a modest share of many Defense awards. Yet most of the time a given topic is
+clinical trials has the highest prevalence, yet it is substantial in
+relatively few awards for its size: it fills much of the awards it appears
+in. Air Force missions is the opposite, a modest share of many Defense
+awards. Yet most of the time a given topic is
 nearly absent from a given award: across all topics and awards, the median
 `theta` is `r scales::percent(median(theta$theta), accuracy = 0.1)`. Topic
 shares are very skewed, which matters when we average or regress them in
@@ -413,8 +458,9 @@ augment(model, data = award_words, type = "class") |>
   print(width = Inf)
 ```
 
-Its chemistry words, such as *anion*, *catalyst*, and *chlorine*, land in
-water and carbon chemistry, as expected. But its generic words, such as
+Its chemistry words, such as *anion* and *catalyst*, land in the carbon,
+gas, and fuels topic, and its desalination words in water, waste, and
+recycling, as expected. But its generic words, such as
 *addressed*, *challenges*, and *cost*, land in whichever topic uses them most
 across the whole corpus, which here is the market topic. That is a property
 of how `augment()` works:
@@ -493,9 +539,10 @@ topics:
 #| fig-cap: "Posterior distributions of the four largest topic shares for a short award and a long award that are mostly about Air Force missions."
 #| fig-alt: >
 #|   Ridgeline density plots in two panels, one for a short award and one for
-#|   a long award, each showing four topics. The densities for the short award
-#|   are wide, spanning tens of percentage points. The densities for the long
-#|   award are narrow peaks.
+#|   a long award, each showing four topics. For the short award, the Air
+#|   Force share spreads from about 30% to 80%, and the smaller topics have
+#|   long right tails. For the long award, the Air Force share is between
+#|   about 50% and 70%, and the smaller topics are narrow peaks.
 draws <- posterior(
   model,
   matrix = "theta",
@@ -523,9 +570,8 @@ draws |>
   theme_guide()
 ```
 
-The long award's shares are pinned down to within a few percentage points.
-The short award's could plausibly be quite different from the estimates in
-`theta`. When an analysis rests on individual short documents, this
+The long award's shares are pinned down far more tightly. The short award's
+could plausibly be quite different from the estimates in `theta`. When an analysis rests on individual short documents, this
 uncertainty belongs in the results. @sec-metadata carries it through a
 regression.
 
