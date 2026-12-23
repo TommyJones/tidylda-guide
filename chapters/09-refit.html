@@ -703,7 +703,7 @@ window.Quarto = {
 </section>
 <section id="how-prior_weight-works" class="level2" data-number="9.3">
 <h2 data-number="9.3" class="anchored" data-anchor-id="how-prior_weight-works"><span class="header-section-number">9.3</span> How <code>prior_weight</code> works</h2>
-<p>The prior for each topic is the base model’s estimate of that topic, <code>beta</code>, scaled to a number of pseudo-tokens. <code>prior_weight</code> sets the scale. With <code>prior_weight = 1</code>, each topic’s prior is worth as many tokens as the topic had in the base model’s training data, as if the old awards were included in the new fit. With <code>prior_weight = 0.1</code>, the old topic counts a tenth as much; with <code>10</code>, ten times as much.</p>
+<p>The prior for each topic is the base model’s estimate of that topic, <code>beta</code>, scaled to a number of pseudo-tokens. <code>prior_weight</code> sets the scale. With <code>prior_weight = 1</code>, each topic’s prior is worth as many tokens as the topic had in the base model’s training data, so an old token and a new token count equally. With <code>prior_weight = 0.1</code>, the old topic counts a tenth as much; with <code>10</code>, ten times as much.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -793,7 +793,7 @@ window.Quarto = {
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>drift_plot <span class="sc">+</span> r2_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-weight" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158." data-fig-align="center">
+<div id="fig-weight" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-weight-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="09-refit_files/figure-html/fig-weight-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158.">
@@ -808,9 +808,9 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <p>The trade-off is plain. A light prior lets the topics fit the new year closely, at the cost of drifting away from what they were. A heavy prior keeps the topics nearly fixed, and they fit the new year less well. <code>NA</code> drifts the most: the base model is only a starting point.</p>
 <p>There is no correct weight, only a choice of what the update is for:</p>
 <ul>
-<li><strong>To track a stable set of topics through time,</strong> as in <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a>, use a weight high enough that each topic stays recognizably itself. In simulations, chains of updates with weights below about 0.8 failed to converge to the true topics, while chains above it mostly did. The dissertation’s yearly SBIR chain compared weights from 0.4 to 1.6 and settled on 0.8, a slight lean toward each new year <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>. Those results predate the sampler correction described in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>, so treat 0.8 as a starting point, not a constant.</li>
+<li><strong>To track a stable set of topics through time,</strong> as in <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a>, use a weight high enough that each topic stays recognizably itself. In simulations, chains of updates with weights below about 0.8 failed to converge to the true topics, while chains above it mostly did. The yearly SBIR chain analyzed in <span class="citation" data-cites="jones2023latent">Jones (<a href="../references.html#ref-jones2023latent" role="doc-biblioref">2023</a>)</span> compared weights from 0.4 to 1.6 and settled on 0.8, a slight lean toward each new year. Those results predate the sampler correction described in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>, so treat 0.8 as a starting point, not a constant.</li>
 <li><strong>To adapt a model to a new corpus,</strong> as in <a href="12-pretrain.html" class="quarto-xref"><span>Chapter 12</span></a>, a lighter weight lets the topics adjust.</li>
-<li><strong><code>prior_weight = 1</code></strong> is the natural reference point: the update behaves as if the old and new data had been fitted together.</li>
+<li><strong><code>prior_weight = 1</code></strong> is a useful reference point, because each old token counts as much as each new one. That is not the same as fitting the old and new data together, however. The old documents’ topic assignments are fixed inside the prior, and only the new documents’ tokens move between topics during <code>refit()</code>. The result can differ from a joint fit for that reason.</li>
 </ul>
 </section>
 <section id="what-the-update-learned" class="level2" data-number="9.5">
@@ -938,7 +938,7 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 </tr>
 <tr class="even">
 <td><code>prior_weight = 1</code></td>
-<td>As if fitting old and new data together</td>
+<td>Old and new tokens count equally</td>
 </tr>
 <tr class="odd">
 <td><code>prior_weight &lt; 1</code></td>
