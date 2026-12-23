@@ -13,9 +13,10 @@ printing and for vaccines, but has none for hypersonics or PFAS.
 `eta` can be a matrix, one row per topic and one column per word. A matrix
 `eta` lets you give particular topics a head start on particular words, a
 technique called **seeding** [@jagarlamudi2012incorporating]. This chapter
-seeds six topics and shows what seeding can and cannot do. In short: seeds
-decide which words a topic must use. Whether the topic grows into a full
-subject around those words depends on how strong the seeds are and how big
+seeds six topics and shows what seeding can and cannot do. A seed is a
+prior, so it makes a topic more likely to use its seed words, and the data
+can still overrule it. Whether the topic takes up those words, and grows into
+a full subject around them, depends on how strong the seeds are and how big
 the subject is.
 
 ## The corpus and the seeds
