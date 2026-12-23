@@ -113,8 +113,8 @@ Three things about the result:
 The prior for each topic is the base model's estimate of that topic, `beta`,
 scaled to a number of pseudo-tokens. `prior_weight` sets the scale. With
 `prior_weight = 1`, each topic's prior is worth as many tokens as the topic
-had in the base model's training data, as if the old awards were included in
-the new fit. With `prior_weight = 0.1`, the old topic counts a tenth as much;
+had in the base model's training data, so an old token and a new token count
+equally. With `prior_weight = 0.1`, the old topic counts a tenth as much;
 with `10`, ten times as much.
 
 ::: {.callout-note collapse="true"}
@@ -238,15 +238,18 @@ There is no correct weight, only a choice of what the update is for:
 - **To track a stable set of topics through time,** as in @sec-time-series,
   use a weight high enough that each topic stays recognizably itself. In
   simulations, chains of updates with weights below about 0.8 failed to
-  converge to the true topics, while chains above it mostly did. The
-  dissertation's yearly SBIR chain compared weights from 0.4 to 1.6 and
-  settled on 0.8, a slight lean toward each new year [@jones2023latent].
+  converge to the true topics, while chains above it mostly did. The yearly
+  SBIR chain analyzed in @jones2023latent compared weights from 0.4 to 1.6
+  and settled on 0.8, a slight lean toward each new year.
   Those results predate the sampler correction described in @sec-fitting, so
   treat 0.8 as a starting point, not a constant.
 - **To adapt a model to a new corpus,** as in @sec-pretrain, a lighter weight
   lets the topics adjust.
-- **`prior_weight = 1`** is the natural reference point: the update behaves
-  as if the old and new data had been fitted together.
+- **`prior_weight = 1`** is a useful reference point, because each old token
+  counts as much as each new one. That is not the same as fitting the old and
+  new data together, however. The old documents' topic assignments are fixed
+  inside the prior, and only the new documents' tokens move between topics
+  during `refit()`. The result can differ from a joint fit for that reason.
 
 ## What the update learned
 
@@ -354,7 +357,7 @@ decade or more it does, and @sec-time-series adds one each year.
 | Setting | What it does |
 |---|---|
 | `new_data` | The new documents only; the old enter through the prior |
-| `prior_weight = 1` | As if fitting old and new data together |
+| `prior_weight = 1` | Old and new tokens count equally |
 | `prior_weight < 1` | The new data count for more; topics drift further |
 | `prior_weight > 1` | The old model counts for more; topics stay put |
 | `prior_weight = NA` | The old model only initializes the sampler |
