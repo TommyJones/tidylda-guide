@@ -85,17 +85,18 @@ pretrained <- tidylda(
 )
 ```
 
-## Six ways to model the small corpus
+## Seven ways to model the small corpus
 
-We compare six models of the 100 Energy awards, each fitted twice with
+We compare seven models of the 100 Energy awards, each fitted twice with
 different seeds so we can measure stability:
 
 1. **From scratch:** `tidylda()` on the 100 awards, 20 topics.
-2. **Fine-tuned at four prior weights:** `refit()` of the pretrained model
-   with `prior_weight` of 1, 0.8, 0.6, and 0.1. At 1, each pretrained topic's
-   prior is worth as many tokens as the topic had in the pretraining corpus
-   (@sec-refit). Lower weights let the 100 awards count for more. A weight of
-   0.1 is very light, and I include it to see what happens at the extreme.
+2. **Fine-tuned at five prior weights:** `refit()` of the pretrained model
+   with `prior_weight` of 1, 0.8, 0.6, 0.1, and 0.03. At 1, each pretrained
+   topic's prior is worth as many tokens as the topic had in the pretraining
+   corpus (@sec-refit). Lower weights let the 100 awards count for more. The
+   two lightest weights look extreme, and the comparison below shows why I
+   include them.
 3. **Fine-tuned with new topics:** `prior_weight = 0.1` and
    `additional_k = 10`, giving the small corpus room for subjects the
    pretraining corpus lacks.
@@ -108,6 +109,7 @@ fine_tuning <- tribble(
   "Fine-tuned, weight 0.8",             0.8,     0,
   "Fine-tuned, weight 0.6",             0.6,     0,
   "Fine-tuned, weight 0.1",             0.1,     0,
+  "Fine-tuned, weight 0.03",            0.03,    0,
   "Fine-tuned, weight 0.1, +10 topics", 0.1,     10
 )
 
@@ -230,14 +232,15 @@ comparison
 ```{r}
 #| label: fig-pretrain
 #| fig-height: 4
-#| fig-cap: "Held-out R², held-out coherence, and instability across seeds, for six ways of modeling 100 Energy awards. Each value averages two seeds."
+#| fig-cap: "Held-out R², held-out coherence, and instability across seeds, for seven ways of modeling 100 Energy awards. Each value averages two seeds."
 #| fig-alt: >
-#|   Three dot plots with six approaches as rows. Held-out R² is highest for
-#|   the model from scratch and the fine-tuned model with ten added topics,
-#|   near 0.08. It is 0.06 for the fine-tuned model at weight 0.1 and about
-#|   0.05 at weights 0.6, 0.8, and 1. Coherence is similar for all six,
-#|   slightly higher for the fine-tuned models without added topics.
-#|   Instability is about 0.36 from scratch, 0.17 with added topics, 0.04 at
+#|   Three dot plots with seven approaches as rows. Held-out R² is highest
+#|   for the model from scratch and the fine-tuned model with ten added
+#|   topics, near 0.08. It is 0.06 for the fine-tuned models at weights 0.1
+#|   and 0.03 and about 0.05 at weights 0.6, 0.8, and 1. Coherence ranges
+#|   from 0.084 to 0.098. It is highest at weights 0.6 to 1, and lowest from
+#|   scratch, with added topics, and at weight 0.03. Instability is about
+#|   0.36 from scratch, 0.17 with added topics, 0.11 at weight 0.03, 0.04 at
 #|   weight 0.1, and about 0.01 at weights 0.6, 0.8, and 1.
 comparison |>
   pivot_longer(c(r2, coherence, instability), names_to = "measure") |>
@@ -263,14 +266,15 @@ The comparison is not one-sided.
   have nothing to describe in them. Adding ten topics during fine-tuning
   closes the gap.
 - **Coherence** is similar across approaches, a little higher for the
-  fine-tuned models without added topics.
+  fine-tuned models at weights of 0.1 and above.
 - **Stability** is where fine-tuning wins, by a wide margin. Two models from
   scratch on 100 awards share little, and two fine-tuned models are nearly
   identical. Adding topics brings back some instability, since the new topics
   are learned from 100 awards alone, but much less than fitting from scratch.
 - **The prior weight** matters less than I expected. Weights of 0.6, 0.8,
-  and 1 give nearly the same results on all three measures. Only at 0.1 does
-  the fit improve a little, and the stability fall a little.
+  and 1 give nearly the same results on all three measures. At 0.1 the fit
+  improves a little and the stability falls a little. At 0.03 the fit is no
+  better than at 0.1, while coherence and stability both fall.
 
 The token counts explain why the weights look so alike
 (@sec-seeding). With `prior_weight = 1`, the prior is worth as many tokens
@@ -281,9 +285,20 @@ corpus about `r round(0.6 * sum(dtm_pretrain) / sum(dtm_small))` to one, so
 the topics barely move. At 0.1 it still outweighs the small corpus about
 `r round(0.1 * sum(dtm_pretrain) / sum(dtm_small))` to one. A weight that
 put the two on an equal footing would be about
-`r signif(sum(dtm_small) / sum(dtm_pretrain), 1)`. So a weight that looks
-very light can still be heavy when the corpora differ this much in size. It
-is worth comparing token counts before choosing one.
+`r signif(sum(dtm_small) / sum(dtm_pretrain), 1)`, the lightest weight we
+fit. So a weight that looks very light can still be heavy when the corpora
+differ this much in size. It is worth comparing token counts before choosing
+one.
+
+The weight of 0.03 shows what an equal footing buys, and here it is not
+much. Lowering the weight from 0.1 to 0.03 does not improve the fit. It makes
+the topics less coherent and less stable, moving them partway toward the
+model from scratch. My reading is that the fit is limited by the topics
+themselves more than by the prior's weight. Twenty topics built for other
+agencies leave many that Energy awards hardly use, and loosening the prior
+does not turn them into Energy topics. Adding topics does that. However,
+this is one small corpus and two seeds per model, so I would not take the
+exact ordering of 0.1 and 0.03 as general.
 
 ## Why stability matters
 

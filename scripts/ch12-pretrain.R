@@ -55,6 +55,7 @@ fine_tuning <- tribble(
   "Fine-tuned, weight 0.8",             0.8,     0,
   "Fine-tuned, weight 0.6",             0.6,     0,
   "Fine-tuned, weight 0.1",             0.1,     0,
+  "Fine-tuned, weight 0.03",            0.03,    0,
   "Fine-tuned, weight 0.1, +10 topics", 0.1,     10
 )
 
