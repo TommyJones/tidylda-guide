@@ -131,11 +131,25 @@ yearly_terms |>
   summarise(top_terms = paste(token, collapse = ", "))
 ```
 
-In 1985 it is a topic about expert systems: software that encoded human
-knowledge as rules, the artificial intelligence of the time. By 2023 its top
-terms are training, learning, and machine learning. The topic stayed one topic, its
-vocabulary updated year by year, and the chain recorded the change in the
-field's language.
+In 1985 it is a topic about expert systems, software that encoded the
+knowledge of human experts as hand-written rules. Expert systems were the
+leading form of artificial intelligence at the time. By 2023 the topic's top
+terms are training, learning, and machine learning. It stayed one topic while
+its vocabulary changed year by year.
+
+That change follows a well-documented shift in the field
+[@russell2020artificial]. Expert systems drew heavy investment in the 1980s,
+but they were costly to build and hard to maintain, and the boom ended late in
+the decade. From the 1990s on, artificial intelligence turned more and more to
+statistical methods that learn patterns from data instead of following rules
+written by people. The rise of deep learning after about 2012 sped that turn
+up. The timing in @fig-ai-terms is broadly consistent with this history.
+"Expert" and "knowledge" peak around 1989 and then decline, and "learning"
+climbs steeply after 2013. However, not every term belongs to the same story.
+"Students" enters the top terms by 2015, so some of the training and learning
+in this topic is education and workforce training, not machine learning.
+Even so, the chain picked up the field's change in language from the award
+abstracts alone.
 
 ```{r}
 #| label: fig-ai-terms
