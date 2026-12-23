@@ -101,7 +101,10 @@ drift_plot <- weight_results |>
   select(weight, drift) |>
   unnest(drift) |>
   ggplot(aes(weight, drift)) +
-  geom_jitter(width = 0.15, height = 0, color = okabe_ito[5], alpha = 0.6) +
+  geom_point(
+    position = position_jitter(width = 0.15, height = 0, seed = 1),
+    color = okabe_ito[5], alpha = 0.6
+  ) +
   labs(x = "Prior weight", y = "Hellinger distance from base topic") +
   theme_guide()
 
@@ -164,7 +167,37 @@ expanded_model <- refit(
   verbose = FALSE
 )
 
-expanded_model$summary |>
-  filter(topic > nrow(base_model$beta))
-
 tail(expanded_model$hyperparameter_trace, 3)
+
+added <- seq(nrow(base_model$beta) + 1, nrow(expanded_model$beta))
+
+expanded_topics <- expanded_model$summary |>
+  mutate(
+    origin = if_else(topic %in% added, "Added", "From base model"),
+    label = if_else(
+      topic %in% added,
+      map_chr(topic, \(k) {
+        paste(names(sort(expanded_model$beta[k, ], decreasing = TRUE))[1:5],
+              collapse = ", ")
+      }),
+      NA_character_
+    )
+  )
+
+expanded_topics |>
+  ggplot(aes(prevalence, coherence, color = origin)) +
+  geom_point(size = 2.5) +
+  # Labels go up into the empty space, with lines down to the points
+  ggrepel::geom_label_repel(
+    aes(label = label),
+    data = \(d) filter(d, origin == "Added"),
+    nudge_y = 0.36, direction = "y", size = 3.3, seed = 1,
+    label.size = 0, fill = "white", show.legend = FALSE
+  ) +
+  scale_x_log10(labels = \(x) paste0(x, "%")) +
+  scale_color_manual(
+    values = c("Added" = okabe_ito[1], "From base model" = okabe_ito[8])
+  ) +
+  labs(x = "Prevalence (log scale)", y = "Coherence", color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")

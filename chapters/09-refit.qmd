@@ -213,7 +213,10 @@ drift_plot <- weight_results |>
   select(weight, drift) |>
   unnest(drift) |>
   ggplot(aes(weight, drift)) +
-  geom_jitter(width = 0.15, height = 0, color = okabe_ito[5], alpha = 0.6) +
+  geom_point(
+    position = position_jitter(width = 0.15, height = 0, seed = 1),
+    color = okabe_ito[5], alpha = 0.6
+  ) +
   labs(x = "Prior weight", y = "Hellinger distance from base topic") +
   theme_guide()
 
@@ -333,12 +336,6 @@ expanded_model <- refit(
   verbose = FALSE
 )
 
-expanded_model$summary |>
-  filter(topic > nrow(base_model$beta))
-```
-
-```{r}
-#| label: add-topics-trace
 tail(expanded_model$hyperparameter_trace, 3)
 ```
 
@@ -347,10 +344,69 @@ prior magnitude is what `prior_weight` sets, so estimating it would override
 your choice. `estimate_alpha`, by contrast, re-estimates `alpha` for every
 topic, because a new corpus can mix the topics in different proportions.
 
-The two new topics are small and less coherent than the old ones. One year of
-awards, already well described by 50 topics, leaves little for them. A new
-topic is most useful when a new subject actually arrives, which over a
-decade or more it does, and @sec-time-series adds one each year.
+Did the two new topics find a subject? @fig-added-topics places every topic
+in the expanded model by its prevalence and its coherence, with the new ones
+labeled by their top terms.
+
+```{r}
+#| label: fig-added-topics
+#| fig-height: 4.5
+#| fig-cap: "Prevalence and coherence of every topic after adding two topics. The 50 topics carried over from the base model are gray; the two added topics are orange."
+#| fig-alt: >
+#|   Scatter plot of 52 topics, with prevalence in percent on a log
+#|   horizontal axis and probabilistic coherence on the vertical axis. The 50
+#|   original topics spread from about 0.65 to 10 percent prevalence and
+#|   from about 0.03 to 0.53 coherence. The two added topics sit at the
+#|   bottom, at prevalences of about 0.8 and 1 percent, level with the least
+#|   coherent original topic. Their labels read "pump, filter, escape, line, transmission"
+#|   and "target, human, models, valve, na".
+added <- seq(nrow(base_model$beta) + 1, nrow(expanded_model$beta))
+
+expanded_topics <- expanded_model$summary |>
+  mutate(
+    origin = if_else(topic %in% added, "Added", "From base model"),
+    label = if_else(
+      topic %in% added,
+      map_chr(topic, \(k) {
+        paste(names(sort(expanded_model$beta[k, ], decreasing = TRUE))[1:5],
+              collapse = ", ")
+      }),
+      NA_character_
+    )
+  )
+
+expanded_topics |>
+  ggplot(aes(prevalence, coherence, color = origin)) +
+  geom_point(size = 2.5) +
+  # Labels go up into the empty space, with lines down to the points
+  ggrepel::geom_label_repel(
+    aes(label = label),
+    data = \(d) filter(d, origin == "Added"),
+    nudge_y = 0.36, direction = "y", size = 3.3, seed = 1,
+    label.size = 0, fill = "white", show.legend = FALSE
+  ) +
+  scale_x_log10(labels = \(x) paste0(x, "%")) +
+  scale_color_manual(
+    values = c("Added" = okabe_ito[1], "From base model" = okabe_ito[8])
+  ) +
+  labs(x = "Prevalence (log scale)", y = "Coherence", color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+The two added topics sit at the bottom of the chart. Only one old topic is
+about as incoherent, and both new topics are smaller than most of the old
+ones. Their top terms do not describe a subject.
+"Pump", "filter", and "escape" sit beside "transmission", and "valve" and
+"na" sit beside "human" and "models". In other words, the new topics
+collected words that the old topics described poorly. They did not find a
+new area of research.
+
+That is the result I would expect here. One year of awards, already well
+described by 50 topics, leaves little for a new topic to take. A new topic is
+most useful when a new subject actually arrives, which over a decade or more
+it does, and @sec-time-series adds one each year. If you add topics to a
+single update, check them as we did here before treating them as findings.
 
 ## Summary
 
