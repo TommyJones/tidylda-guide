@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -567,7 +567,9 @@ div.csl-indent {
 
 
 <p>An unsupervised model finds whatever topics best describe the corpus, which are not always the ones a research question needs. Suppose the question is about a handful of policy priorities: how much SBIR work concerns hypersonics, quantum technology, PFAS (“forever chemicals”), COVID-19, opioids, and additive manufacturing? This chapter starts from a model with 20 topics, in which none of these has a topic of its own. They are small subjects, and a model that size divides the corpus at a coarser grain. The 50-topic model of earlier chapters comes closer for some, with topics for 3D printing and for vaccines, but has none for hypersonics or PFAS.</p>
-<p><code>eta</code> can be a matrix, one row per topic and one column per word. A matrix <code>eta</code> lets you give particular topics a head start on particular words, a technique called <strong>seeding</strong> <span class="citation" data-cites="jagarlamudi2012incorporating">(<a href="../references.html#ref-jagarlamudi2012incorporating" role="doc-biblioref">Jagarlamudi et al. 2012</a>)</span>. This chapter seeds six topics and shows what seeding can and cannot do. A seed is a prior, so it makes a topic more likely to use its seed words, and the data can still overrule it. Whether the topic takes up those words, and grows into a full subject around them, depends on how strong the seeds are and how big the subject is.</p>
+<p><code>eta</code> can be a matrix, one row per topic and one column per word. A matrix <code>eta</code> lets you give particular topics a head start on particular words, a technique called <strong>seeding</strong> <span class="citation" data-cites="jagarlamudi2012incorporating">(<a href="../references.html#ref-jagarlamudi2012incorporating" role="doc-biblioref">Jagarlamudi et al. 2012</a>)</span>.</p>
+<p>Seeding uses LDA’s priors in a different spirit from most topic modeling. Traditionally, <code>alpha</code> and <code>eta</code> were set to small, flat values for computational convenience and to smooth the estimates, not to say anything about the corpus <span class="citation" data-cites="griffiths2004finding wallach2009rethinking">(<a href="../references.html#ref-griffiths2004finding" role="doc-biblioref">Griffiths and Steyvers 2004</a>; <a href="../references.html#ref-wallach2009rethinking" role="doc-biblioref">Wallach et al. 2009</a>)</span>. A seed is a real prior belief, such as “some of these awards share a subject that uses these words.” That makes seeding a more fully Bayesian use of LDA. The prior states a belief, the data supply evidence, and the posterior shows how the two combine. A seed can still be overruled.</p>
+<p>So the goal of seeding is less to force topics into a shape than to ask whether the data support the shape you expect. This chapter seeds six topics and reads the results that way. Some seeded topics take their seeds easily, because the data contain consistent evidence for them. Others do not, because the data contain strong evidence that those words belong elsewhere. How strong a seed is, and how big its subject is, decide how much the prior can pull against that evidence.</p>
 <section id="the-corpus-and-the-seeds" class="level2" data-number="11.1">
 <h2 data-number="11.1" class="anchored" data-anchor-id="the-corpus-and-the-seeds"><span class="header-section-number">11.1</span> The corpus and the seeds</h2>
 <div class="cell" data-layout-align="center">
@@ -634,7 +636,7 @@ div.csl-indent {
 <span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  eta</span>
 <span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The strength is in the same units as the data: a strength of 100 says “act as if this topic had already been seen using each seed term 100 times.” The seeded topic’s prior total, the sum of its row, is its overall weight against the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>).</p>
+<p>The strength is in the same units as the data. A strength of 100 says “act as if this topic had already been seen using each seed term 100 times.” In other words, the strength says how confident you are in the belief. The seeded topic’s prior total, the sum of its row, is its overall weight against the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>).</p>
 </section>
 <section id="how-strong" class="level2" data-number="11.3">
 <h2 data-number="11.3" class="anchored" data-anchor-id="how-strong"><span class="header-section-number">11.3</span> How strong?</h2>
@@ -659,10 +661,10 @@ div.csl-indent {
 <span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Two questions tell us whether a seeded topic worked.</p>
+<p>Two questions tell us how the data responded to each seed.</p>
 <ol type="1">
-<li><strong>Did it take its seeds?</strong> Of all the occurrences of its seed terms in the corpus, what share did the sampler assign to the seeded topic? The model’s word-topic counts, <code>counts$Cv</code>, give this directly.</li>
-<li><strong>Did it grow beyond them?</strong> Are its top terms related words, or only the seeds? And how much of the awards that use the seed terms does the topic account for?</li>
+<li><strong>Did it take its seeds?</strong> Of all the occurrences of its seed terms in the corpus, what share did the sampler assign to the seeded topic? The model’s word-topic counts, <code>counts$Cv</code>, give this directly. With a weak prior, taking the seeds is evidence that the data support them. With a strong prior, the topic takes its seeds whatever the data say, so taking them shows less.</li>
+<li><strong>Did it grow beyond them?</strong> Are its top terms related words, or only the seeds? And how much of the awards that use the seed terms does the topic account for? A topic that gathers related words around its seeds has support in the data beyond the prior.</li>
 </ol>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>diagnose_seeds <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
@@ -748,7 +750,7 @@ div.csl-indent {
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-seed-strength" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10, quantum, PFAS, and additive manufacturing take most of theirs and the other three take almost none. At 100, PFAS takes all of its seeds, opioids about two thirds, and the other four a quarter or less; quantum and additive manufacturing take fewer than at strength 10. On the right, the seeded topics' share of the awards that use their seed terms is highest for PFAS, about half at strengths 10 and 100, and under a third everywhere else." data-fig-align="center">
+<div id="fig-seed-strength" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10, quantum, PFAS, and additive manufacturing take most of theirs and the other three take almost none. At 100, PFAS takes all of its seeds, opioids about two thirds, and the other four a quarter or less; quantum and additive manufacturing take fewer than at strength 10. On the right, the seeded topics' share of the awards that use their seed terms is highest for PFAS, about half at strengths 10 and 100, and under a third everywhere else.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-seed-strength-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="11-seeding_files/figure-html/fig-seed-strength-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10, quantum, PFAS, and additive manufacturing take most of theirs and the other three take almost none. At 100, PFAS takes all of its seeds, opioids about two thirds, and the other four a quarter or less; quantum and additive manufacturing take fewer than at strength 10. On the right, the seeded topics' share of the awards that use their seed terms is highest for PFAS, about half at strengths 10 and 100, and under a third everywhere else.">
@@ -760,20 +762,23 @@ Figure&nbsp;11.1: For each seeded topic and strength: the share of its seed term
 </div>
 </div>
 </div>
-<p>The three strengths produce different kinds of topic.</p>
+<p>Read as evidence, the three strengths tell different stories.</p>
 <ul>
-<li><strong>Weak seeds steer, at best.</strong> At a strength of 10, three of the six seeded topics took almost none of their seed terms; the topic became something else entirely, such as patient care or machine learning. The other three, quantum, PFAS, and additive manufacturing, did take their seeds, by becoming the broader subject the seeds belong to: an optics and lasers topic that includes quantum, a water and carbon topic that includes PFAS, and a manufacturing topic. Those are real topics, and they account for a sixth to a half of the awards that use their seeds. But except for additive manufacturing, they are not the narrow subjects we asked for.</li>
-<li><strong>Strong seeds make keyword counters.</strong> At 1000, every seeded topic takes nearly all of its seed terms, and its top terms are the seeds. But most of these topics barely grow past them. In an award that mentions COVID once or twice, the COVID topic is a few tokens in two hundred, so it accounts for only 8% of the awards that use its seeds. Such a topic is mostly a dictionary count in disguise.</li>
-<li><strong>Between the two, results are unpredictable.</strong> At 100, PFAS took all of its seeds and opioids about two thirds, but quantum and additive manufacturing took fewer of theirs than at a strength of 10. A weak or moderate seed does not fix what a topic becomes; it tilts the sampler, and where the topic ends up depends on which subject in the corpus it settles into. Each strength here is one fit, so a different random seed could land differently.</li>
+<li><strong>At a weak strength, the data mostly decide.</strong> At a strength of 10, quantum, PFAS, and additive manufacturing took most of their seed terms. The data are consistent with those beliefs, although they support broader subjects than the ones we named. The quantum topic became optics and lasers, and the PFAS topic became water and carbon. Those topics account for a sixth to a half of the awards that use their seeds. The other three seeds took almost none of their terms, and their topics became something else, such as patient care or machine learning. Here the data favored other uses for those words and for the topic. Hypersonics, COVID-19, and opioid terms are probably better explained by the established topics that their awards are mostly about.</li>
+<li><strong>At a strong strength, the prior mostly decides.</strong> At 1000, every seeded topic takes nearly all of its seed terms, and its top terms are the seeds. However, that shows the strength of the prior more than support in the data. Most of these topics barely grow past their seeds. In an award that mentions COVID once or twice, the COVID topic is a few tokens in two hundred, so it accounts for only 8% of the awards that use its seeds. Such a topic is mostly a dictionary count in disguise.</li>
+<li><strong>In between, prior and data compete.</strong> At 100, PFAS took all of its seeds and opioids about two thirds, but quantum and additive manufacturing took fewer of theirs than at a strength of 10. A moderate seed tilts the posterior without settling it, and where the topic ends up depends on which subject in the corpus it settles into. Each strength here is one fit, so a different random seed could land differently. I would not read too much into any one subject at this strength.</li>
 </ul>
-<p>The underlying reason is the size mismatch. The sampler assigns a word to a topic in proportion to how much that topic is used in the document <em>and</em> how much the topic uses the word. A seeded topic that starts with little presence in any document can claim its seed terms, given a strong enough prior, but not the related words around them: for those, the document’s established topics win. A subject much smaller than a typical topic cannot hold a topic of its own.</p>
+<p>PFAS is the clearest case of support. It took all of its seeds at every strength and gathered “water” and “treatment” around them, even though only 18 awards use its seed terms. Its terms are distinctive and they appear together.</p>
+<p>Size explains much of the evidence against the other seeds. The sampler assigns a word to a topic in proportion to how much that topic is used in the document <em>and</em> how much the topic uses the word. A seeded topic that starts with little presence in any document can claim its seed terms, given a strong enough prior. The related words around them are a different matter, because the document’s established topics explain those words better. In other words, the data have little evidence for a subject much smaller than a typical topic as a topic of its own.</p>
 </section>
 <section id="making-seeding-work" class="level2" data-number="11.4">
 <h2 data-number="11.4" class="anchored" data-anchor-id="making-seeding-work"><span class="header-section-number">11.4</span> Making seeding work</h2>
 <p>Some guidelines follow.</p>
 <ul>
+<li><strong>Set the strength to match your confidence.</strong> Raising the strength until every seed is taken overrides the data instead of testing the belief. A strength that reflects how sure you actually are lets the posterior show whether the data agree.</li>
+<li><strong>Treat a rejected seed as a finding.</strong> A seed the data overrule says something about the corpus. The words may belong to a broader subject, or the subject may be too small to be a topic at this <code>k</code>.</li>
 <li><strong>Seed subjects that are topic-sized.</strong> If a subject accounts for a small fraction of the corpus, a topic is the wrong tool to measure it. Use a dictionary count, or raise <code>k</code> so that topics are finer.</li>
-<li><strong>Seed with more terms.</strong> A seed of three terms describes a vocabulary poorly. Twenty well-chosen terms, at a moderate strength, give the topic more to hold.</li>
+<li><strong>Seed with more terms.</strong> A seed of three terms describes a vocabulary poorly. Twenty well-chosen terms, at a moderate strength, state a fuller belief for the data to support or reject.</li>
 <li><strong>Diagnose, don’t assume.</strong> Check what share of the seed terms the topic took and whether its top terms extend beyond the seeds, as above. A seeded topic that took none of its seeds is not about its subject, whatever you named it.</li>
 <li><strong>Report the seeds and the strength.</strong> A seeded topic’s content is partly the analyst’s choice. Readers need to know which part.</li>
 </ul>
@@ -801,23 +806,30 @@ Figure&nbsp;11.1: For each seeded topic and strength: the share of its seed term
 <span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(scale_factor)</span>
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.6587629 0.6587629</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The ratio is the same for every entry: the data chose to scale the whole prior by 0.66. So <code>estimate_eta</code> cannot rescue a seed that is too weak or too strong for its subject; it adjusts the overall smoothing of the model while leaving your seeds’ relative weight untouched.</p>
+<p>The ratio is the same for every entry. The data chose to scale the whole prior by 0.66. So <code>estimate_eta</code> learns how much weight the prior as a whole deserves, but it does not judge each belief separately. Your seeds keep their weight relative to one another and to the unseeded topics. Whether the data support a particular seed is still read from the diagnostics above.</p>
 </section>
 <section id="summary" class="level2" data-number="11.6">
 <h2 data-number="11.6" class="anchored" data-anchor-id="summary"><span class="header-section-number">11.6</span> Summary</h2>
 <ul>
 <li>A matrix <code>eta</code> has one row per topic. Seeding adds pseudo-counts to chosen terms in chosen rows.</li>
 <li>The strength is in token units. Compare it to how often the seed terms occur and to the size of a typical topic.</li>
-<li>Too weak, and the data overrule the seed. Too strong, and the topic becomes a keyword counter. Seeding works best for subjects with a distinctive vocabulary that are large enough to be topics.</li>
-<li>Check each seeded topic: did it take its seeds, and did it grow beyond them?</li>
+<li>A seed is a prior belief, and the posterior shows whether the data support it. A weak seed lets the data decide. A strong seed decides for them, and the topic becomes a keyword counter.</li>
+<li>Seeds found the most support for subjects with a distinctive vocabulary that are large enough to be topics.</li>
+<li>Check each seeded topic. Did it take its seeds, and did it grow beyond them?</li>
 <li><code>estimate_eta</code> rescales a matrix prior as a whole, preserving every row’s shape and the rows’ relative weights.</li>
 </ul>
 <p>A matrix <code>eta</code> does not have to be written by hand. <a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a> built one from a whole fitted model; the next chapter does that on purpose, using a large corpus to give a small one better topics.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-griffiths2004finding" class="csl-entry" role="listitem">
+Griffiths, Thomas L., and Mark Steyvers. 2004. <span>“Finding Scientific Topics.”</span> <em>Proceedings of the National Academy of Sciences</em> 101: 5228–35.
+</div>
 <div id="ref-jagarlamudi2012incorporating" class="csl-entry" role="listitem">
 Jagarlamudi, Jagadeesh, Hal Daumé III, and Raghavendra Udupa. 2012. <span>“Incorporating Lexical Priors into Topic Models.”</span> <em>Proceedings of the 13th Conference of the European Chapter of the Association for Computational Linguistics</em>, 204–13.
+</div>
+<div id="ref-wallach2009rethinking" class="csl-entry" role="listitem">
+Wallach, Hanna M., David Mimno, and Andrew McCallum. 2009. <span>“Rethinking <span>LDA</span>: Why Priors Matter.”</span> <em>Advances in Neural Information Processing Systems 22</em>, 1973–81.
 </div>
 </div>
 </section>
