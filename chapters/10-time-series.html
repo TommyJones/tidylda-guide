@@ -644,7 +644,7 @@ window.Quarto = {
 <li><strong>One new topic per year</strong> (<code>additional_k = 1</code>) gives new subjects somewhere to go. Not every new topic catches on.</li>
 <li><strong><code>prior_weight = 0.8</code></strong>, the value the dissertation chose. Below we compare chains at 0.4 and 1.2.</li>
 </ul>
-<p>Each chain takes about fifteen minutes on six threads. The full models would take several gigabytes, so the script keeps a summary of each year: its topic summary, <code>theta</code>, each topic’s 25 most probable terms, and how far each topic moved from the year before. The results are attached to the guide’s GitHub release, and <code>load_result()</code> downloads them on first use:</p>
+<p>Each chain takes about fifteen minutes on six threads on my machine. The full models would take several gigabytes, so the script keeps a summary of each year: its topic summary, <code>theta</code>, each topic’s 25 most probable terms, and how far each topic moved from the year before. The results are attached to the guide’s GitHub release, and <code>load_result()</code> downloads them on first use:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>chain_results <span class="ot">&lt;-</span> <span class="fu">load_result</span>(<span class="st">"time-series-a0.8.rds"</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
