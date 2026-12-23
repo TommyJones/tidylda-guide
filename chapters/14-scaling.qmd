@@ -34,7 +34,7 @@ sum(dtm)
 ```
 
 Chapter 2's pipeline took `r round(build_time[["elapsed"]] / 60, 1)` minutes
-on this corpus. Tokenizing is usually a small part of the total, but on very
+on this corpus, on my machine. Tokenizing is usually a small part of the total, but on very
 large corpora it is worth saving the matrix with `saveRDS()` rather than
 rebuilding it.
 
@@ -86,8 +86,8 @@ thread_timing |>
   mutate(speedup = seconds[1] / seconds)
 ```
 
-More threads help, with diminishing returns: 16 threads are about three
-times as fast as one, not sixteen. Part of each fit is serial, such as
+More threads help, with diminishing returns. On my machine, 16 threads are
+about three times as fast as one, not sixteen. Part of each fit is serial, such as
 preparing the data, building count matrices, and computing the outputs, and
 threads cannot speed that part up.
 
@@ -172,7 +172,7 @@ model
 ```
 
 A thousand iterations over five and a half million tokens took about
-`r round(fit_time[["elapsed"]] / 60)` minutes. The topics look much like the
+`r round(fit_time[["elapsed"]] / 60)` minutes on my machine. The topics look much like the
 sample's. The same calculation as in @sec-metadata gives dollars by topic for
 every award from 2019 to 2023:
 

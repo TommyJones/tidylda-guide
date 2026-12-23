@@ -72,7 +72,7 @@ Some choices to note:
 - **`prior_weight = 0.8`**, the value the dissertation chose. Below we
   compare chains at 0.4 and 1.2.
 
-Each chain takes about fifteen minutes on six threads. The full models would
+Each chain takes about fifteen minutes on six threads on my machine. The full models would
 take several gigabytes, so the script keeps a summary of each year: its topic
 summary, `theta`, each topic's 25 most probable terms, and how far each topic
 moved from the year before. The results are attached to the guide's GitHub

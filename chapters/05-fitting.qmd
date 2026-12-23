@@ -48,7 +48,8 @@ fit_time <- system.time(
 topic_labels <- label_topics(model)
 ```
 
-The fit took `r round(fit_time[["elapsed"]])` seconds on one thread.
+The fit took `r round(fit_time[["elapsed"]])` seconds on one thread, on my
+machine.
 
 ## What the sampler does
 
@@ -382,8 +383,8 @@ identical(threaded_model$beta, model$beta)
 identical(threaded_model$theta, model$theta)
 ```
 
-Four threads took `r round(threaded_time[["elapsed"]])` seconds, against
-`r round(fit_time[["elapsed"]])` for one. tidylda defaults to one thread so
+On my machine, four threads took `r round(threaded_time[["elapsed"]])`
+seconds, against `r round(fit_time[["elapsed"]])` for one. tidylda defaults to one thread so
 that it never takes cores you did not ask for, which matters when you fit
 many models in parallel yourself. From here on, the guide uses four.
 
