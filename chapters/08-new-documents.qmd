@@ -143,65 +143,39 @@ dim(theta_mh)
 Prediction needs fewer iterations than fitting, because the topics are fixed
 and only each document's mixture has to settle.
 
-Which is closer to the truth? For new documents there is no truth to compare
-against, but for training documents there is: the model's own `theta`. Run
-both methods on a sample of training awards and measure how far each lands
-from `theta`, by Hellinger distance (@sec-clustering):
+The sampler is itself random. Run it twice on the same documents and the
+two sets of mixtures will differ. To see by how much, we predict the 2023
+awards a second time and measure the Hellinger distance (@sec-clustering)
+between the two runs, award by award:
 
 ```{r}
-#| label: recover
-set.seed(1)
-
-check <- sample(rownames(dtm_train), 500)
-
-recovered <- list(
-  mh = predict(
-    model,
-    new_data = dtm_train[check, ],
-    method = "mh",
-    iterations = 200,
-    burnin = 150,
-    threads = 4,
-    verbose = FALSE
-  ),
-  dot = predict(model, new_data = dtm_train[check, ], method = "dot")
+#| label: rerun
+theta_mh_again <- predict(
+  model,
+  new_data = dtm_test,
+  method = "mh",
+  iterations = 200,
+  burnin = 150,
+  threads = 4,
+  verbose = FALSE
 )
 
 hellinger_rows <- function(a, b) {
   sqrt(rowSums((sqrt(a) - sqrt(b))^2)) / sqrt(2)
 }
 
-recovery <- imap_dfr(recovered, \(prediction, method) {
-  tibble(
-    method = method,
-    distance = hellinger_rows(prediction, model$theta[check, ])
-  )
-})
-
-recovery |>
-  group_by(method) |>
-  summarise(median_distance = median(distance))
+summary(hellinger_rows(theta_mh, theta_mh_again))
 ```
 
-```{r}
-#| label: fig-recovery
-#| fig-height: 3.5
-#| fig-cap: "Hellinger distance between each training award's fitted theta and its predicted theta, by prediction method."
-#| fig-alt: >
-#|   Two histograms. Distances for the Metropolis-Hastings method cluster
-#|   between 0.1 and 0.15. Distances for the dot method cluster between 0.3
-#|   and 0.4, far to the right.
-recovery |>
-  ggplot(aes(distance)) +
-  geom_histogram(binwidth = 0.02, fill = okabe_ito[5]) +
-  facet_wrap(~ method, ncol = 1) +
-  labs(x = "Hellinger distance from fitted theta", y = "Awards") +
-  theme_guide()
-```
+The median award differs by about 0.15 between runs. That is the noise in
+a single run. More iterations after burn-in average
+over more samples and shrink it. It also means that the sampler, run on the
+training awards, would not reproduce their fitted `theta` exactly. It would
+differ by about this much, because it is a second, shorter run of the same
+inference.
 
-The sampler recovers the fitted mixtures closely. The dot method misses
-widely, and in a consistent direction: it spreads each document across too
-many topics.
+The dot method is not random, but it is a cruder approximation. The two
+methods differ most in how concentrated they make each award's mixture:
 
 ```{r}
 #| label: concentration
@@ -216,9 +190,10 @@ tibble(
 
 On the 2023 awards, the sampler gives each award's largest topic, on
 average, about twice the share the dot method does. Every generic word
-pulls the dot method's average toward the broad topics. Use the dot method for
-a quick look, or to rank documents when only the order matters; use the
-sampler for anything you will report.
+pulls the dot method's average toward the broad topics. Concentration alone
+does not say which method is better. The next section compares them on a
+fairer test, how well each one's mixtures explain the words in the held-out
+awards.
 
 ## Held-out fit
 
@@ -271,8 +246,8 @@ tibble(
 The model explains nearly as much of the 2023 awards as of the awards it was
 trained on. A large drop would mean the topics overfit the training years, or
 that the new documents are about something else. With the dot method's
-smeared mixtures, held-out R² is much lower, another sign that its estimates
-are poorer.
+smeared mixtures, held-out R² is much lower. On this test, the sampler's
+mixtures explain the words of new awards better than the dot method's do.
 
 Held-out R² is also a fairer way to compare models than training R², because
 a model cannot score well on documents it has not seen merely by having more
@@ -357,7 +332,7 @@ longer fit.
 
 To compare like with like, we put the training awards through the same
 `predict()` call rather than using their fitted `theta`. Predicted and fitted
-mixtures differ slightly, as the recovery check above showed, and that
+mixtures differ by sampling noise, as the two runs above showed, and that
 difference should not be mistaken for change over time.
 
 ```{r}

@@ -67,44 +67,21 @@ theta_dot <- predict(model, new_data = dtm_test, method = "dot")
 
 dim(theta_mh)
 
-set.seed(1)
-
-check <- sample(rownames(dtm_train), 500)
-
-recovered <- list(
-  mh = predict(
-    model,
-    new_data = dtm_train[check, ],
-    method = "mh",
-    iterations = 200,
-    burnin = 150,
-    threads = 4,
-    verbose = FALSE
-  ),
-  dot = predict(model, new_data = dtm_train[check, ], method = "dot")
+theta_mh_again <- predict(
+  model,
+  new_data = dtm_test,
+  method = "mh",
+  iterations = 200,
+  burnin = 150,
+  threads = 4,
+  verbose = FALSE
 )
 
 hellinger_rows <- function(a, b) {
   sqrt(rowSums((sqrt(a) - sqrt(b))^2)) / sqrt(2)
 }
 
-recovery <- imap_dfr(recovered, \(prediction, method) {
-  tibble(
-    method = method,
-    distance = hellinger_rows(prediction, model$theta[check, ])
-  )
-})
-
-recovery |>
-  group_by(method) |>
-  summarise(median_distance = median(distance))
-
-recovery |>
-  ggplot(aes(distance)) +
-  geom_histogram(binwidth = 0.02, fill = okabe_ito[5]) +
-  facet_wrap(~ method, ncol = 1) +
-  labs(x = "Hellinger distance from fitted theta", y = "Awards") +
-  theme_guide()
+summary(hellinger_rows(theta_mh, theta_mh_again))
 
 tibble(
   method = c("mh", "dot"),
