@@ -49,34 +49,33 @@ pretrained <- tidylda(
   verbose = FALSE
 )
 
+fine_tuning <- tribble(
+  ~approach,                            ~weight, ~additional_k,
+  "Fine-tuned, weight 1",               1,       0,
+  "Fine-tuned, weight 0.8",             0.8,     0,
+  "Fine-tuned, weight 0.6",             0.6,     0,
+  "Fine-tuned, weight 0.1",             0.1,     0,
+  "Fine-tuned, weight 0.1, +10 topics", 0.1,     10
+)
+
+approaches <- c("From scratch", fine_tuning$approach)
+
 fit_small <- function(approach) {
-  switch(
-    approach,
-    "From scratch" = tidylda(
+  if (approach == "From scratch") {
+    return(tidylda(
       dtm_small, k = 20, iterations = 1000, burnin = 800,
       threads = 4, verbose = FALSE
-    ),
-    "Fine-tuned, weight 1" = refit(
-      pretrained, dtm_small, iterations = 1000, burnin = 800,
-      prior_weight = 1, threads = 4, verbose = FALSE
-    ),
-    "Fine-tuned, weight 0.1" = refit(
-      pretrained, dtm_small, iterations = 1000, burnin = 800,
-      prior_weight = 0.1, threads = 4, verbose = FALSE
-    ),
-    "Fine-tuned, weight 0.1, +10 topics" = refit(
-      pretrained, dtm_small, iterations = 1000, burnin = 800,
-      prior_weight = 0.1, additional_k = 10, threads = 4, verbose = FALSE
-    )
+    ))
+  }
+
+  settings <- fine_tuning[fine_tuning$approach == approach, ]
+
+  refit(
+    pretrained, dtm_small, iterations = 1000, burnin = 800,
+    prior_weight = settings$weight, additional_k = settings$additional_k,
+    threads = 4, verbose = FALSE
   )
 }
-
-approaches <- c(
-  "From scratch",
-  "Fine-tuned, weight 1",
-  "Fine-tuned, weight 0.1",
-  "Fine-tuned, weight 0.1, +10 topics"
-)
 
 small_models <- expand_grid(approach = approaches, seed = c(1, 2))
 
@@ -142,7 +141,8 @@ comparison <- small_models |>
       mean(c(apply(distance, 1, min), apply(distance, 2, min)))
     }
   ) |>
-  mutate(approach = factor(approach, levels = approaches))
+  mutate(approach = factor(approach, levels = approaches)) |>
+  arrange(approach)
 
 comparison
 
