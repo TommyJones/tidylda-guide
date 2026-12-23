@@ -12,12 +12,24 @@ printing and for vaccines, but has none for hypersonics or PFAS.
 
 `eta` can be a matrix, one row per topic and one column per word. A matrix
 `eta` lets you give particular topics a head start on particular words, a
-technique called **seeding** [@jagarlamudi2012incorporating]. This chapter
-seeds six topics and shows what seeding can and cannot do. A seed is a
-prior, so it makes a topic more likely to use its seed words, and the data
-can still overrule it. Whether the topic takes up those words, and grows into
-a full subject around them, depends on how strong the seeds are and how big
-the subject is.
+technique called **seeding** [@jagarlamudi2012incorporating].
+
+Seeding uses LDA's priors in a different spirit from most topic modeling.
+Traditionally, `alpha` and `eta` were set to small, flat values for
+computational convenience and to smooth the estimates, not to say anything
+about the corpus [@griffiths2004finding; @wallach2009rethinking]. A seed is a
+real prior belief, such as "some of these awards share a subject that uses
+these words." That makes seeding a more fully Bayesian use of LDA. The prior
+states a belief, the data supply evidence, and the posterior shows how the
+two combine. A seed can still be overruled.
+
+So the goal of seeding is less to force topics into a shape than to ask
+whether the data support the shape you expect. This chapter seeds six topics
+and reads the results that way. Some seeded topics take their seeds easily,
+because the data contain consistent evidence for them. Others do not, because
+the data contain strong evidence that those words belong elsewhere. How
+strong a seed is, and how big its subject is, decide how much the prior can
+pull against that evidence.
 
 ## The corpus and the seeds
 
@@ -98,8 +110,9 @@ make_eta <- function(strength) {
 }
 ```
 
-The strength is in the same units as the data: a strength of 100 says "act
-as if this topic had already been seen using each seed term 100 times." The
+The strength is in the same units as the data. A strength of 100 says "act
+as if this topic had already been seen using each seed term 100 times." In
+other words, the strength says how confident you are in the belief. The
 seeded topic's prior total, the sum of its row, is its overall weight against
 the data (@sec-choosing-k).
 
@@ -129,14 +142,18 @@ for (strength in strengths) {
 }
 ```
 
-Two questions tell us whether a seeded topic worked.
+Two questions tell us how the data responded to each seed.
 
 1. **Did it take its seeds?** Of all the occurrences of its seed terms in the
    corpus, what share did the sampler assign to the seeded topic? The model's
-   word-topic counts, `counts$Cv`, give this directly.
+   word-topic counts, `counts$Cv`, give this directly. With a weak prior,
+   taking the seeds is evidence that the data support them. With a strong
+   prior, the topic takes its seeds whatever the data say, so taking them
+   shows less.
 2. **Did it grow beyond them?** Are its top terms related words, or only the
    seeds? And how much of the awards that use the seed terms does the topic
-   account for?
+   account for? A topic that gathers related words around its seeds has
+   support in the data beyond the prior.
 
 ```{r}
 #| label: diagnose
@@ -197,49 +214,65 @@ seed_diagnostics |>
   theme(legend.position = "top")
 ```
 
-The three strengths produce different kinds of topic.
+Read as evidence, the three strengths tell different stories.
 
-- **Weak seeds steer, at best.** At a strength of 10, three of the six seeded
-  topics took almost none of their seed terms; the topic became something
-  else entirely, such as patient care or machine learning. The other three,
-  quantum, PFAS, and additive manufacturing, did take their seeds, by
-  becoming the broader subject the seeds belong to: an optics and lasers
-  topic that includes quantum, a water and carbon topic that includes PFAS,
-  and a manufacturing topic. Those are real topics, and they account for a
-  sixth to a half of the awards that use their seeds. But except for
-  additive manufacturing, they are not the narrow subjects we asked for.
-- **Strong seeds make keyword counters.** At 1000, every seeded topic takes
-  nearly all of its seed terms, and its top terms are the seeds. But most of
-  these topics barely grow past them. In an award that mentions COVID once
-  or twice, the COVID topic is a few tokens in two hundred, so it accounts for
-  only 8% of the awards that use its seeds. Such a topic is mostly a
-  dictionary count in disguise.
-- **Between the two, results are unpredictable.** At 100, PFAS took all of
-  its seeds and opioids about two thirds, but quantum and additive
-  manufacturing took fewer of theirs than at a strength of 10. A weak or
-  moderate seed does not fix what a topic becomes; it tilts the sampler, and
-  where the topic ends up depends on which subject in the corpus it settles
-  into. Each strength here is one fit, so a different random seed could land
-  differently.
+- **At a weak strength, the data mostly decide.** At a strength of 10,
+  quantum, PFAS, and additive manufacturing took most of their seed terms.
+  The data are consistent with those beliefs, although they support broader
+  subjects than the ones we named. The quantum topic became optics and
+  lasers, and the PFAS topic became water and carbon. Those topics account
+  for a sixth to a half of the awards that use their seeds. The other three
+  seeds took almost none of their terms, and their topics became something
+  else, such as patient care or machine learning. Here the data favored
+  other uses for those words and for the topic. Hypersonics, COVID-19, and
+  opioid terms are probably better explained by the established topics that
+  their awards are mostly about.
+- **At a strong strength, the prior mostly decides.** At 1000, every seeded
+  topic takes nearly all of its seed terms, and its top terms are the seeds.
+  However, that shows the strength of the prior more than support in the
+  data. Most of these topics barely grow past their seeds. In an award that
+  mentions COVID once or twice, the COVID topic is a few tokens in two
+  hundred, so it accounts for only 8% of the awards that use its seeds. Such
+  a topic is mostly a dictionary count in disguise.
+- **In between, prior and data compete.** At 100, PFAS took all of its seeds
+  and opioids about two thirds, but quantum and additive manufacturing took
+  fewer of theirs than at a strength of 10. A moderate seed tilts the
+  posterior without settling it, and where the topic ends up depends on which
+  subject in the corpus it settles into. Each strength here is one fit, so a
+  different random seed could land differently. I would not read too much
+  into any one subject at this strength.
 
-The underlying reason is the size mismatch. The sampler assigns a word to a
-topic in proportion to how much that topic is used in the document *and* how
-much the topic uses the word. A seeded topic that starts with little presence
-in any document can claim its seed terms, given a strong enough prior, but
-not the related words around them: for those, the document's established
-topics win. A subject much smaller than a typical topic cannot hold a topic
-of its own.
+PFAS is the clearest case of support. It took all of its seeds at every
+strength and gathered "water" and "treatment" around them, even though only
+18 awards use its seed terms. Its terms are distinctive and they appear
+together.
+
+Size explains much of the evidence against the other seeds. The sampler
+assigns a word to a topic in proportion to how much that topic is used in
+the document *and* how much the topic uses the word. A seeded topic that
+starts with little presence in any document can claim its seed terms, given
+a strong enough prior. The related words around them are a different matter,
+because the document's established topics explain those words better. In
+other words, the data have little evidence for a subject much smaller than a
+typical topic as a topic of its own.
 
 ## Making seeding work
 
 Some guidelines follow.
 
+- **Set the strength to match your confidence.** Raising the strength until
+  every seed is taken overrides the data instead of testing the belief. A
+  strength that reflects how sure you actually are lets the posterior show
+  whether the data agree.
+- **Treat a rejected seed as a finding.** A seed the data overrule says
+  something about the corpus. The words may belong to a broader subject, or
+  the subject may be too small to be a topic at this `k`.
 - **Seed subjects that are topic-sized.** If a subject accounts for a small
   fraction of the corpus, a topic is the wrong tool to measure it. Use a
   dictionary count, or raise `k` so that topics are finer.
 - **Seed with more terms.** A seed of three terms describes a vocabulary
-  poorly. Twenty well-chosen terms, at a moderate strength, give the topic
-  more to hold.
+  poorly. Twenty well-chosen terms, at a moderate strength, state a fuller
+  belief for the data to support or reject.
 - **Diagnose, don't assume.** Check what share of the seed terms the topic
   took and whether its top terms extend beyond the seeds, as above. A seeded
   topic that took none of its seeds is not about its subject, whatever you
@@ -276,10 +309,12 @@ scale_factor <- estimated_model$eta / make_eta(100)
 range(scale_factor)
 ```
 
-The ratio is the same for every entry: the data chose to scale the whole
-prior by `r signif(scale_factor[1, 1], 2)`. So `estimate_eta` cannot rescue
-a seed that is too weak or too strong for its subject; it adjusts the overall
-smoothing of the model while leaving your seeds' relative weight untouched.
+The ratio is the same for every entry. The data chose to scale the whole
+prior by `r signif(scale_factor[1, 1], 2)`. So `estimate_eta` learns how much
+weight the prior as a whole deserves, but it does not judge each belief
+separately. Your seeds keep their weight relative to one another and to the
+unseeded topics. Whether the data support a particular seed is still read
+from the diagnostics above.
 
 ## Summary
 
@@ -287,10 +322,12 @@ smoothing of the model while leaving your seeds' relative weight untouched.
   terms in chosen rows.
 - The strength is in token units. Compare it to how often the seed terms
   occur and to the size of a typical topic.
-- Too weak, and the data overrule the seed. Too strong, and the topic becomes
-  a keyword counter. Seeding works best for subjects with a distinctive
-  vocabulary that are large enough to be topics.
-- Check each seeded topic: did it take its seeds, and did it grow beyond
+- A seed is a prior belief, and the posterior shows whether the data
+  support it. A weak seed lets the data decide. A strong seed decides for
+  them, and the topic becomes a keyword counter.
+- Seeds found the most support for subjects with a distinctive vocabulary
+  that are large enough to be topics.
+- Check each seeded topic. Did it take its seeds, and did it grow beyond
   them?
 - `estimate_eta` rescales a matrix prior as a whole, preserving every row's
   shape and the rows' relative weights.
