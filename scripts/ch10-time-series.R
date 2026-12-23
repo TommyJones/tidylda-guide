@@ -240,23 +240,77 @@ lagged <- phase_series |>
   mutate(
     across(c(change_1, change_2), list(lag1 = \(x) lag(x), lag2 = \(x) lag(x, 2)))
   ) |>
-  ungroup()
+  ungroup() |>
+  drop_na(change_1_lag2, change_2_lag2)
 
-bind_rows(
-  "Phase II on Phase I" = broom::tidy(lm(
-    change_2 ~ change_1 + change_1_lag1 + change_1_lag2 +
-      change_2_lag1 + change_2_lag2,
-    data = lagged
-  )),
-  "Phase I on Phase II" = broom::tidy(lm(
-    change_1 ~ change_2 + change_2_lag1 + change_2_lag2 +
-      change_1_lag1 + change_1_lag2,
-    data = lagged
-  )),
-  .id = "model"
-) |>
+granger <- list(
+  "Phase II on Phase I's past" = list(
+    own = change_2 ~ change_2_lag1 + change_2_lag2,
+    full = change_2 ~ change_2_lag1 + change_2_lag2 + change_1_lag1 + change_1_lag2
+  ),
+  "Phase I on Phase II's past" = list(
+    own = change_1 ~ change_1_lag1 + change_1_lag2,
+    full = change_1 ~ change_1_lag1 + change_1_lag2 + change_2_lag1 + change_2_lag2
+  )
+)
+
+granger_fits <- map(granger, \(f) map(f, \(formula) lm(formula, data = lagged)))
+
+granger_coefficients <- imap_dfr(granger_fits, \(fits, model) {
+  full <- fits$full
+  se <- sqrt(diag(sandwich::vcovCL(full, cluster = ~topic)))
+  tibble(
+    model = model,
+    term = names(coef(full)),
+    estimate = coef(full),
+    low = estimate - 1.96 * se,
+    high = estimate + 1.96 * se
+  )
+}) |>
   filter(term != "(Intercept)") |>
-  select(model, term, estimate, std.error)
+  mutate(
+    phase = if_else(str_detect(term, "change_1"), "Phase I", "Phase II"),
+    lag = paste(str_extract(term, "[12]$"), if_else(str_ends(term, "1"), "year", "years"), "before"),
+    source = if_else(
+      (model == "Phase II on Phase I's past") == (phase == "Phase I"),
+      "Other phase", "Own past"
+    )
+  )
+
+granger_coefficients |>
+  mutate(
+    term = factor(
+      paste(source, lag, sep = ", "),
+      levels = c(
+        "Other phase, 1 year before", "Other phase, 2 years before",
+        "Own past, 1 year before", "Own past, 2 years before"
+      )
+    ),
+    model = factor(model, levels = names(granger))
+  ) |>
+  ggplot(aes(estimate, fct_rev(term), color = source)) +
+  geom_vline(xintercept = 0, color = "gray60") +
+  geom_pointrange(aes(xmin = low, xmax = high)) +
+  facet_wrap(~model) +
+  scale_color_manual(values = c("Other phase" = okabe_ito[1], "Own past" = okabe_ito[8])) +
+  labs(x = "Coefficient", y = NULL, color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+
+imap_dfr(granger_fits, \(fits, model) {
+  full <- fits$full
+  other <- names(coef(full))[4:5]
+  b <- coef(full)[other]
+  V <- sandwich::vcovCL(full, cluster = ~topic)[other, other]
+  wald <- drop(t(b) %*% solve(V) %*% b)
+  tibble(
+    model = model,
+    r2_own_past = summary(fits$own)$r.squared,
+    r2_with_other = summary(full)$r.squared,
+    wald = wald,
+    p.value = pchisq(wald, df = 2, lower.tail = FALSE)
+  )
+})
 
 chains <- c(0.4, 0.8, 1.2) |>
   set_names() |>

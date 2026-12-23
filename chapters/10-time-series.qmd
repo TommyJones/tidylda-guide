@@ -492,10 +492,12 @@ fits how the program works. I have no good explanation for the negative
 average at three years, and it may be noise. The topic-level correlations are spread widely,
 however, as one would expect from about 20 yearly changes per topic.
 
-A regression that pools all topics asks the same question in both
-directions. Each phase's change is regressed on the other phase's change in
-the same year and the two years before, and on its own changes in the two
-years before:
+A regression that pools all topics asks the question more directly, in the
+style of a Granger causality test [@granger1969investigating]. We predict
+each phase's change from its own changes in the two years before. Then we
+add the other phase's changes in the two years before and see whether they
+improve the prediction. If Phase I leads, its past should help predict
+Phase II more than Phase II's past helps predict Phase I.
 
 ```{r}
 #| label: lead-lag
@@ -504,40 +506,144 @@ lagged <- phase_series |>
   mutate(
     across(c(change_1, change_2), list(lag1 = \(x) lag(x), lag2 = \(x) lag(x, 2)))
   ) |>
-  ungroup()
+  ungroup() |>
+  drop_na(change_1_lag2, change_2_lag2)
 
-bind_rows(
-  "Phase II on Phase I" = broom::tidy(lm(
-    change_2 ~ change_1 + change_1_lag1 + change_1_lag2 +
-      change_2_lag1 + change_2_lag2,
-    data = lagged
-  )),
-  "Phase I on Phase II" = broom::tidy(lm(
-    change_1 ~ change_2 + change_2_lag1 + change_2_lag2 +
-      change_1_lag1 + change_1_lag2,
-    data = lagged
-  )),
-  .id = "model"
-) |>
-  filter(term != "(Intercept)") |>
-  select(model, term, estimate, std.error)
+granger <- list(
+  "Phase II on Phase I's past" = list(
+    own = change_2 ~ change_2_lag1 + change_2_lag2,
+    full = change_2 ~ change_2_lag1 + change_2_lag2 + change_1_lag1 + change_1_lag2
+  ),
+  "Phase I on Phase II's past" = list(
+    own = change_1 ~ change_1_lag1 + change_1_lag2,
+    full = change_1 ~ change_1_lag1 + change_1_lag2 + change_2_lag1 + change_2_lag2
+  )
+)
+
+granger_fits <- map(granger, \(f) map(f, \(formula) lm(formula, data = lagged)))
 ```
 
-Past changes in Phase I help predict changes in Phase II, but past changes
-in Phase II also help predict changes in Phase I, by a similar amount. The
-large negative coefficients on each phase's own past changes say that much
-of the yearly movement reverses the next year, as noise would.
-So the evidence that Phase I leads is the lopsided correlation at a
-one-year lag, and the regressions do not single out a leader. The standard
-errors also ignore that a topic's years are related to one another and that
-topic shares sum to one, so they overstate the precision.
+A topic's years are related to one another, so the standard errors below are
+clustered by topic, using the `sandwich` package. @fig-granger shows the
+coefficients from the two full regressions.
 
-I read this as two phases that track each other over the long run, with a
-hint that Phase I moves first and a good deal of influence in both
-directions. A sharper test might link each Phase II award to its Phase I,
-weight awards by their dollars, or model each agency separately. The point
-here is that once topics keep their identities, questions like this become
-ordinary time-series analysis.
+```{r}
+#| label: granger-coefficients
+granger_coefficients <- imap_dfr(granger_fits, \(fits, model) {
+  full <- fits$full
+  se <- sqrt(diag(sandwich::vcovCL(full, cluster = ~topic)))
+  tibble(
+    model = model,
+    term = names(coef(full)),
+    estimate = coef(full),
+    low = estimate - 1.96 * se,
+    high = estimate + 1.96 * se
+  )
+}) |>
+  filter(term != "(Intercept)") |>
+  mutate(
+    phase = if_else(str_detect(term, "change_1"), "Phase I", "Phase II"),
+    lag = paste(str_extract(term, "[12]$"), if_else(str_ends(term, "1"), "year", "years"), "before"),
+    source = if_else(
+      (model == "Phase II on Phase I's past") == (phase == "Phase I"),
+      "Other phase", "Own past"
+    )
+  )
+```
+
+```{r}
+#| label: fig-granger
+#| fig-height: 4
+#| fig-cap: "Coefficients from the two Granger regressions, with 95% intervals clustered by topic. Each panel predicts one phase's yearly change in prevalence. Orange points are the other phase's past changes; gray points are the predicted phase's own."
+#| fig-alt: >
+#|   Two panels of coefficient estimates with 95 percent intervals, each
+#|   with rows for the other phase and the phase's own past, one and two
+#|   years before. In the
+#|   left panel, predicting Phase II, Phase I's changes one and two years
+#|   before have coefficients of about 0.21 and 0.25, both with intervals
+#|   above zero. Phase II's own past changes are negative, about -0.49 and
+#|   -0.27. In the right panel, predicting Phase I, Phase II's changes one and
+#|   two years before have coefficients of about 0.10 and 0.12; the first
+#|   interval is just above zero and the second crosses zero. Phase I's own
+#|   past changes are negative, about -0.43 and -0.16.
+granger_coefficients |>
+  mutate(
+    term = factor(
+      paste(source, lag, sep = ", "),
+      levels = c(
+        "Other phase, 1 year before", "Other phase, 2 years before",
+        "Own past, 1 year before", "Own past, 2 years before"
+      )
+    ),
+    model = factor(model, levels = names(granger))
+  ) |>
+  ggplot(aes(estimate, fct_rev(term), color = source)) +
+  geom_vline(xintercept = 0, color = "gray60") +
+  geom_pointrange(aes(xmin = low, xmax = high)) +
+  facet_wrap(~model) +
+  scale_color_manual(values = c("Other phase" = okabe_ito[1], "Own past" = okabe_ito[8])) +
+  labs(x = "Coefficient", y = NULL, color = NULL) +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+The test itself compares each full regression with the one that uses only
+the phase's own past. The Wald statistic asks whether the other phase's two
+coefficients are both zero:
+
+```{r}
+#| label: granger-tests
+imap_dfr(granger_fits, \(fits, model) {
+  full <- fits$full
+  other <- names(coef(full))[4:5]
+  b <- coef(full)[other]
+  V <- sandwich::vcovCL(full, cluster = ~topic)[other, other]
+  wald <- drop(t(b) %*% solve(V) %*% b)
+  tibble(
+    model = model,
+    r2_own_past = summary(fits$own)$r.squared,
+    r2_with_other = summary(full)$r.squared,
+    wald = wald,
+    p.value = pchisq(wald, df = 2, lower.tail = FALSE)
+  )
+})
+```
+
+The two directions are not alike. Phase I's past changes add a good deal to
+the prediction of Phase II, raising R² by about nine points. Phase II's past
+changes add about one point to the prediction of Phase I, and that
+evidence is weak. The negative coefficients on each phase's own past say
+that much of the yearly movement reverses the next year, as noise would.
+These results agree with the lopsided correlation at a one-year lag. Taken
+together they suggest that Phase I tends to move first, which fits how the
+program works.
+
+::: {.callout-note collapse="true"}
+## Granger causality
+
+For topic $k$ in year $t$, let $\Delta_1$ and $\Delta_2$ be the yearly
+changes in Phase I and Phase II prevalence. The full regression for Phase II
+is
+
+$$
+\Delta_{2,kt} = c + \sum_{j=1}^{2} a_j \Delta_{2,k,t-j}
++ \sum_{j=1}^{2} b_j \Delta_{1,k,t-j} + \varepsilon_{kt},
+$$
+
+and Phase I "Granger-causes" Phase II if $b_1 = b_2 = 0$ can be rejected.
+The test is about prediction, not cause. A third factor that reaches Phase I
+awards before Phase II awards, such as an agency's new priority, would
+produce the same pattern. Two lags is a choice, and pooling all topics
+assumes the same coefficients for each. Topic shares also sum to one, so
+the topics' changes are not independent of one another, which the clustered
+standard errors do not address.
+:::
+
+I read this as two phases that track each other over the long run, with
+some evidence that Phase I moves first. A sharper test might link each
+Phase II award to its Phase I, weight awards by their dollars, or model each
+agency separately. The point here is that once topics keep their identities,
+questions like this become ordinary time-series analysis.
 
 ## Choosing the prior weight
 
