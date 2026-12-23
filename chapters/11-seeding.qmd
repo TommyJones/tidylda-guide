@@ -256,10 +256,158 @@ because the document's established topics explain those words better. In
 other words, the data have little evidence for a subject much smaller than a
 typical topic as a topic of its own.
 
+## Reading the strength in tokens
+
+Because a prior is a set of pseudo-counts, its strength can be read in the
+same units as the data. A strength of 10 on a seed term is worth ten
+occurrences of that term, already assigned to the seeded topic. That gives
+two comparisons to make before fitting.
+
+The first is per seed term. Compare the strength with the number of times
+the term actually occurs in the corpus. If the strength is far above that
+count, the prior outweighs every occurrence of the word, and the topic will
+take the word whatever the data say. If the strength is below the count, the
+data decide.
+
+The second is per seeded topic. Compare the prior's total, the sum of its row
+of `eta`, with the number of tokens the topic ends up with. The ratio
+$H / (H + n)$, for a row sum $H$ and topic size $n$, is the share of the
+topic's word distribution that comes from the prior. A typical topic in this
+corpus has about `r scales::comma(round(sum(dtm) / k, -2))` tokens, the
+corpus's `r scales::comma(sum(dtm))` tokens divided among `r k` topics.
+
+```{r}
+#| label: token-scale
+seed_counts <- imap_dfr(seeds, \(terms, subject) {
+  tibble(
+    subject = subject,
+    term = terms,
+    count = Matrix::colSums(dtm[, terms, drop = FALSE])
+  )
+})
+
+token_scale <- imap_dfr(seeded_models, \(model, strength) {
+  strength <- as.numeric(strength)
+  row_sums <- rowSums(make_eta(strength))
+
+  seed_counts |>
+    group_by(subject) |>
+    summarise(strength_to_count = median(strength / count)) |>
+    mutate(
+      strength = strength,
+      topic = k_free + match(subject, names(seeds)),
+      prior_tokens = row_sums[topic],
+      topic_tokens = Matrix::colSums(model$counts$Cv)[topic],
+      prior_share = prior_tokens / (prior_tokens + topic_tokens)
+    )
+}) |>
+  left_join(
+    select(seed_diagnostics, strength, subject, seed_tokens_taken),
+    by = c("strength", "subject")
+  )
+```
+
+```{r}
+#| label: fig-token-scale
+#| fig-height: 4.5
+#| fig-cap: "The share of seed-term occurrences each seeded topic took, against the strength divided by how often its seed terms occur (the median over a subject's terms). Dashed lines mark a strength equal to the count and ten times the count."
+#| fig-alt: >
+#|   Scatter plot of 18 points, six subjects at three strengths. The
+#|   horizontal axis is the ratio of strength to seed-term count on a log
+#|   scale, from about 0.07 to 48; the vertical axis is the share of seed
+#|   terms taken. Every point with a ratio of 7 or more is near 100 percent
+#|   taken.
+#|   Below a ratio of 1, three points are near 100 percent and three are near
+#|   zero. Between 1 and 5, results are mixed, from about 4 to 100 percent.
+token_scale |>
+  ggplot(aes(strength_to_count, seed_tokens_taken, color = factor(strength))) +
+  geom_vline(xintercept = c(1, 10), linetype = "dashed", color = "gray60") +
+  geom_point(size = 2.5) +
+  ggrepel::geom_text_repel(
+    aes(label = subject), size = 3, seed = 1, show.legend = FALSE
+  ) +
+  scale_x_log10() +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_color_manual(values = okabe_ito[c(1, 3, 5)]) +
+  labs(
+    x = "Strength / seed-term count (log scale)",
+    y = "Seed terms taken",
+    color = "Strength"
+  ) +
+  theme_guide() +
+  theme(legend.position = "top")
+```
+
+@fig-token-scale accounts for the three regimes above. Every seed with a
+strength about seven or more times its count was taken, so taking it says
+little about the data. Below a strength equal to the count, the data decide,
+and taking the seeds is evidence for them. In between, the prior and the data
+compete, and the ratio does not predict the outcome. Quantum, at four times
+its count, took less than a quarter of its seeds. These thresholds come from
+one corpus and 18 fits, so read them as rough guides.
+
+The prior's share of each seeded topic tells the rest of the story:
+
+```{r}
+#| label: prior-share
+token_scale |>
+  select(subject, strength, prior_share) |>
+  pivot_wider(
+    names_from = strength,
+    values_from = prior_share,
+    names_prefix = "strength_"
+  )
+```
+
+At strengths of 10 and 100, the seeded topics grew to full size, and the
+prior is a few percent of each. At a strength of 10, most of even that small
+share is the flat 0.05 spread over all `r scales::comma(ncol(dtm))` words,
+which adds `r round(0.05 * ncol(dtm))` pseudo-tokens to every topic. The
+seeds themselves add only 30 to 60. At 1000, the seeded topics shrank to a
+few thousand tokens or fewer, and for most of them the prior is the larger
+part. That is the keyword counter in numbers, a topic made mostly of prior.
+PFAS is the exception, with the smallest prior share at 1000, and it is also
+the seed that gathered real words around it.
+
+::: {.callout-note collapse="true"}
+## Why a prior is measured in tokens
+
+For topic $k$ and word $v$, let $n_{kv}$ be the number of tokens of $v$
+assigned to $k$, $n_k = \sum_v n_{kv}$ the topic's size, and
+$H_k = \sum_v \eta_{kv}$ the prior's row sum. The posterior mean of
+$\beta_{kv}$ is
+
+$$
+\hat\beta_{kv} = \frac{n_{kv} + \eta_{kv}}{n_k + H_k}
+= \lambda_k \frac{\eta_{kv}}{H_k} + (1 - \lambda_k) \frac{n_{kv}}{n_k},
+\qquad \lambda_k = \frac{H_k}{H_k + n_k}.
+$$
+
+The estimate is a weighted average of the prior's shape and the data's word
+frequencies, and the prior's weight $\lambda_k$ is its row sum against the
+topic's size. Each $\eta_{kv}$ enters exactly as $n_{kv}$ does, as a count of
+tokens. For a seed term with strength $s$ that occurs $c_v$ times in the
+corpus, the topic's count for the word can be at most $c_v + s$, so the
+prior's part of it is at least $s / (c_v + s)$.
+
+The same scale appears in `refit()` (@sec-refit). There the prior's row sum
+is `prior_weight` times the topic's tokens in the base model, so
+`prior_weight = 1` gives the prior the same weight as the data the topic was
+built from.
+:::
+
 ## Making seeding work
 
 Some guidelines follow.
 
+- **Count the seed terms before choosing a strength.** A strength below each
+  term's count in the corpus tests the belief, because the data can still
+  overrule it. A strength many times the count asserts the result instead.
+- **Compare the seeds' total with a topic's size.** The corpus's tokens
+  divided by `k` gives the size of a typical topic. Seeds that add up to a
+  small fraction of that, say a tenth or less, leave the topic's shape to the
+  data. Seeds that add up to more than the subject has tokens will make the
+  topic mostly prior.
 - **Set the strength to match your confidence.** Raising the strength until
   every seed is taken overrides the data instead of testing the belief. A
   strength that reflects how sure you actually are lets the posterior show
@@ -320,8 +468,9 @@ from the diagnostics above.
 
 - A matrix `eta` has one row per topic. Seeding adds pseudo-counts to chosen
   terms in chosen rows.
-- The strength is in token units. Compare it to how often the seed terms
-  occur and to the size of a typical topic.
+- The strength is in token units. A strength of 10 on a term is worth ten
+  occurrences of it. Compare the strength with how often each seed term
+  occurs, and the seeds' total with the size of a typical topic.
 - A seed is a prior belief, and the posterior shows whether the data
   support it. A weak seed lets the data decide. A strong seed decides for
   them, and the topic becomes a keyword counter.

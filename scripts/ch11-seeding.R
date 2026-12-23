@@ -110,6 +110,60 @@ seed_diagnostics |>
   theme_guide() +
   theme(legend.position = "top")
 
+seed_counts <- imap_dfr(seeds, \(terms, subject) {
+  tibble(
+    subject = subject,
+    term = terms,
+    count = Matrix::colSums(dtm[, terms, drop = FALSE])
+  )
+})
+
+token_scale <- imap_dfr(seeded_models, \(model, strength) {
+  strength <- as.numeric(strength)
+  row_sums <- rowSums(make_eta(strength))
+
+  seed_counts |>
+    group_by(subject) |>
+    summarise(strength_to_count = median(strength / count)) |>
+    mutate(
+      strength = strength,
+      topic = k_free + match(subject, names(seeds)),
+      prior_tokens = row_sums[topic],
+      topic_tokens = Matrix::colSums(model$counts$Cv)[topic],
+      prior_share = prior_tokens / (prior_tokens + topic_tokens)
+    )
+}) |>
+  left_join(
+    select(seed_diagnostics, strength, subject, seed_tokens_taken),
+    by = c("strength", "subject")
+  )
+
+token_scale |>
+  ggplot(aes(strength_to_count, seed_tokens_taken, color = factor(strength))) +
+  geom_vline(xintercept = c(1, 10), linetype = "dashed", color = "gray60") +
+  geom_point(size = 2.5) +
+  ggrepel::geom_text_repel(
+    aes(label = subject), size = 3, seed = 1, show.legend = FALSE
+  ) +
+  scale_x_log10() +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_color_manual(values = okabe_ito[c(1, 3, 5)]) +
+  labs(
+    x = "Strength / seed-term count (log scale)",
+    y = "Seed terms taken",
+    color = "Strength"
+  ) +
+  theme_guide() +
+  theme(legend.position = "top")
+
+token_scale |>
+  select(subject, strength, prior_share) |>
+  pivot_wider(
+    names_from = strength,
+    values_from = prior_share,
+    names_prefix = "strength_"
+  )
+
 set.seed(1983)
 
 estimated_model <- tidylda(
