@@ -436,15 +436,21 @@ and much later than on the sample.
 
 At the same time, more topics become very coherent, above 0.4. In the
 first seed's 1,000-topic model, some of these are single diseases, such as
-sickle cell disease and Duchenne muscular dystrophy. Others are not
-subjects at all. One is the name of a company that appears in many abstracts,
-Charles River Analytics, and another is Johns Hopkins University. Two
-separate topics hold the same "public health relevance" statement that
-NIH applications include. A very coherent topic is not necessarily a
-better one. Words that always travel together, such as a name or a
-required statement, score highly whatever they mean.
+sickle cell disease and Duchenne muscular dystrophy. Others follow the
+language of one organization. One is built around Charles River Analytics,
+a company with many awards, and another around Johns Hopkins University.
+Two separate topics hold the "public health relevance" statement that NIH
+applications include. These are real patterns in the corpus. Coherence
+measures how much more often a topic's top words appear together than they
+would by chance, and these words do appear together far more often. A
+company's abstracts share a vocabulary, and the NIH statement is text that
+thousands of abstracts repeat. Whether a topic like this serves a research
+question is a separate decision from whether it is real. Someone studying
+research subjects might remove the NIH statement before fitting
+(@sec-text-to-dtm), while someone studying firms might want the Charles
+River Analytics topic.
 
-Stability and coherence are still related. @fig-stability-coherence splits
+Stability points the same way. @fig-stability-coherence splits
 the topics by coherence.
 
 ```{r}
