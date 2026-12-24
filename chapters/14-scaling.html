@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -887,8 +887,8 @@ Figure&nbsp;14.5: The coherence of every topic, by number of topics, pooling bot
 </div>
 </div>
 <p>Up to 400 topics, that does not happen. The distribution barely moves, and each model has a small tail below 0.05 that grows in proportion to <code>k</code>. From 500 topics on, the lower part of the distribution starts to sink toward the bar. At 1,000 topics a quarter of the topics score below about 0.06. This is the pattern I usually see. It appears here gradually and late, and much later than on the sample.</p>
-<p>At the same time, more topics become very coherent, above 0.4. In the first seed’s 1,000-topic model, some of these are single diseases, such as sickle cell disease and Duchenne muscular dystrophy. Others are not subjects at all. One is the name of a company that appears in many abstracts, Charles River Analytics, and another is Johns Hopkins University. Two separate topics hold the same “public health relevance” statement that NIH applications include. A very coherent topic is not necessarily a better one. Words that always travel together, such as a name or a required statement, score highly whatever they mean.</p>
-<p>Stability and coherence are still related. <a href="#fig-stability-coherence" class="quarto-xref">Figure&nbsp;<span>14.6</span></a> splits the topics by coherence.</p>
+<p>At the same time, more topics become very coherent, above 0.4. In the first seed’s 1,000-topic model, some of these are single diseases, such as sickle cell disease and Duchenne muscular dystrophy. Others follow the language of one organization. One is built around Charles River Analytics, a company with many awards, and another around Johns Hopkins University. Two separate topics hold the “public health relevance” statement that NIH applications include. These are real patterns in the corpus. Coherence measures how much more often a topic’s top words appear together than they would by chance, and these words do appear together far more often. A company’s abstracts share a vocabulary, and the NIH statement is text that thousands of abstracts repeat. Whether a topic like this serves a research question is a separate decision from whether it is real. Someone studying research subjects might remove the NIH statement before fitting (<a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>), while someone studying firms might want the Charles River Analytics topic.</p>
+<p>Stability points the same way. <a href="#fig-stability-coherence" class="quarto-xref">Figure&nbsp;<span>14.6</span></a> splits the topics by coherence.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
