@@ -61,7 +61,26 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -85,9 +104,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-286d76f00d1603fbd2c0a44e9aeb3bfe.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-6e72ec287ee66efa3d50f1b0da24ac16.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-5d51e2a9cd1a309938e49cfad884c91a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-566be7d0eb6ba3379b28ff1b366fd2d2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -517,10 +536,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#the-full-corpus" id="toc-the-full-corpus" class="nav-link active" data-scroll-target="#the-full-corpus"><span class="header-section-number">14.1</span> The full corpus</a></li>
   <li><a href="#threads" id="toc-threads" class="nav-link" data-scroll-target="#threads"><span class="header-section-number">14.2</span> Threads</a></li>
-  <li><a href="#topics-and-memory" id="toc-topics-and-memory" class="nav-link" data-scroll-target="#topics-and-memory"><span class="header-section-number">14.3</span> Topics and memory</a></li>
-  <li><a href="#dollars-by-topic-program-wide" id="toc-dollars-by-topic-program-wide" class="nav-link" data-scroll-target="#dollars-by-topic-program-wide"><span class="header-section-number">14.4</span> Dollars by topic, program-wide</a></li>
-  <li><a href="#how-tidylda-compares" id="toc-how-tidylda-compares" class="nav-link" data-scroll-target="#how-tidylda-compares"><span class="header-section-number">14.5</span> How tidylda compares</a></li>
-  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">14.6</span> Summary</a></li>
+  <li><a href="#topics-time-and-memory" id="toc-topics-time-and-memory" class="nav-link" data-scroll-target="#topics-time-and-memory"><span class="header-section-number">14.3</span> Topics, time, and memory</a></li>
+  <li><a href="#priors-for-the-whole-corpus" id="toc-priors-for-the-whole-corpus" class="nav-link" data-scroll-target="#priors-for-the-whole-corpus"><span class="header-section-number">14.4</span> Priors for the whole corpus</a></li>
+  <li><a href="#choosing-k" id="toc-choosing-k" class="nav-link" data-scroll-target="#choosing-k"><span class="header-section-number">14.5</span> Choosing <code>k</code></a>
+  <ul class="collapse">
+  <li><a href="#a-puzzle" id="toc-a-puzzle" class="nav-link" data-scroll-target="#a-puzzle"><span class="header-section-number">14.5.1</span> A puzzle</a></li>
+  <li><a href="#a-working-choice" id="toc-a-working-choice" class="nav-link" data-scroll-target="#a-working-choice"><span class="header-section-number">14.5.2</span> A working choice</a></li>
+  </ul></li>
+  <li><a href="#dollars-by-topic-program-wide" id="toc-dollars-by-topic-program-wide" class="nav-link" data-scroll-target="#dollars-by-topic-program-wide"><span class="header-section-number">14.6</span> Dollars by topic, program-wide</a></li>
+  <li><a href="#how-tidylda-compares" id="toc-how-tidylda-compares" class="nav-link" data-scroll-target="#how-tidylda-compares"><span class="header-section-number">14.7</span> How tidylda compares</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">14.8</span> Summary</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/14-scaling.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -547,94 +572,104 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>Every chapter so far has used a 5,000-award sample, so that each model fits in seconds. Real studies use whole corpora. This chapter fits all 33,107 awards from 2019 to 2023 and finishes chapter 7’s estimate of dollars by topic for the whole program. Along the way it measures what more threads, more topics, and more documents cost in time and memory.</p>
+<p>Every chapter so far has used a 5,000-award sample, so that each model fits in seconds. Real studies use whole corpora. This chapter fits every award from 2013 to 2023 and does the analysis in full. It measures what more threads and more topics cost, runs a sweep over <code>k</code> on the whole corpus with a power-law prior on <code>eta</code>, and finishes chapter 7’s estimate of dollars by topic for the whole program.</p>
+<p>A sweep over <code>k</code> on this many awards takes hours, so everything heavy in this chapter runs once in two scripts, <code>scripts/scaling-prepare.R</code> and <code>scripts/scaling-sweep.R</code>. The chapter shows their code and loads their saved results, so rendering it is quick.</p>
 <section id="the-full-corpus" class="level2" data-number="14.1">
 <h2 data-number="14.1" class="anchored" data-anchor-id="the-full-corpus"><span class="header-section-number">14.1</span> The full corpus</h2>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidylda)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/helpers.R"</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/sbir-dtm.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidylda)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/helpers.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>load_sbir(sample = FALSE)</code> downloads the full snapshot, about 65 MB, the first time it runs:</p>
+<p>The matrix is built exactly as in chapter 2, from the full snapshot of awards that <code>load_sbir(sample = FALSE)</code> downloads:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sbir <span class="ot">&lt;-</span> <span class="fu">load_sbir</span>(<span class="at">sample =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(award_year <span class="sc">&gt;=</span> <span class="dv">2019</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(award_year <span class="sc">&gt;=</span> <span class="dv">2013</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>build_time <span class="ot">&lt;-</span> <span class="fu">system.time</span>(dtm <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(sbir))</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dtm)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 33107 50844</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(dtm)</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5501819</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>dtm <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(sbir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Chapter 2’s pipeline took 1.7 minutes on this corpus, on my machine. Tokenizing is usually a small part of the total, but on very large corpora it is worth saving the matrix with <code>saveRDS()</code> rather than rebuilding it.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>timing <span class="ot">&lt;-</span> <span class="fu">load_result</span>(<span class="st">"scaling-timing.rds"</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>corpus <span class="ot">&lt;-</span> timing<span class="sc">$</span>corpus</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The matrix has 65,188 awards, 91,441 terms, and 11.4 million tokens, about thirteen times the sample. Building it took 3.2 minutes on my machine. On corpora this size it is worth saving the matrix with <code>saveRDS()</code> rather than rebuilding it.</p>
 </section>
 <section id="threads" class="level2" data-number="14.2">
 <h2 data-number="14.2" class="anchored" data-anchor-id="threads"><span class="header-section-number">14.2</span> Threads</h2>
-<p>How does fitting time change with the number of threads? We time 100 iterations at 1 to 16 threads:</p>
+<p>How does fitting time change with the number of threads? The script times 100 iterations of a 50-topic model at 1 to 16 threads:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>thread_timing <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">threads =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">16</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">seconds =</span> <span class="fu">map_dbl</span>(threads, \(n) {</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">system.time</span>(</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tidylda</span>(dtm, <span class="at">k =</span> <span class="dv">20</span>, <span class="at">iterations =</span> <span class="dv">100</span>, <span class="at">threads =</span> n, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>      )[[<span class="st">"elapsed"</span>]]</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    })</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>time_fit <span class="ot">&lt;-</span> <span class="cf">function</span>(k, threads) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  seconds <span class="ot">&lt;-</span> <span class="fu">system.time</span>(</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>      dtm, <span class="at">k =</span> k, <span class="at">iterations =</span> <span class="dv">100</span>, <span class="at">alpha =</span> <span class="dv">1</span>, <span class="at">eta =</span> eta,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">threads =</span> threads, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  )[[<span class="st">"elapsed"</span>]]</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> k,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> threads,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">seconds =</span> seconds,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">size_mb =</span> <span class="fu">as.numeric</span>(<span class="fu">object.size</span>(model)) <span class="sc">/</span> <span class="fl">1e6</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>thread_timing <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">16</span>), \(n) <span class="fu">time_fit</span>(<span class="at">k =</span> <span class="dv">50</span>, <span class="at">threads =</span> n))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>thread_timing <span class="sc">|&gt;</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(threads, seconds)) <span class="sc">+</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">y =</span> seconds[<span class="dv">1</span>] <span class="sc">/</span> threads),</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"gray50"</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> thread_timing<span class="sc">$</span>threads) <span class="sc">+</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Threads"</span>, <span class="at">y =</span> <span class="st">"Seconds"</span>) <span class="sc">+</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>thread_timing <span class="ot">&lt;-</span> timing<span class="sc">$</span>threads <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">speedup =</span> seconds[<span class="dv">1</span>] <span class="sc">/</span> seconds)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>seconds_plot <span class="ot">&lt;-</span> thread_timing <span class="sc">|&gt;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(threads, seconds)) <span class="sc">+</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> seconds[<span class="dv">1</span>] <span class="sc">/</span> threads), <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> thread_timing<span class="sc">$</span>threads) <span class="sc">+</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Threads"</span>, <span class="at">y =</span> <span class="st">"Seconds per 100 iterations"</span>) <span class="sc">+</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>speedup_plot <span class="ot">&lt;-</span> thread_timing <span class="sc">|&gt;</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(threads, speedup)) <span class="sc">+</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> threads), <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> thread_timing<span class="sc">$</span>threads) <span class="sc">+</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>(<span class="at">breaks =</span> thread_timing<span class="sc">$</span>threads) <span class="sc">+</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Threads"</span>, <span class="at">y =</span> <span class="st">"Speedup over one thread"</span>) <span class="sc">+</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>seconds_plot <span class="sc">+</span> speedup_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-threads" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A line chart of seconds against threads, on log scales. Time falls as threads increase, but more slowly than the dashed line of perfect scaling. Details are in the text.">
+<div id="fig-threads" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two line charts against threads from 1 to 16 on a log scale. On the left, seconds fall from about 100 at one thread to 68 at two, 54 at four, 42 at eight, and 37 at sixteen, well above the dashed line of perfect scaling. On the right, speedup rises to about 1.5 at two threads, 1.9 at four, 2.4 at eight, and 2.7 at sixteen, far below the dashed diagonal." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-threads-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="14-scaling_files/figure-html/fig-threads-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A line chart of seconds against threads, on log scales. Time falls as threads increase, but more slowly than the dashed line of perfect scaling. Details are in the text.">
+<img src="14-scaling_files/figure-html/fig-threads-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts against threads from 1 to 16 on a log scale. On the left, seconds fall from about 100 at one thread to 68 at two, 54 at four, 42 at eight, and 37 at sixteen, well above the dashed line of perfect scaling. On the right, speedup rises to about 1.5 at two threads, 1.9 at four, 2.4 at eight, and 2.7 at sixteen, far below the dashed diagonal.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-threads-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;14.1: Seconds for 100 iterations on 33,107 awards, by number of threads. The dashed line is perfect scaling from one thread.
+Figure&nbsp;14.1: Left: seconds for 100 iterations of a 50-topic model on all awards from 2013 to 2023, by number of threads. Right: speedup over one thread. Dashed lines are perfect scaling.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>thread_timing <span class="sc">|&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">speedup =</span> seconds[<span class="dv">1</span>] <span class="sc">/</span> seconds)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 3</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   threads seconds speedup</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1       1    34.6    1   </span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2       2    22.9    1.51</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3       4    17.3    2.00</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4       8    12.6    2.75</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5      16    10.4    3.31</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>More threads help, with diminishing returns. On my machine, 16 threads are about three times as fast as one, not sixteen. Part of each fit is serial, such as preparing the data, building count matrices, and computing the outputs, and threads cannot speed that part up.</p>
-<p>Results are identical at any number of threads (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>), so thread count is purely a matter of time. Two rules of thumb:</p>
+<p>More threads help, with diminishing returns. On my machine, 16 threads are about 2.7 times as fast as one, not sixteen, and most of the gain comes from the first four. Part of each fit is serial, such as preparing the data, building count matrices, and computing the outputs, and threads cannot speed that part up.</p>
+<p>Results are identical at any number of threads (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>), so thread count is purely a matter of time. Two rules of thumb follow.</p>
 <ul>
 <li><strong>One big model:</strong> use most of the machine’s cores.</li>
-<li><strong>Many models,</strong> as in a sweep over <code>k</code> or seeds: run them in parallel with <code>threads = 1</code> each. Separate models parallelize perfectly, and a fit never takes cores it was not given, which is why <code>threads</code> defaults to 1.</li>
+<li><strong>Many models,</strong> as in a sweep over <code>k</code> or seeds: run several at once, each with a few threads. Separate models parallelize well, and a fit never takes more threads than it was given, which is why <code>threads</code> defaults to 1.</li>
 </ul>
+<p>There is a catch on Linux. tidylda’s threads come from the RcppThread package, which pins its first thread to the first core the process may use, its second thread to the second core, and so on. Each model alone does this correctly. But two R processes that both start four threads both pin them to cores 0 to 3, and they share those four cores while the rest of the machine sits idle. I ran into this here. My first attempt at the sweep below ran six models at once with four threads each, and after an hour all 24 threads were sharing 4 of my 24 cores.</p>
+<p>The fix is to give each process its own cores before it fits. From the shell, <code>taskset</code> does this. Inside R, each worker can call <code>taskset</code> on itself, and the threads it starts afterward stay on its cores. On macOS and Windows the threads are not pinned, so the <code>taskset</code> line is unnecessary and does not work there.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit a sweep over k with one model per core, using the parallel package.</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit a sweep over k with several models at once, using the parallel package.</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># With this generator, set.seed() gives each worker its own reproducible</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># random number stream.</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(parallel)</span>
@@ -642,149 +677,384 @@ Figure&nbsp;14.1: Seconds for 100 iterations on 33,107 awards, by number of thre
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">RNGkind</span>(<span class="st">"L'Ecuyer-CMRG"</span>)</span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>models <span class="ot">&lt;-</span> <span class="fu">mclapply</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>), \(k) {</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(dtm, <span class="at">k =</span> k, <span class="at">iterations =</span> <span class="dv">1000</span>, <span class="at">burnin =</span> <span class="dv">800</span>, <span class="at">threads =</span> <span class="dv">1</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>}, <span class="at">mc.cores =</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>k_values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">50</span>, <span class="dv">75</span>, <span class="dv">100</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>threads <span class="ot">&lt;-</span> <span class="dv">4</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>models <span class="ot">&lt;-</span> <span class="fu">mclapply</span>(<span class="fu">seq_along</span>(k_values), \(i) {</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Linux only: move this worker to its own block of cores, so the workers'</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="co"># threads do not all land on cores 0 to 3.</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  cores <span class="ot">&lt;-</span> (i <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> threads <span class="sc">+</span> <span class="fu">seq_len</span>(threads) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">system</span>(<span class="fu">sprintf</span>(<span class="st">"taskset -cp %s %d"</span>, <span class="fu">paste</span>(cores, <span class="at">collapse =</span> <span class="st">","</span>), <span class="fu">Sys.getpid</span>()))</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    dtm, <span class="at">k =</span> k_values[i], <span class="at">iterations =</span> <span class="dv">1000</span>, <span class="at">burnin =</span> <span class="dv">800</span>,</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> threads, <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>}, <span class="at">mc.cores =</span> <span class="fu">length</span>(k_values))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The sweep in this chapter ran as six separate <code>Rscript</code> processes, each started with <code>taskset -c</code> on its own four cores.</p>
 </section>
-<section id="topics-and-memory" class="level2" data-number="14.3">
-<h2 data-number="14.3" class="anchored" data-anchor-id="topics-and-memory"><span class="header-section-number">14.3</span> Topics and memory</h2>
+<section id="topics-time-and-memory" class="level2" data-number="14.3">
+<h2 data-number="14.3" class="anchored" data-anchor-id="topics-time-and-memory"><span class="header-section-number">14.3</span> Topics, time, and memory</h2>
+<p>The script also times 100 iterations at 8 threads for <code>k</code> from 25 to 500, and records the size of each model:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>k_timing <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">k =</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">100</span>, <span class="dv">200</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">timed =</span> <span class="fu">map</span>(k, \(k) {</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>      seconds <span class="ot">&lt;-</span> <span class="fu">system.time</span>(</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(dtm, <span class="at">k =</span> k, <span class="at">iterations =</span> <span class="dv">100</span>, <span class="at">threads =</span> <span class="dv">8</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>      )[[<span class="st">"elapsed"</span>]]</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">list</span>(<span class="at">seconds =</span> seconds, <span class="at">size_mb =</span> <span class="fu">as.numeric</span>(<span class="fu">object.size</span>(model)) <span class="sc">/</span> <span class="fl">1e6</span>)</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    }),</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">seconds =</span> <span class="fu">map_dbl</span>(timed, <span class="st">"seconds"</span>),</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">size_mb =</span> <span class="fu">map_dbl</span>(timed, <span class="st">"size_mb"</span>)</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>timed)</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>k_timing</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 3</span></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       k seconds size_mb</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    20    12.5    39.8</span></span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2   100    20.1   138. </span></span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3   200    30.2   261.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>k_timing <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(<span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>, <span class="dv">500</span>), \(k) <span class="fu">time_fit</span>(<span class="at">k =</span> k, <span class="at">threads =</span> <span class="dv">8</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Time grows slowly with <code>k</code>: ten times the topics takes well under ten times as long. The sampler’s cost per iteration grows with the number of tokens, not with the number of topics, which is the main reason tidylda uses a sampler in the style of warpLDA (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). Memory grows faster. A model holds several matrices the size of <code>beta</code>, <code>k</code> by the vocabulary size, plus <code>theta</code>, documents by <code>k</code>. At 200 topics and 50,000 terms, each <code>beta</code>-sized matrix is 80 MB. Plan memory for the largest <code>k</code> you will try, times the number of models you hold at once.</p>
-</section>
-<section id="dollars-by-topic-program-wide" class="level2" data-number="14.4">
-<h2 data-number="14.4" class="anchored" data-anchor-id="dollars-by-topic-program-wide"><span class="header-section-number">14.4</span> Dollars by topic, program-wide</h2>
-<p>Now the full fit, on 8 threads:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>fit_time <span class="ot">&lt;-</span> <span class="fu">system.time</span>(</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  model <span class="ot">&lt;-</span> <span class="fu">tidylda</span>(</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">20</span>,</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">1000</span>,</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">800</span>,</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">8</span>,</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>fit_time[[<span class="st">"elapsed"</span>]]</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 132.364</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>time_plot <span class="ot">&lt;-</span> timing<span class="sc">$</span>k <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, seconds)) <span class="sc">+</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Topics (k)"</span>, <span class="at">y =</span> <span class="st">"Seconds per 100 iterations"</span>) <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>size_plot <span class="ot">&lt;-</span> timing<span class="sc">$</span>k <span class="sc">|&gt;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, size_mb)) <span class="sc">+</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_comma</span>(<span class="at">suffix =</span> <span class="st">" MB"</span>)) <span class="sc">+</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Topics (k)"</span>, <span class="at">y =</span> <span class="st">"Model size"</span>) <span class="sc">+</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span>
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>model</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; A Latent Dirichlet Allocation Model of  20 topics,  33107  documents, and  50844  tokens:</span></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tidylda(data = dtm, k = 20, iterations = 1000, burnin = 800, </span></span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     calc_r2 = TRUE, threads = 8, verbose = FALSE)</span></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The model's R-squared is  0.0687 </span></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most prevalent topics are:</span></span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 20 × 4</span></span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    19       7.64    0.345  drug, studies, therapeutic, treatment, disease, ...</span></span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    13       7.54    0.284  data, learning, machine, ai, machine learning, ... </span></span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    16       6.08    0.150  manufacturing, materials, material, process, compo…</span></span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4     8       5.94    0.205  air, force, air force, systems, security, ...      </span></span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     5       5.85    0.0982 power, optical, laser, low, quantum, ...           </span></span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 15 more rows</span></span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; The  5  most coherent topics are:</span></span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 20 × 4</span></span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic prevalence coherence top_terms                                          </span></span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;      &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;                                              </span></span>
-<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     2       5.53     0.369 patients, clinical, care, patient, treatment, ...  </span></span>
-<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    19       7.64     0.345 drug, studies, therapeutic, treatment, disease, ...</span></span>
-<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    20       2.9      0.321 cancer, imaging, tumor, patients, clinical, ...    </span></span>
-<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    13       7.54     0.284 data, learning, machine, ai, machine learning, ... </span></span>
-<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    14       3.15     0.239 vaccine, infection, infections, covid, virus, ...  </span></span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 15 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>A thousand iterations over five and a half million tokens took about 2 minutes on my machine. The topics look much like the sample’s. The same calculation as in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> gives dollars by topic for every award from 2019 to 2023:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>topic_names <span class="ot">&lt;-</span> model<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">name =</span> <span class="fu">map_chr</span>(<span class="fu">str_split</span>(top_terms, <span class="st">", "</span>), \(t) <span class="fu">paste</span>(t[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>], <span class="at">collapse =</span> <span class="st">", "</span>))) <span class="sc">|&gt;</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(topic, name)</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>program_dollars <span class="ot">&lt;-</span> <span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"theta"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document) <span class="sc">|&gt;</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(sbir, award_id, award_amount), <span class="at">by =</span> <span class="st">"award_id"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">dollars =</span> <span class="fu">sum</span>(theta <span class="sc">*</span> award_amount)) <span class="sc">|&gt;</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_names, <span class="at">by =</span> <span class="st">"topic"</span>)</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>program_dollars <span class="sc">|&gt;</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(dollars, <span class="fu">fct_reorder</span>(name, dollars))) <span class="sc">+</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>(<span class="at">scale =</span> <span class="fl">1e-9</span>, <span class="at">suffix =</span> <span class="st">"B"</span>)) <span class="sc">+</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated dollars, 2019-2023"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>time_plot <span class="sc">+</span> size_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A horizontal bar chart of 20 topics, sorted by estimated dollars, which range from about 0.55 to 1.6 billion dollars. The largest topics are described in the text.">
+<div id="fig-k-timing" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two line charts against the number of topics, from 25 to 500. On the left, seconds per 100 iterations rise from about 36 at 25 topics to 136 at 500, a fourfold increase for twenty times the topics. On the right, model size rises in a straight line from about 85 MB at 25 topics to 1,170 MB at 500." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-k-timing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="14-scaling_files/figure-html/fig-k-timing-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts against the number of topics, from 25 to 500. On the left, seconds per 100 iterations rise from about 36 at 25 topics to 136 at 500, a fourfold increase for twenty times the topics. On the right, model size rises in a straight line from about 85 MB at 25 topics to 1,170 MB at 500.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-k-timing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14.2: Seconds for 100 iterations (left) and the size of the fitted model in memory (right), by number of topics, on all awards from 2013 to 2023 with 8 threads.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Time grows slowly with <code>k</code>. Twenty times the topics takes about 4 times as long. The sampler’s cost per iteration grows with the number of tokens, not with the number of topics, which is the main reason tidylda uses a sampler in the style of warpLDA (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>). What does grow with <code>k</code> is the work done outside the sampler and, above all, memory. A model holds several matrices the size of <code>beta</code>, <code>k</code> by the vocabulary size, plus <code>theta</code>, documents by <code>k</code>, and its size grows in proportion to <code>k</code>. At 500 topics this model takes more than a gigabyte. Plan memory for the largest <code>k</code> you will try, times the number of models you hold at once.</p>
+</section>
+<section id="priors-for-the-whole-corpus" class="level2" data-number="14.4">
+<h2 data-number="14.4" class="anchored" data-anchor-id="priors-for-the-whole-corpus"><span class="header-section-number">14.4</span> Priors for the whole corpus</h2>
+<p>The sweep starts from the priors that <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> argued for. <code>eta</code> takes the shape of the corpus’s word frequencies, a power law, because Zipf’s law should hold within each topic as it does in the corpus <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>. <code>alpha</code> starts flat at 1 for every topic, which says nothing about which topics are common. tidylda then estimates both while it fits. It estimates every value of <code>alpha</code>, so common topics can get more weight than rare ones. For <code>eta</code> it estimates only the magnitude, the total number of pseudo-counts per topic, and keeps the power-law shape.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>frequency <span class="ot">&lt;-</span> Matrix<span class="sc">::</span><span class="fu">colSums</span>(dtm)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># The same total as a flat eta of 0.05, spread in proportion to frequency</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>eta <span class="ot">&lt;-</span> <span class="fl">0.05</span> <span class="sc">*</span> <span class="fu">ncol</span>(dtm) <span class="sc">*</span> frequency <span class="sc">/</span> <span class="fu">sum</span>(frequency)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>fit_k <span class="ot">&lt;-</span> <span class="cf">function</span>(k, seed, threads) {</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidylda</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> dtm,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> k,</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">iterations =</span> <span class="dv">2000</span>,</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">burnin =</span> <span class="dv">1600</span>,</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">alpha =</span> <span class="dv">1</span>,</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">eta =</span> eta,</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_alpha =</span> <span class="dv">10</span>,</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">estimate_eta =</span> <span class="dv">10</span>,</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">calc_r2 =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> threads,</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each fit runs 2,000 iterations and averages the last 400, as in <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>. The sweep fits <code>k</code> from 25 to 1,000 with two seeds each, 26 models in all. On my machine a single fit took from about half an hour at 25 topics to nearly two hours at 1,000, and the whole sweep took about five hours, running four to six models at a time.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>sweep <span class="ot">&lt;-</span> <span class="fu">load_result</span>(<span class="st">"scaling-sweep.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>sweep_priors <span class="ot">&lt;-</span> sweep<span class="sc">$</span>runs <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">alpha_sum =</span> <span class="fu">mean</span>(alpha_sum), <span class="at">eta_magnitude =</span> <span class="fu">mean</span>(eta_magnitude))</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>k_breaks <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">250</span>, <span class="dv">500</span>, <span class="dv">1000</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>prior_plot <span class="ot">&lt;-</span> <span class="cf">function</span>(y, label) {</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  sweep_priors <span class="sc">|&gt;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, {{ y }})) <span class="sc">+</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">color =</span> okabe_ito[<span class="dv">5</span>], <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> k_breaks) <span class="sc">+</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_comma</span>()) <span class="sc">+</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> label) <span class="sc">+</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_guide</span>()</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="fu">prior_plot</span>(alpha_sum, <span class="st">"Sum of alpha"</span>) <span class="sc">+</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">prior_plot</span>(eta_magnitude, <span class="st">"Magnitude of eta"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-sweep-priors" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two line charts against the number of topics, from 25 to 1,000, both on log scales. The estimated sum of alpha rises steadily, from about 1.0 at 25 topics to about 4.6 at 1,000. The magnitude of eta falls in a nearly straight line, from about 5,400 to about 250." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sweep-priors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="14-scaling_files/figure-html/fig-sweep-priors-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts against the number of topics, from 25 to 1,000, both on log scales. The estimated sum of alpha rises steadily, from about 1.0 at 25 topics to about 4.6 at 1,000. The magnitude of eta falls in a nearly straight line, from about 5,400 to about 250.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sweep-priors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14.3: The estimated sum of alpha (left) and magnitude of eta, its sum over the vocabulary (right), against the number of topics. Both axes are on a log scale. Each point averages two seeds.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Both estimates move steadily with <code>k</code>, as they did on the sample in <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>. The sum of <code>alpha</code> grows, more slowly than <code>k</code>. The magnitude of <code>eta</code> falls almost in proportion to <code>k</code>. Multiplied by <code>k</code>, the total pseudo-counts that <code>eta</code> adds across all topics grow only from about 130,000 to about 250,000 while <code>k</code> grows fortyfold. Even the largest is 2.2% of the corpus’s 11.4 million tokens. In other words, the estimate holds the prior’s total weight on the topics nearly steady and spreads it more thinly as topics are added. Keep this in mind for the puzzle below.</p>
+</section>
+<section id="choosing-k" class="level2" data-number="14.5">
+<h2 data-number="14.5" class="anchored" data-anchor-id="choosing-k"><span class="header-section-number">14.5</span> Choosing <code>k</code></h2>
+<p><a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> looked at four measures to choose <code>k</code> on the sample: R², mean coherence, the number of topics with coherence above 0.05, and stability across seeds. Here they are on the whole corpus. Stability is measured as the share of topics whose closest match in the other seed’s model, by Hellinger distance, is closer than 0.5.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>sweep_metrics <span class="ot">&lt;-</span> sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k, seed) <span class="sc">|&gt;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">above =</span> <span class="fu">sum</span>(coherence <span class="sc">&gt;</span> <span class="fl">0.05</span>),</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">mean</span>(coherence),</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">instability =</span> <span class="fu">mean</span>(match_distance),</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">matched =</span> <span class="fu">mean</span>(match_distance <span class="sc">&lt;</span> <span class="fl">0.5</span>),</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(sweep<span class="sc">$</span>runs, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"k"</span>, <span class="st">"seed"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k) <span class="sc">|&gt;</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(r2, coherence, above, instability, matched), mean))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>metric_plot <span class="ot">&lt;-</span> <span class="cf">function</span>(y, label, <span class="at">color =</span> okabe_ito[<span class="dv">5</span>], <span class="at">y_scale =</span> <span class="fu">scale_y_continuous</span>()) {</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  sweep_metrics <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, {{ y }})) <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">color =</span> color) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">color =</span> color, <span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> k_breaks) <span class="sc">+</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    y_scale <span class="sc">+</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> label) <span class="sc">+</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_guide</span>()</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>r2_plot <span class="ot">&lt;-</span> <span class="fu">metric_plot</span>(r2, <span class="st">"R²"</span>)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>above_plot <span class="ot">&lt;-</span> <span class="fu">metric_plot</span>(above, <span class="st">"Topics above 0.05"</span>, <span class="at">y_scale =</span> <span class="fu">scale_y_log10</span>(<span class="at">breaks =</span> k_breaks)) <span class="sc">+</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray60"</span>)</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>coherence_plot <span class="ot">&lt;-</span> <span class="fu">metric_plot</span>(coherence, <span class="st">"Mean coherence"</span>) <span class="sc">+</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>)</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>matched_plot <span class="ot">&lt;-</span> <span class="fu">metric_plot</span>(</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>  matched, <span class="st">"Topics matched across seeds"</span>, okabe_ito[<span class="dv">6</span>],</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">y_scale =</span> <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>())</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>) <span class="sc">+</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expand_limits</span>(<span class="at">y =</span> <span class="dv">0</span>)</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>(r2_plot <span class="sc">+</span> above_plot) <span class="sc">/</span> (coherence_plot <span class="sc">+</span> matched_plot)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-sweep" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Four line charts against the number of topics, from 25 to 1,000 on a log scale. R² rises steadily, from about 0.07 to 0.24. The number of topics with coherence above 0.05 follows the dashed line of all topics closely up to about 400, then falls a little below it, reaching about 800 at 1,000. Mean coherence is nearly flat, between 0.136 and 0.147, up to 400 topics, then falls to 0.125 at 1,000. The share of topics matched across seeds falls steadily, from 98% at 25 topics to 30% at 1,000." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="14-scaling_files/figure-html/fig-sweep-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Four line charts against the number of topics, from 25 to 1,000 on a log scale. R² rises steadily, from about 0.07 to 0.24. The number of topics with coherence above 0.05 follows the dashed line of all topics closely up to about 400, then falls a little below it, reaching about 800 at 1,000. Mean coherence is nearly flat, between 0.136 and 0.147, up to 400 topics, then falls to 0.125 at 1,000. The share of topics matched across seeds falls steadily, from 98% at 25 topics to 30% at 1,000.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14.4: Four measures against the number of topics, on a log scale. Each point averages two seeds. In the top right panel, the dashed line is the number of topics fit.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>R² rises across the whole range, as it did on the sample. The other three measures change character at around 400 topics.</p>
+<ul>
+<li><strong>Up to about 400 topics,</strong> coherence is close to flat. Mean coherence stays near 0.14, and the share of topics at or below 0.05 stays near one in ten. On the sample, by contrast, mean coherence peaked between about 20 and 75 topics and the share below the bar grew steadily.</li>
+<li><strong>Beyond about 400 topics,</strong> coherence starts to fall. The share below the bar grows to about one in eight at 500 topics, one in six at 750, and one in five at 1,000, and mean coherence falls to 0.125.</li>
+<li><strong>Stability</strong> falls across the whole range, with no break. The share of topics that reappear with another seed goes from 98% at 25 topics to 30% at 1,000.</li>
+</ul>
+<p><a href="#fig-coherence-distribution" class="quarto-xref">Figure&nbsp;<span>14.5</span></a> shows the whole distribution of coherence behind the means. In my experience, when <code>k</code> is larger than a corpus supports, the extra topics come out with coherence near zero and pile up at the bottom of the distribution.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="fu">factor</span>(k), coherence)) <span class="sc">+</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="fl">0.05</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">2</span>], <span class="at">outlier.size =</span> <span class="fl">0.4</span>, <span class="at">outlier.alpha =</span> <span class="fl">0.5</span>) <span class="sc">+</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="st">"Coherence"</span>) <span class="sc">+</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-coherence-distribution" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Boxplots of topic coherence for each number of topics, from 25 to 1,000. Up to 400 topics the boxes are nearly identical, with medians between 0.12 and 0.14 and the middle half of topics between about 0.08 and 0.18. From 500 topics on, the median falls to 0.11 at 1,000 topics and the bottom of the box sinks toward the dashed line at 0.05, reaching about 0.06. Outliers above 0.4 also become more numerous at 500 topics and beyond." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-coherence-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="14-scaling_files/figure-html/fig-coherence-distribution-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Boxplots of topic coherence for each number of topics, from 25 to 1,000. Up to 400 topics the boxes are nearly identical, with medians between 0.12 and 0.14 and the middle half of topics between about 0.08 and 0.18. From 500 topics on, the median falls to 0.11 at 1,000 topics and the bottom of the box sinks toward the dashed line at 0.05, reaching about 0.06. Outliers above 0.4 also become more numerous at 500 topics and beyond.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-coherence-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14.5: The coherence of every topic, by number of topics, pooling both seeds. Boxes span the middle half of topics, and the dashed line is the bar of 0.05.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Up to 400 topics, that does not happen. The distribution barely moves, and each model has a small tail below 0.05 that grows in proportion to <code>k</code>. From 500 topics on, the lower part of the distribution starts to sink toward the bar. At 1,000 topics a quarter of the topics score below about 0.06. This is the pattern I usually see. It appears here gradually and late, and much later than on the sample.</p>
+<p>At the same time, more topics become very coherent, above 0.4. In the first seed’s 1,000-topic model, some of these are single diseases, such as sickle cell disease and Duchenne muscular dystrophy. Others are not subjects at all. One is the name of a company that appears in many abstracts, Charles River Analytics, and another is Johns Hopkins University. Two separate topics hold the same “public health relevance” statement that NIH applications include. A very coherent topic is not necessarily a better one. Words that always travel together, such as a name or a required statement, score highly whatever they mean.</p>
+<p>Stability and coherence are still related. <a href="#fig-stability-coherence" class="quarto-xref">Figure&nbsp;<span>14.6</span></a> splits the topics by coherence.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">coherence =</span> <span class="fu">cut</span>(</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>      coherence, <span class="fu">c</span>(<span class="sc">-</span><span class="cn">Inf</span>, <span class="fl">0.05</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="cn">Inf</span>),</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"0.05 or less"</span>, <span class="st">"0.05 to 0.1"</span>, <span class="st">"0.1 to 0.2"</span>, <span class="st">"Above 0.2"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(k, coherence) <span class="sc">|&gt;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">matched =</span> <span class="fu">mean</span>(match_distance <span class="sc">&lt;</span> <span class="fl">0.5</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, matched, <span class="at">color =</span> coherence)) <span class="sc">+</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">breaks =</span> k_breaks) <span class="sc">+</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>(), <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> okabe_ito[<span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">5</span>)]) <span class="sc">+</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of topics"</span>, <span class="at">y =</span> <span class="st">"Topics matched across seeds"</span>, <span class="at">color =</span> <span class="st">"Coherence"</span>) <span class="sc">+</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-stability-coherence" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Four lines on one plot, the share of topics matched across seeds against the number of topics, one line per band of coherence. All four fall as the number of topics grows. From 125 topics up, the bands are in order of coherence. Topics above 0.2 are the most stable, at about 56% or more from 400 topics on. Topics at 0.05 or less are the least stable from 75 topics up, falling to about 6% at 1,000. The two middle bands lie between them." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-stability-coherence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="14-scaling_files/figure-html/fig-stability-coherence-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Four lines on one plot, the share of topics matched across seeds against the number of topics, one line per band of coherence. All four fall as the number of topics grows. From 125 topics up, the bands are in order of coherence. Topics above 0.2 are the most stable, at about 56% or more from 400 topics on. Topics at 0.05 or less are the least stable from 75 topics up, falling to about 6% at 1,000. The two middle bands lie between them.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-stability-coherence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14.6: The share of topics with a match closer than 0.5 in the other seed’s model, by number of topics and coherence. Each point averages two seeds.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>From about 75 topics up, topics with coherence above 0.1 are more likely to reappear with another seed than topics below it. From 125 topics up, the four bands are in order, so the more coherent a topic is, the more likely it is to reappear. Below 75 topics, each model has only a few topics at or below 0.05, too few to compare. As on the sample, the data pin down the coherent topics more firmly than the rest. The most coherent topics stay fairly stable even at 1,000 topics, while the topics at or below 0.05 almost never reappear.</p>
+<section id="a-puzzle" class="level3" data-number="14.5.1">
+<h3 data-number="14.5.1" class="anchored" data-anchor-id="a-puzzle"><span class="header-section-number">14.5.1</span> A puzzle</h3>
+<p>These results are not what I expected. In simulations I have run, where the true number of topics is known, coherence has always pointed to it. On real corpora, it has always given strong guidance, sometimes only after searching a long range of <code>k</code>. On the sample in <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>, mean coherence peaked and then fell. On the whole corpus, it stays flat for a long range of <code>k</code> and then declines only gradually, with no peak. The signs I usually look for do appear past about 400 topics, but slowly. I do not know why yet. Here are my current hypotheses.</p>
+<ul>
+<li><strong>The corpus is much larger.</strong> The sample has 5,000 awards from five years. The whole corpus has 65,188 from eleven years. A larger corpus can support more topics, and coherence turning down at around 400 topics rather than 75 fits that. Yet a larger corpus would not obviously make the curve flat. Splitting a real topic into two may give two topics that are each still coherent. The falling stability fits this reading. With many topics, the data may not pin down where to split a topic, so different seeds split it in different places.</li>
+<li><strong>The estimated priors compensate for <code>k</code>.</strong> As we saw above, the estimated <code>eta</code> keeps its total weight nearly steady, and <code>alpha</code> grows with <code>k</code>. It may be that, with both priors estimated, each model adjusts itself so that its topics stay about as coherent as the topics of every other model, flattening the curve. I have not run a coherence sweep with estimated priors in simulations. However, the sweep on the sample also estimated both priors, and coherence did turn down there.</li>
+<li><strong>The shape of <code>eta</code> changed.</strong> The sample’s sweep used a flat <code>eta</code>. This sweep uses a power-law <code>eta</code>, which gives frequent words more prior weight than rare ones. That could change which words lead each topic, and so their coherence.</li>
+</ul>
+<p>There is also a mathematical argument that I cannot yet square with these results. The number of topics should be identifiable from the rank of the variance-covariance matrix of the document-term matrix, independent of the priors. A related derivation from the same matrix links the magnitudes of the priors. In an earlier study of mine, <code>k</code> and the priors moved together. My next research is on exactly these results, whether <code>k</code> and the priors can be estimated from the document-term matrix itself. Either way, that work should shed light on this sweep.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>What to do when the measures disagree
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A sweep over <code>k</code> does not always give a clear answer. When it does not, report what you found, including the measures that did not settle the question. Then choose a working <code>k</code> for a stated reason, and check whether your conclusions change with nearby values. Do not pick the measure that gives the answer you hoped for.</p>
+</div>
+</div>
+</section>
+<section id="a-working-choice" class="level3" data-number="14.5.2">
+<h3 data-number="14.5.2" class="anchored" data-anchor-id="a-working-choice"><span class="header-section-number">14.5.2</span> A working choice</h3>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>working_k <span class="ot">&lt;-</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The analysis that follows needs some <code>k</code>, so I use 100 topics. This is a working choice, not the answer to the puzzle. By coherence, the corpus appears to support up to about 400 topics. I chose fewer mainly for stability, which falls steadily as topics are added. Each added topic also raises R² a little less than the one before. At 100 topics, about 70% of topics reappear with the other seed. That matters because the next section reports totals for individual topics, and a total is easier to trust for a topic that a different seed would also find. A study that needs finer topics could reasonably use several hundred.</p>
+</section>
+</section>
+<section id="dollars-by-topic-program-wide" class="level2" data-number="14.6">
+<h2 data-number="14.6" class="anchored" data-anchor-id="dollars-by-topic-program-wide"><span class="header-section-number">14.6</span> Dollars by topic, program-wide</h2>
+<p><a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> estimated dollars by topic on the sample, assuming that each topic’s share of an award’s language is its share of the award’s money. The sweep script made the same calculation for every model, summing <code>theta</code> times the award amount over all awards. Here it is for the first seed’s 100-topic model.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># In scripts/scaling-sweep.R, for each model. amounts holds each award's</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co"># dollars, in the same order as the rows of dtm.</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>dollars <span class="ot">&lt;-</span> <span class="fu">colSums</span>(model<span class="sc">$</span>theta <span class="sc">*</span> amounts, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>program_dollars <span class="ot">&lt;-</span> sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(k <span class="sc">==</span> working_k, seed <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">name =</span> <span class="fu">map_chr</span>(<span class="fu">str_split</span>(top_terms, <span class="st">", "</span>), \(t) <span class="fu">paste</span>(t[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>], <span class="at">collapse =</span> <span class="st">", "</span>)),</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">share =</span> dollars <span class="sc">/</span> <span class="fu">sum</span>(dollars)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(dollars))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>program_dollars <span class="sc">|&gt;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(dollars, <span class="at">n =</span> <span class="dv">25</span>) <span class="sc">|&gt;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(dollars, <span class="fu">fct_reorder</span>(name, dollars))) <span class="sc">+</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> okabe_ito[<span class="dv">5</span>]) <span class="sc">+</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>(<span class="at">scale =</span> <span class="fl">1e-9</span>, <span class="at">suffix =</span> <span class="st">"B"</span>)) <span class="sc">+</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated dollars, 2013-2023"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Horizontal bars for the 25 topics with the most estimated dollars, from about 1.1 billion dollars down to about 0.45 billion. The largest are drug treatment studies, design and testing, data and analysis, the Air Force, and modeling and simulation. Several of the largest topics are generic engineering or proposal language rather than a field of research." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dollars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="14-scaling_files/figure-html/fig-dollars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A horizontal bar chart of 20 topics, sorted by estimated dollars, which range from about 0.55 to 1.6 billion dollars. The largest topics are described in the text.">
+<img src="14-scaling_files/figure-html/fig-dollars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Horizontal bars for the 25 topics with the most estimated dollars, from about 1.1 billion dollars down to about 0.45 billion. The largest are drug treatment studies, design and testing, data and analysis, the Air Force, and modeling and simulation. Several of the largest topics are generic engineering or proposal language rather than a field of research.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dollars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;14.2: Estimated dollars by topic, all SBIR and STTR awards from 2019 to 2023. Topics are named by their top three terms.
+Figure&nbsp;14.7: Estimated dollars by topic for the 25 largest of 100 topics, all SBIR and STTR awards from 2013 to 2023. Topics are named by their top three terms.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The awards total $34.4 billion. Spending is spread widely across topics. The largest topic takes 3.1% of the dollars, the largest ten take 21%, and the largest 25 take 43%. Drug development, the Air Force, radio frequency and antennas, and clinical care are near the top. So are topics of general engineering language, such as design and testing, data and analysis, and systems and control. As in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, these are dollars <em>described as being about</em> each topic, under the assumption that language is proportional to money, and generic language takes its share.</p>
+<p>How much would these totals change with another seed? Each topic in the first seed’s model has a closest match in the second seed’s model, and the sweep saved both models’ dollars. <a href="#fig-dollars-seeds" class="quarto-xref">Figure&nbsp;<span>14.8</span></a> compares them.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>seed_dollars <span class="ot">&lt;-</span> sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(k <span class="sc">==</span> working_k, seed <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter</span>(k <span class="sc">==</span> working_k, seed <span class="sc">==</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">select</span>(<span class="at">match_topic =</span> topic, <span class="at">dollars_seed_2 =</span> dollars),</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"match_topic"</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">matched =</span> <span class="fu">if_else</span>(match_distance <span class="sc">&lt;</span> <span class="fl">0.5</span>, <span class="st">"Close match"</span>, <span class="st">"No close match"</span>),</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">difference =</span> <span class="fu">abs</span>(dollars_seed_2 <span class="sc">/</span> dollars <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>seed_dollars <span class="sc">|&gt;</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(dollars, dollars_seed_2, <span class="at">color =</span> matched)) <span class="sc">+</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">color =</span> <span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>(<span class="at">scale =</span> <span class="fl">1e-9</span>, <span class="at">suffix =</span> <span class="st">"B"</span>)) <span class="sc">+</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_dollar</span>(<span class="at">scale =</span> <span class="fl">1e-9</span>, <span class="at">suffix =</span> <span class="st">"B"</span>)) <span class="sc">+</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> okabe_ito[<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">1</span>)]) <span class="sc">+</span></span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated dollars, first seed"</span>, <span class="at">y =</span> <span class="st">"Estimated dollars, second seed"</span>, <span class="at">color =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div id="fig-dollars-seeds" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A scatter plot of 100 topics, the first seed's estimated dollars against the second seed's, on log scales from under 0.1 to about 1.2 billion dollars. The points follow the dashed line of equality, with considerable scatter. Topics with a close match, in blue, lie nearer the line than topics without one, in orange, but many blue points still differ by 20% or more between seeds." data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dollars-seeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="14-scaling_files/figure-html/fig-dollars-seeds-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A scatter plot of 100 topics, the first seed's estimated dollars against the second seed's, on log scales from under 0.1 to about 1.2 billion dollars. The points follow the dashed line of equality, with considerable scatter. Topics with a close match, in blue, lie nearer the line than topics without one, in orange, but many blue points still differ by 20% or more between seeds.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dollars-seeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14.8: Estimated dollars for each topic in the first seed’s 100-topic model against its closest match in the second seed’s model. Both axes are on a log scale, and the dashed line is equality. Topics with a match closer than 0.5 are in blue.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>program_dollars <span class="sc">|&gt;</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> dollars <span class="sc">/</span> <span class="fu">sum</span>(dollars)) <span class="sc">|&gt;</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(dollars)) <span class="sc">|&gt;</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">5</span>)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 4</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   topic     dollars name                                share</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;       &lt;dbl&gt; &lt;chr&gt;                               &lt;dbl&gt;</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     8 1634703939. air, force, air force              0.0860</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    13 1446206174. data, learning, machine            0.0761</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    18 1419552336. system, space, systems             0.0747</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    19 1314964167. drug, studies, therapeutic         0.0692</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    16 1176357334. manufacturing, materials, material 0.0619</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>seed_difference <span class="ot">&lt;-</span> seed_dollars <span class="sc">|&gt;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(matched) <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">topics =</span> <span class="fu">n</span>(), <span class="at">median_difference =</span> <span class="fu">median</span>(difference))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The topic about Air Force missions accounts for the most money, followed by machine learning and data, space systems, and drug research. The total is $19.0 billion, every dollar of the five years, divided among the topics. The caveats of <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> apply unchanged: these are dollars <em>described as being about</em> each topic, under the assumption that language is proportional to money.</p>
+<p>For topics with a close match, the median difference between the two seeds’ totals is 18%. For the rest, it is 45%. That is a source of uncertainty that the <code>posterior()</code> intervals of <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> do not capture, because they describe one model, not the choice among the models that different seeds would give. A total for a single topic is best reported as a rough figure, checked against a second seed. Totals over larger groups of topics, such as the families of <a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>, may vary less, since a topic that splits differently between seeds may still land in the same family.</p>
 </section>
-<section id="how-tidylda-compares" class="level2" data-number="14.5">
-<h2 data-number="14.5" class="anchored" data-anchor-id="how-tidylda-compares"><span class="header-section-number">14.5</span> How tidylda compares</h2>
+<section id="how-tidylda-compares" class="level2" data-number="14.7">
+<h2 data-number="14.7" class="anchored" data-anchor-id="how-tidylda-compares"><span class="header-section-number">14.7</span> How tidylda compares</h2>
 <p>tidylda is fast by the standards of LDA software. In a benchmark of twelve implementations in R, Python, and Java, run by tidylda’s author on identical data and settings, it was the fastest, both single-threaded and multithreaded, and the only one whose results did not change with the number of threads. Quality, measured by coherence and R², was about the same across most implementations (<a href="https://github.com/TommyJones/lda-benchmarks">lda-benchmarks</a>).</p>
 </section>
-<section id="summary" class="level2" data-number="14.6">
-<h2 data-number="14.6" class="anchored" data-anchor-id="summary"><span class="header-section-number">14.6</span> Summary</h2>
+<section id="summary" class="level2" data-number="14.8">
+<h2 data-number="14.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">14.8</span> Summary</h2>
 <ul>
-<li><code>threads</code> speeds up a single fit, with diminishing returns. For many models, parallelize across models with <code>threads = 1</code> each.</li>
-<li>Time grows with the number of tokens and only slowly with <code>k</code>. Memory grows with <code>k</code> times the vocabulary size.</li>
-<li>On a 33,000-document corpus, a full 1,000-iteration fit takes minutes on a workstation.</li>
+<li><code>threads</code> speeds up a single fit, with diminishing returns. On my machine, most of the gain came from the first four threads.</li>
+<li>For many models, run several at once with a few threads each. On Linux, give each process its own cores with <code>taskset</code>, or their threads will share the first few cores.</li>
+<li>Time per iteration grows slowly with <code>k</code>. Memory grows in proportion to <code>k</code>, past a gigabyte per model at 500 topics on this corpus.</li>
+<li>On all 65,188 awards from 2013 to 2023, with both priors estimated, coherence was nearly flat up to about 400 topics and declined slowly after that, with no peak. R² kept rising and stability across seeds kept falling. Why the curve is so flat is an open puzzle, and a working choice of <code>k</code> should be reported as one.</li>
+<li>Dollars by topic scale to the whole program unchanged. The assumption that language is proportional to money still applies.</li>
 </ul>
 
 
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-jones2023latent" class="csl-entry" role="listitem">
+Jones, Tommy. 2023. <span>“Latent <span>D</span>irichlet Allocation for Natural Language Statistics.”</span> PhD thesis, George Mason University.
+</div>
+</div>
 </section>
 
 </main> <!-- /main -->
