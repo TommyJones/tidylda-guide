@@ -597,10 +597,10 @@ window.Quarto = {
 
 
 <p><a href="08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a> placed new documents in a fixed model. The topics could not change, and words the model had never seen were ignored. This chapter lets the model change.</p>
-<p><code>refit()</code> updates a fitted model with new data. It is the core of <strong>tLDA</strong>, transfer learning for LDA <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>: the old model’s topics become the <em>prior</em> for the new one. The new data can then sharpen the topics, shift them, add vocabulary to them, and add new topics, while the old model keeps the topics recognizably the same. One setting, <code>prior_weight</code>, controls how much the old model holds the new one in place.</p>
+<p><code>refit()</code> updates a fitted model with new data. It is the core of <strong>tLDA</strong>, transfer learning for LDA <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>. The old model’s topics become the <em>prior</em> for the new one. The new data can then sharpen the topics, shift them, add vocabulary to them, and add new topics, while the old model keeps the topics recognizably the same. One setting, <code>prior_weight</code>, controls how much the old model holds the new one in place.</p>
 <section id="the-base-model-and-the-new-data" class="level2" data-number="9.1">
 <h2 data-number="9.1" class="anchored" data-anchor-id="the-base-model-and-the-new-data"><span class="header-section-number">9.1</span> The base model and the new data</h2>
-<p>As in <a href="08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a>, the base model is fitted to the awards from 2019 to 2022, and the 2023 awards are new:</p>
+<p>As in <a href="08-new-documents.html" class="quarto-xref"><span>Chapter 8</span></a>, the base model is fitted to the awards from 2019 to 2022, and the 2023 awards are new.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
@@ -618,7 +618,7 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>dtm_train <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(train)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The base model is the one <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with <code>alpha</code> and <code>eta</code> estimated from the data:</p>
+<p>The base model is the one <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with <code>alpha</code> and <code>eta</code> estimated from the data.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -634,7 +634,7 @@ window.Quarto = {
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">verbose =</span> <span class="cn">FALSE</span></span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This time the 2023 matrix is pruned too, because its new vocabulary will become part of the model. A single year has fewer documents than four, so we lower the thresholds to match:</p>
+<p>This time the 2023 matrix is pruned too, because its new vocabulary will become part of the model. A single year has fewer documents than four, so we lower the thresholds to match.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>dtm_new <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(new_awards, <span class="at">min_docs_word =</span> <span class="dv">2</span>, <span class="at">min_docs_bigram =</span> <span class="dv">3</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -650,7 +650,7 @@ window.Quarto = {
 </section>
 <section id="a-first-update" class="level2" data-number="9.2">
 <h2 data-number="9.2" class="anchored" data-anchor-id="a-first-update"><span class="header-section-number">9.2</span> A first update</h2>
-<p><code>refit()</code> takes the base model, the new documents, and the same sampling settings as <code>tidylda()</code>:</p>
+<p><code>refit()</code> takes the base model, the new documents, and the same sampling settings as <code>tidylda()</code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -694,16 +694,16 @@ window.Quarto = {
 <span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    20       0.96     0.300 battery, energy, batteries, ion, lithium, ...      </span></span>
 <span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 45 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Three things about the result:</p>
+<p>Three things about the result are worth knowing.</p>
 <ul>
 <li><strong><code>new_data</code> is only the new documents.</strong> The 2019 to 2022 awards are not refitted. They are represented by the prior built from the base model, and the updated <code>theta</code> covers the 2023 awards only.</li>
-<li><strong>The vocabulary is the union.</strong> The updated model has 12,240 terms: the base model’s plus the new ones.</li>
+<li><strong>The vocabulary is the union.</strong> The updated model has 12,240 terms, which are the base model’s terms plus the new ones.</li>
 <li><strong>Topics keep their numbers.</strong> Topic 5 of the updated model is the update of topic 5 of the base model. There is no matching step, unlike comparing models fitted separately (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>).</li>
 </ul>
 </section>
 <section id="how-prior_weight-works" class="level2" data-number="9.3">
 <h2 data-number="9.3" class="anchored" data-anchor-id="how-prior_weight-works"><span class="header-section-number">9.3</span> How <code>prior_weight</code> works</h2>
-<p>The prior for each topic is the base model’s estimate of that topic, <code>beta</code>, scaled to a number of pseudo-tokens. <code>prior_weight</code> sets the scale. With <code>prior_weight = 1</code>, each topic’s prior is worth as many tokens as the topic had in the base model’s training data, so an old token and a new token count equally. With <code>prior_weight = 0.1</code>, the old topic counts a tenth as much; with <code>10</code>, ten times as much.</p>
+<p>The prior for each topic is the base model’s estimate of that topic, <code>beta</code>, scaled to a number of pseudo-tokens. <code>prior_weight</code> sets the scale. With <code>prior_weight = 1</code>, each topic’s prior is worth as many tokens as the topic had in the base model’s training data, so an old token and a new token count equally. With <code>prior_weight = 0.1</code>, the old topic counts a tenth as much, and with <code>10</code>, it counts ten times as much.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -720,15 +720,15 @@ window.Quarto = {
 <p><span class="math display">\[
 \eta_{kv}^{\text{new}} = a \left(n_k + \textstyle\sum_v \eta_{kv}\right) \beta_{kv}
 \]</span></p>
-<p>where <span class="math inline">\(a\)</span> is <code>prior_weight</code>, <span class="math inline">\(n_k\)</span> is the number of tokens assigned to topic <span class="math inline">\(k\)</span> in the base model, <span class="math inline">\(\sum_v \eta_{kv}\)</span> is its prior’s total, and <span class="math inline">\(\beta_{kv}\)</span> is its estimated word probability. The term in parentheses is the topic’s posterior pseudo-count: the evidence the base model had for it. With <span class="math inline">\(a = 1\)</span>, the base model’s posterior becomes the new model’s prior, and LDA’s conjugacy makes the update equivalent to fitting old and new data together, up to Monte Carlo error. New words get a small flat prior, the 10th percentile of the base model’s <code>eta</code>. <a href="../appendices/b-tlda.html" class="quarto-xref"><span>Appendix B</span></a> derives this.</p>
+<p>where <span class="math inline">\(a\)</span> is <code>prior_weight</code>, <span class="math inline">\(n_k\)</span> is the number of tokens assigned to topic <span class="math inline">\(k\)</span> in the base model, <span class="math inline">\(\sum_v \eta_{kv}\)</span> is its prior’s total, and <span class="math inline">\(\beta_{kv}\)</span> is its estimated word probability. The term in parentheses is the topic’s posterior pseudo-count, meaning the evidence the base model had for it. With <span class="math inline">\(a = 1\)</span>, the base model’s posterior becomes the new model’s prior, so old and new tokens carry equal weight. This is still not a joint fit, because the old documents’ topic assignments stay fixed inside the prior. New words get a small flat prior, the 10th percentile of the base model’s <code>eta</code>. <a href="../appendices/b-tlda.html" class="quarto-xref"><span>Appendix B</span></a> derives this.</p>
 </div>
 </div>
 </div>
-<p><code>prior_weight = NA</code> is different: the updated model gets the base model’s original <code>eta</code>, not its topics. The base model only <em>initializes</em> the sampler, which then moves freely. Topics keep their numbers at the start but can wander arbitrarily far.</p>
+<p><code>prior_weight = NA</code> is different. The updated model gets the base model’s original <code>eta</code>, not its topics. The base model only <em>initializes</em> the sampler, which then moves freely. Topics keep their numbers at the start but can wander arbitrarily far.</p>
 </section>
 <section id="choosing-the-weight" class="level2" data-number="9.4">
 <h2 data-number="9.4" class="anchored" data-anchor-id="choosing-the-weight"><span class="header-section-number">9.4</span> Choosing the weight</h2>
-<p>How much do the topics change, and how well do they fit the new data, as the weight varies? We refit at weights from 0.01 to 10, and with <code>NA</code>:</p>
+<p>To see how much the topics change, and how well they fit the new data, as the weight varies, we refit at weights from 0.01 to 10, and with <code>NA</code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>weights <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.01</span>, <span class="fl">0.03</span>, <span class="fl">0.1</span>, <span class="fl">0.3</span>, <span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">10</span>, <span class="cn">NA</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -749,7 +749,7 @@ window.Quarto = {
 <span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>To measure how far each topic moved, compare its <code>beta</code> before and after by Hellinger distance. The base model has no probability for the new words, so we give it zeros there first:</p>
+<p>To measure how far each topic moved, we compare its <code>beta</code> before and after by Hellinger distance. The base model has no probability for the new words, so we give it zeros there first.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>pad_beta <span class="ot">&lt;-</span> <span class="cf">function</span>(beta, vocabulary) {</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  padded <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="fu">nrow</span>(beta), <span class="fu">length</span>(vocabulary), <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="fu">rownames</span>(beta), vocabulary))</span>
@@ -796,7 +796,7 @@ window.Quarto = {
 <span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>drift_plot <span class="sc">+</span> r2_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-weight" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158." data-fig-align="center">
+<div id="fig-weight" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-weight-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="09-refit_files/figure-html/fig-weight-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two charts sharing a horizontal axis of prior weights from 0.01 to 10, then NA. On the left, topic drift falls as the weight rises: around 0.45 at 0.01, 0.3 at 0.1, 0.1 at 1, and 0.06 at 10. With NA, drift is largest, around 0.65. On the right, R² on the 2023 awards falls as the weight rises, from about 0.145 at 0.01 to 0.108 at 10, and is highest with NA, about 0.158.">
@@ -808,17 +808,17 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 </div>
 </div>
 </div>
-<p>The trade-off is plain. A light prior lets the topics fit the new year closely, at the cost of drifting away from what they were. A heavy prior keeps the topics nearly fixed, and they fit the new year less well. <code>NA</code> drifts the most: the base model is only a starting point.</p>
-<p>There is no correct weight, only a choice of what the update is for:</p>
+<p>The chart shows a clear trade-off. A light prior lets the topics fit the new year closely, at the cost of drifting away from what they were. A heavy prior keeps the topics nearly fixed, and they fit the new year less well. <code>NA</code> drifts the most, because the base model is only a starting point.</p>
+<p>There is no correct weight. The choice depends on what the update is for.</p>
 <ul>
-<li><strong>To track a stable set of topics through time,</strong> as in <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a>, use a weight high enough that each topic stays recognizably itself. In simulations, chains of updates with weights below about 0.8 failed to converge to the true topics, while chains above it mostly did. The yearly SBIR chain analyzed in <span class="citation" data-cites="jones2023latent">Jones (<a href="../references.html#ref-jones2023latent" role="doc-biblioref">2023</a>)</span> compared weights from 0.4 to 1.6 and settled on 0.8, a slight lean toward each new year. Those results predate the sampler correction described in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>, so treat 0.8 as a starting point, not a constant.</li>
+<li><strong>To track a stable set of topics through time,</strong> as in <a href="10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a>, use a weight high enough that each topic stays recognizably itself. In simulations, chains of updates with weights below about 0.8 failed to converge to the true topics, while chains above it mostly did. The yearly SBIR chain analyzed in <span class="citation" data-cites="jones2023latent">Jones (<a href="../references.html#ref-jones2023latent" role="doc-biblioref">2023</a>)</span> compared weights from 0.4 to 1.6 and settled on 0.8, a slight lean toward each new year. Those results predate the sampler correction described in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>, so I treat 0.8 as a starting point to check rather than a fixed value.</li>
 <li><strong>To adapt a model to a new corpus,</strong> as in <a href="12-pretrain.html" class="quarto-xref"><span>Chapter 12</span></a>, a lighter weight lets the topics adjust.</li>
 <li><strong><code>prior_weight = 1</code></strong> is a useful reference point, because each old token counts as much as each new one. That is not the same as fitting the old and new data together, however. The old documents’ topic assignments are fixed inside the prior, and only the new documents’ tokens move between topics during <code>refit()</code>. The result can differ from a joint fit for that reason.</li>
 </ul>
 </section>
 <section id="what-the-update-learned" class="level2" data-number="9.5">
 <h2 data-number="9.5" class="anchored" data-anchor-id="what-the-update-learned"><span class="header-section-number">9.5</span> What the update learned</h2>
-<p>With <code>prior_weight = 1</code>, which topics moved most, and what did they pick up?</p>
+<p>With <code>prior_weight = 1</code>, we look at which topics moved most and what they picked up.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>updated_drift <span class="ot">&lt;-</span> <span class="fu">topic_drift</span>(updated_model)</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -842,7 +842,7 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     2 0.157 before nuclear, sample, electron, reactors, microscopy, ...</span></span>
 <span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6     2 0.157 after  nuclear, sample, fusion, reactors, electron, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Even for the topics that moved most, the top terms barely change. The movement is in the long tail of each topic, including the words new in 2023. Which new words did the model absorb, and where?</p>
+<p>Even for the topics that moved most, the top terms barely change. The movement is in the long tail of each topic, including the words new in 2023. Next, we look at which new words the model absorbed, and where.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>new_word_counts <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">term =</span> new_vocabulary,</span>
@@ -880,11 +880,11 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 11 synthetic biology    16    24  0.930 drug, protein, platform, human, gene, .…</span></span>
 <span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 12 isam                 15    22  0.942 space, propulsion, spacecraft, control,…</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each new word goes to the topic most likely to have produced it, given the documents it appears in. The prior for new words is flat and small, so the data place them. Most placements make sense: “hsv” joins the vaccine and virus topic, “molten salt” a topic about nuclear reactors, “produced water” the water and waste topic, and “deorbit” and “isam” (in-space servicing, assembly, and manufacturing) the space and propulsion topic. Abbreviations such as “fa” and “tn” are placed by the documents that use them, whatever they stand for: here “fa” lands in the food and agriculture topic.</p>
+<p>Each new word goes to the topic most likely to have produced it, given the documents it appears in. The prior for new words is flat and small, so the data place them. Most placements make sense. “hsv” joins the vaccine and virus topic, “molten salt” a topic about nuclear reactors, “produced water” the water and waste topic, and “deorbit” and “isam” (in-space servicing, assembly, and manufacturing) the space and propulsion topic. Abbreviations such as “fa” and “tn” are placed by the documents that use them, whatever they stand for. Here “fa” lands in the food and agriculture topic.</p>
 </section>
 <section id="adding-topics" class="level2" data-number="9.6">
 <h2 data-number="9.6" class="anchored" data-anchor-id="adding-topics"><span class="header-section-number">9.6</span> Adding topics</h2>
-<p>Sometimes the new data contain a subject the old topics do not cover. <code>additional_k</code> adds empty topics for the new data to fill. Their prior has the average shape of the old topics, with a total of <code>additional_eta_sum</code> pseudo-tokens each, and <code>estimate_eta</code> can learn that total from the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>):</p>
+<p>Sometimes the new data contain a subject the old topics do not cover. <code>additional_k</code> adds empty topics for the new data to fill. Their prior has the average shape of the old topics, with a total of <code>additional_eta_sum</code> pseudo-tokens each, and <code>estimate_eta</code> can learn that total from the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>).</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -910,7 +910,7 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3       800      3.54          139.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>In <code>refit()</code>, <code>estimate_eta</code> applies only to the added topics. The old topics’ prior magnitude is what <code>prior_weight</code> sets, so estimating it would override your choice. <code>estimate_alpha</code>, by contrast, re-estimates <code>alpha</code> for every topic, because a new corpus can mix the topics in different proportions.</p>
-<p>Did the two new topics find a subject? <a href="#fig-added-topics" class="quarto-xref">Figure&nbsp;<span>9.2</span></a> places every topic in the expanded model by its prevalence and its coherence, with the new ones labeled by their top terms.</p>
+<p>To see whether the two new topics found a subject, <a href="#fig-added-topics" class="quarto-xref">Figure&nbsp;<span>9.2</span></a> places every topic in the expanded model by its prevalence and its coherence, with the new ones labeled by their top terms.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>added <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fu">nrow</span>(base_model<span class="sc">$</span>beta) <span class="sc">+</span> <span class="dv">1</span>, <span class="fu">nrow</span>(expanded_model<span class="sc">$</span>beta))</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -945,7 +945,7 @@ Figure&nbsp;9.1: Left: how far each topic moved from the base model, by prior we
 <span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-added-topics" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Scatter plot of 52 topics, with prevalence in percent on a log horizontal axis and probabilistic coherence on the vertical axis. The 50 original topics spread from about 0.65 to 10 percent prevalence and from about 0.03 to 0.53 coherence. The two added topics sit at the bottom, at prevalences of about 0.8 and 1 percent, level with the least coherent original topic. Their labels read &quot;pump, filter, escape, line, transmission&quot; and &quot;target, human, models, valve, na&quot;." data-fig-align="center">
+<div id="fig-added-topics" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Scatter plot of 52 topics, with prevalence in percent on a log horizontal axis and probabilistic coherence on the vertical axis. The 50 original topics spread from about 0.65 to 10 percent prevalence and from about 0.03 to 0.53 coherence. The two added topics sit at the bottom, at prevalences of about 0.8 and 1 percent, level with the least coherent original topic. Their labels read &quot;pump, filter, escape, line, transmission&quot; and &quot;target, human, models, valve, na&quot;.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-added-topics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="09-refit_files/figure-html/fig-added-topics-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Scatter plot of 52 topics, with prevalence in percent on a log horizontal axis and probabilistic coherence on the vertical axis. The 50 original topics spread from about 0.65 to 10 percent prevalence and from about 0.03 to 0.53 coherence. The two added topics sit at the bottom, at prevalences of about 0.8 and 1 percent, level with the least coherent original topic. Their labels read &quot;pump, filter, escape, line, transmission&quot; and &quot;target, human, models, valve, na&quot;.">
@@ -1013,7 +1013,7 @@ Figure&nbsp;9.2: Prevalence and coherence of every topic after adding two topics
 <li>New vocabulary is added with a small flat prior, and the data place it.</li>
 <li>Measure drift with Hellinger distance, padding the old <code>beta</code> with zeros for new words.</li>
 </ul>
-<p>One update is a step. The next chapter takes forty of them.</p>
+<p>The next chapter chains forty updates together, one for each year.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">

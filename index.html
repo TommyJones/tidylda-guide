@@ -582,26 +582,26 @@ div.csl-indent {
 
 <section id="preface" class="level1 unnumbered">
 <h1 class="unnumbered">Preface</h1>
-<p>This guide teaches topic modeling in R with the <a href="https://github.com/TommyJones/tidylda">tidylda</a> package. It is written for someone who knows R and the tidyverse, has seen a regression or two, and wants to use topic models in real research: to describe what a large body of text is about, how that changes over time, and how it relates to everything else we know about the documents.</p>
+<p>This guide teaches topic modeling in R with the <a href="https://github.com/TommyJones/tidylda">tidylda</a> package. It is written for someone who knows R and the tidyverse, has seen a regression or two, and wants to use topic models in real research. For example, a topic model can describe what a large body of text is about, how that changes over time, and how it relates to everything else we know about the documents.</p>
 <p>tidylda fits Latent Dirichlet Allocation (LDA) <span class="citation" data-cites="blei2003lda">(<a href="references.html#ref-blei2003lda" role="doc-biblioref">Blei et al. 2003</a>)</span> and follows tidyverse conventions, so its output drops straight into <code>dplyr</code> and <code>ggplot2</code>. It also does several things most topic modeling software does not:</p>
 <ul>
 <li><strong>Transfer learning (tLDA).</strong> A fitted model can serve as the prior for a new one, so a model can be updated with new documents, grown with new topics, or carried forward year after year without the topics losing their identity <span class="citation" data-cites="jones2023latent">(<a href="references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>.</li>
 <li><strong>Estimated priors.</strong> The Dirichlet priors <code>alpha</code> and <code>eta</code> can be estimated from the data rather than set by hand <span class="citation" data-cites="minka2000dirichlet">(<a href="references.html#ref-minka2000dirichlet" role="doc-biblioref">Minka 2000</a>)</span>.</li>
-<li><strong>Uncertainty.</strong> The posterior distributions of a document’s topics and a topic’s words can be sampled, not just their averages.</li>
+<li><strong>Uncertainty.</strong> The posterior distributions of a document’s topics and a topic’s words can be sampled, in addition to their averages.</li>
 <li><strong>Built-in diagnostics.</strong> R-squared for topic models <span class="citation" data-cites="jones2019rsquared">(<a href="references.html#ref-jones2019rsquared" role="doc-biblioref">Jones 2019</a>)</span> and probabilistic coherence come with every fit.</li>
 </ul>
 <section id="how-this-guide-is-organized" class="level2">
 <h2 class="anchored" data-anchor-id="how-this-guide-is-organized">How this guide is organized</h2>
-<p><a href="chapters/01-whole-game.html" class="quarto-xref">Chapter&nbsp;<span>1&nbsp; A topic model in 50 lines</span></a> is a complete analysis: raw text in, topics and a finding out, in about fifty lines of code. It glosses over almost every decision. Each later chapter runs a complete analysis again, on the same data, and slows down on one part of it. You can stop after any chapter and have a working analysis; each one you read makes it a better one.</p>
+<p><a href="chapters/01-whole-game.html" class="quarto-xref">Chapter&nbsp;<span>1&nbsp; A topic model in 50 lines</span></a> is a complete analysis. It goes from raw text to topics and a finding in about fifty lines of code, and it glosses over almost every decision. Each later chapter runs a complete analysis again, on the same data, and slows down on one part of it. You can stop after any chapter and have a working analysis. Each chapter you read improves it.</p>
 <ul>
 <li><strong>Part I, a first analysis</strong>, is that chapter.</li>
 <li><strong>Part II, doing one model well</strong>, deepens each stage of it: preparing text, reading the results, clustering documents and topics, fitting and diagnosing, choosing the number of topics and the priors, relating topics to metadata, and handling new documents.</li>
 <li><strong>Part III, transfer learning</strong>, uses tLDA to update models, follow topics through time, seed topics with expert knowledge, and move what one corpus teaches to another.</li>
 <li><strong>Part IV, research practice</strong>, covers validation and reporting, scaling up to a full corpus, and using topic models as word embeddings.</li>
 </ul>
-<p>The appendices hold the equations behind LDA, tLDA, and prior estimation; a glossary; answers to common problems; and tables translating from topicmodels, textmineR, and stm.</p>
+<p>The appendices hold the equations behind LDA, tLDA, and prior estimation. They also have a glossary, answers to common problems, and tables for translating code from topicmodels, textmineR, and stm.</p>
 <p>Every chapter has a matching script in the <code>scripts/</code> folder of the <a href="https://github.com/TommyJones/tidylda-guide">guide’s repository</a> that runs its whole analysis from raw data.</p>
-<p>The math stays out of the way. Where an equation helps, it appears in a collapsed note you can open or skip:</p>
+<p>Where an equation helps, it appears in a collapsed note that you can open or skip, like this one.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -621,7 +621,7 @@ div.csl-indent {
 </section>
 <section id="the-data" class="level2">
 <h2 class="anchored" data-anchor-id="the-data">The data</h2>
-<p>Every chapter uses one corpus: awards made by the U.S. Small Business Innovation Research (SBIR) and Small Business Technology Transfer (STTR) programs, published by <a href="https://www.sbir.gov/data-resources">sbir.gov</a>. Each award has a title and an abstract describing the proposed research, and metadata: the funding agency, the year, the phase, and the dollar amount. That combination — a lot of technical text, forty years of it, with money attached — makes it a good corpus for nearly every analysis in this guide.</p>
+<p>Every chapter uses one corpus: awards made by the U.S. Small Business Innovation Research (SBIR) and Small Business Technology Transfer (STTR) programs, published by <a href="https://www.sbir.gov/data-resources">sbir.gov</a>. Each award has a title and an abstract describing the proposed research, and metadata: the funding agency, the year, the phase, and the dollar amount. Forty years of technical text with dollar amounts attached make it a good corpus for nearly every analysis in this guide.</p>
 <p>sbir.gov updates the file as new awards are made, so the guide uses a fixed snapshot covering 1983 to 2023. <code>scripts/00-prepare-data.R</code> shows exactly how the snapshot was made from the raw file.</p>
 </section>
 <section id="setup" class="level2">
@@ -632,8 +632,8 @@ div.csl-indent {
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"patchwork"</span>, <span class="st">"ggrepel"</span>, <span class="st">"ggridges"</span>, <span class="st">"ggdendro"</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>))</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>remotes<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">"TommyJones/tidylda@59a4d69"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The results in this guide were computed with tidylda 0.1.1.999 at commit <code>59a4d69</code>. Install that commit to reproduce them exactly. The CRAN release is older: it lacks the prior estimation used from <a href="chapters/06-choosing-k.html" class="quarto-xref"><span>6&nbsp; Choosing the number of topics and the priors</span></a> on, and its sampler has a bias corrected since (issue #85), so its numbers will differ.</p>
-<p>Then clone the guide’s repository and open it as an RStudio project, so the relative paths used throughout (<code>data/</code>, <code>R/helpers.R</code>) resolve:</p>
+<p>The results in this guide were computed with tidylda 0.1.1.999 at commit <code>59a4d69</code>. Install that commit to reproduce them exactly. The CRAN release is older. It lacks the prior estimation used from <a href="chapters/06-choosing-k.html" class="quarto-xref"><span>6&nbsp; Choosing the number of topics and the priors</span></a> on, and its sampler has a bias that has since been corrected (issue #85). As a result, its numbers will differ.</p>
+<p>Then clone the guide’s repository and open it as an RStudio project, so the relative paths used throughout (<code>data/</code>, <code>R/helpers.R</code>) resolve.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/TommyJones/tidylda-guide.git</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Most chapters use a 5,000-award sample of 2019-2023 awards, which comes with the repository. Two chapters need more and download it the first time they run:</p>
 <ul>

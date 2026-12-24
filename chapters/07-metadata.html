@@ -598,7 +598,7 @@ window.Quarto = {
 </header>
 
 
-<p>A topic model on its own describes a corpus. Many research questions are about how that description relates to something else: who wrote the documents, when, and with what consequences. SBIR awards come with an agency, a year, a phase, and a dollar amount. This chapter joins <code>theta</code> to them.</p>
+<p>A topic model on its own describes a corpus. Many research questions are about how that description relates to something else, such as who wrote the documents, when, and with what consequences. SBIR awards come with an agency, a year, a phase, and a dollar amount. This chapter joins <code>theta</code> to them.</p>
 <p>The analyses in this chapter are meant to spark ideas about what is possible, not to serve as a recipe. There is no established way to bring metadata into a wider analysis, and what makes sense will always depend on your research questions and on the data you have. I chose the three analyses below because they build on one another. Adapt them, combine them, or set them aside as your own work requires.</p>
 <ol type="1">
 <li><strong>Prevalence by group:</strong> how topic shares differ between groups of awards.</li>
@@ -607,7 +607,7 @@ window.Quarto = {
 </ol>
 <section id="the-model" class="level2" data-number="7.1">
 <h2 data-number="7.1" class="anchored" data-anchor-id="the-model"><span class="header-section-number">7.1</span> The model</h2>
-<p>The model <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on: 50 topics, with <code>alpha</code> and <code>eta</code> estimated from the data, and its labels. Its topic families are found the same way as in <a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>, by clustering the topics and cutting the tree into six:</p>
+<p>We use the model <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, with 50 topics and with <code>alpha</code> and <code>eta</code> estimated from the data, along with its labels. Its topic families are found the same way as in <a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>, by clustering the topics and cutting the tree into six.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
@@ -663,7 +663,7 @@ window.Quarto = {
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">name_families</span>(model, <span class="at">clusters =</span> _, <span class="at">keys =</span> sbir_estimated_family_keys) <span class="sc">|&gt;</span></span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_labels, <span class="at">by =</span> <span class="st">"topic"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>And the metadata we will use, with the smallest agencies grouped together:</p>
+<p>Next we prepare the metadata we will use, with the smallest agencies grouped together.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>covariates <span class="ot">&lt;-</span> sbir <span class="sc">|&gt;</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
@@ -698,7 +698,7 @@ window.Quarto = {
 </section>
 <section id="prevalence-by-group" class="level2" data-number="7.2">
 <h2 data-number="7.2" class="anchored" data-anchor-id="prevalence-by-group"><span class="header-section-number">7.2</span> Prevalence by group</h2>
-<p>The simplest comparison is a topic’s average share in each group. Phase I awards are small feasibility studies; Phase II awards fund development for the companies whose Phase I succeeded. Do they talk about different things?</p>
+<p>The simplest comparison is a topic’s average share in each group. Phase I awards are small feasibility studies. Phase II awards fund development for the companies whose Phase I succeeded. We compare how much each phase’s awards use each topic.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>phase_means <span class="ot">&lt;-</span> theta <span class="sc">|&gt;</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic, phase) <span class="sc">|&gt;</span></span>
@@ -715,7 +715,7 @@ window.Quarto = {
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-phase" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with 50 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text." data-fig-align="center">
+<div id="fig-phase" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dot plot with 50 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-phase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="07-metadata_files/figure-html/fig-phase-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 50 topics as rows and two dots per row, one per phase. For most topics the two dots nearly coincide. The largest gaps are described in the text.">
@@ -780,7 +780,7 @@ Figure&nbsp;7.1: Average share of an award devoted to each topic, Phase I agains
 <span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; without_topics    with_topics </span></span>
 <span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      0.8268018      0.8445771</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Phase, agency, and year explain most of the variation in award size, and the topics add only a little. Individual topics can still matter, though.</p>
+<p>Phase, agency, and year explain most of the variation in award size, and the topics add only a little. Even so, some individual topics have clear associations with award size.</p>
 <p>This regression treats <code>theta</code> as data. But <code>theta</code> is an estimate, and <a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a> showed that it is uncertain, especially for short abstracts. <code>posterior()</code> gives draws of <code>theta</code> that reflect that uncertainty. Running the regression once per draw, and combining the results, carries it through to the coefficients.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>theta_draws <span class="ot">&lt;-</span> <span class="fu">posterior</span>(</span>
@@ -806,7 +806,7 @@ Figure&nbsp;7.1: Average share of an award devoted to each topic, Phase I agains
 <span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031     1     10 5.45e-32</span></span>
 <span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 24,999,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>That is 25,000,000 rows: 100 draws of 50 topics for 5,000 awards. Now one regression per draw:</p>
+<p>That is 25,000,000 rows: 100 draws of 50 topics for 5,000 awards. Then we run one regression per draw.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>size_effects <span class="ot">&lt;-</span> theta_draws <span class="sc">|&gt;</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document) <span class="sc">|&gt;</span></span>
@@ -900,7 +900,7 @@ B = \frac{1}{m - 1}\sum_j \left(\hat\beta_j - \bar\beta\right)^2,
 <span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Change in award size per 10 points of topic share"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-size" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A point-range chart of the 12 topics whose intervals exclude zero. Air Force missions is far below the rest, at about minus 15 percent. Nine others are between about minus 3 and minus 6 percent, led by water, PFAS, and waste. Engineering and testing, at about 3 percent, and brain and neurology, at about 6 percent, are above zero." data-fig-align="center">
+<div id="fig-size" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A point-range chart of the 12 topics whose intervals exclude zero. Air Force missions is far below the rest, at about minus 15 percent. Nine others are between about minus 3 and minus 6 percent, led by water, PFAS, and waste. Engineering and testing, at about 3 percent, and brain and neurology, at about 6 percent, are above zero.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-size-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="07-metadata_files/figure-html/fig-size-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range chart of the 12 topics whose intervals exclude zero. Air Force missions is far below the rest, at about minus 15 percent. Nine others are between about minus 3 and minus 6 percent, led by water, PFAS, and waste. Engineering and testing, at about 3 percent, and brain and neurology, at about 6 percent, are above zero.">
@@ -912,8 +912,8 @@ Figure&nbsp;7.2: Change in award size associated with 10 more percentage points 
 </div>
 </div>
 </div>
-<p>Of the 49 topics, 12 have intervals that exclude zero. These topics seem to matter. For the other 37, the evidence is consistent with no association with award size. Brain and neurology goes with awards about 6% larger per 10 points, and engineering and testing about 3% larger. The rest go with smaller awards, from about 3% smaller for drones, cost and commercialization, and manufacturing to about 6% smaller for water and waste. With 49 coefficients, two or three would exclude zero by chance alone, and several of these intervals come close to zero.</p>
-<p>Air Force missions stands apart, at about 15% smaller per 10 points. That is not likely to be about the subject. Within the Department of Defense, the branches pay different amounts:</p>
+<p>Of the 49 topics, 12 have intervals that exclude zero. These topics appear to be associated with award size. For the other 37, the evidence is consistent with no association with award size. Brain and neurology goes with awards about 6% larger per 10 points, and engineering and testing about 3% larger. The rest go with smaller awards, from about 3% smaller for drones, cost and commercialization, and manufacturing to about 6% smaller for water and waste. With 49 coefficients, two or three would exclude zero by chance alone, and several of these intervals come close to zero.</p>
+<p>Air Force missions stands apart, at about 15% smaller per 10 points. That is not likely to be about the subject. Within the Department of Defense, the branches pay different amounts.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>sbir <span class="sc">|&gt;</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(agency <span class="sc">==</span> <span class="st">"Department of Defense"</span>, <span class="sc">!</span><span class="fu">is.na</span>(branch)) <span class="sc">|&gt;</span></span>
@@ -931,7 +931,7 @@ Figure&nbsp;7.2: Change in award size associated with 10 more percentage points 
 <span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Other                    167271    1099930</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>In this sample the Air Force’s median Phase I award is about half the Navy’s, and its Phase II awards are smaller too. The regression knows the agency but not the branch, and the Air Force topic is a good proxy for the Air Force. The coefficient measures the branch as much as the subject. A topic can stand in for any metadata left out of a model, so I would give a topic’s coefficient the same skepticism as any other regression coefficient and look for what else it might be measuring.</p>
-<p>How much did the posterior draws add?</p>
+<p>Next, we compare the combined estimates with the regression on <code>theta</code> alone.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>size_coefficients <span class="sc">|&gt;</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(term <span class="sc">%in%</span> topic_terms) <span class="sc">|&gt;</span></span>
@@ -953,7 +953,7 @@ Figure&nbsp;7.2: Change in award size associated with 10 more percentage points 
 <span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;                  &lt;dbl&gt;</span></span>
 <span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1                0.919</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Some. The variance between draws is typically about an eighth of the total. The averaged coefficients are also about 8% smaller than the ones from the regression on <code>theta</code> itself. Noise in a predictor, unlike noise in an outcome, pulls its coefficient toward zero, and each draw is a noisier version of <code>theta</code> than <code>theta</code> is. Neither estimate is clearly the better one. The draws widen the intervals to include the uncertainty in <code>theta</code> but shrink the coefficients a little, while the regression on <code>theta</code> avoids the shrinkage but understates the uncertainty. Here the difference does not change any conclusion. With short documents or a small sample it could.</p>
+<p>The posterior draws add some uncertainty. The variance between draws is typically about an eighth of the total. The averaged coefficients are also about 8% smaller than the ones from the regression on <code>theta</code> itself. Noise in a predictor, unlike noise in an outcome, pulls its coefficient toward zero, and each draw is a noisier version of <code>theta</code> than <code>theta</code> is. Neither estimate is clearly the better one. The draws widen the intervals to include the uncertainty in <code>theta</code> but shrink the coefficients a little, while the regression on <code>theta</code> avoids the shrinkage but understates the uncertainty. Here the difference does not change any conclusion. With short documents or a small sample, it could.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1021,7 +1021,7 @@ Figure&nbsp;7.2: Change in award size associated with 10 more percentage points 
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>This estimate rests on one strong assumption: a topic’s share of an award’s <em>language</em> equals its share of the award’s <em>dollars</em>. That is reasonable when an abstract spends its words on the work being funded. It fails in several ways:</p>
+<p>This estimate rests on one strong assumption. It assumes a topic’s share of an award’s <em>language</em> equals its share of the award’s <em>dollars</em>. That is reasonable when an abstract spends its words on the work being funded. It fails in several ways.</p>
 <ul>
 <li><strong>Generic language.</strong> This model has a topic of generic proposal language, and the engineering and testing topic is close to it. Their dollars are less “money for engineering” than “money for awards in proportion to how much generic language they use.” Chapter 2 removed the most obvious boilerplate, which helps, but the results below show how much remains.</li>
 <li><strong>Context versus content.</strong> An abstract may spend many words on the application, such as a disease or a mission, and few on the technology being built, or the other way round.</li>
@@ -1030,14 +1030,14 @@ Figure&nbsp;7.2: Change in award size associated with 10 more percentage points 
 <p>I read dollars by topic as a description of what the awarded money is <em>described as being about</em>, not as an accounting of what it was spent on.</p>
 </div>
 </div>
-<p>The point estimate uses <code>theta</code>:</p>
+<p>The point estimate uses <code>theta</code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>dollars <span class="ot">&lt;-</span> theta <span class="sc">|&gt;</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">dollars =</span> <span class="fu">sum</span>(theta <span class="sc">*</span> award_amount)) <span class="sc">|&gt;</span></span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_labels, <span class="at">by =</span> <span class="st">"topic"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>For intervals, the same sum over each posterior draw:</p>
+<p>For intervals, we compute the same sum over each posterior draw.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>dollar_draws <span class="ot">&lt;-</span> theta_draws <span class="sc">|&gt;</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document) <span class="sc">|&gt;</span></span>
@@ -1067,7 +1067,7 @@ Figure&nbsp;7.2: Change in award size associated with 10 more percentage points 
 <span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated dollars"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
 <span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A point-range chart of 50 topics, sorted by dollars. Generic proposal language is highest, at about 290 million dollars, followed by engineering and testing at about 175 million and cost and commercialization at about 140 million. The next, inflammatory and chronic disease and data analytics, are near 100 million. The median topic is about 45 million, and medical imaging is lowest, at about 20 million. The intervals are barely wider than the points." data-fig-align="center">
+<div id="fig-dollars" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A point-range chart of 50 topics, sorted by dollars. Generic proposal language is highest, at about 290 million dollars, followed by engineering and testing at about 175 million and cost and commercialization at about 140 million. The next, inflammatory and chronic disease and data analytics, are near 100 million. The median topic is about 45 million, and medical imaging is lowest, at about 20 million. The intervals are barely wider than the points.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-dollars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="07-metadata_files/figure-html/fig-dollars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A point-range chart of 50 topics, sorted by dollars. Generic proposal language is highest, at about 290 million dollars, followed by engineering and testing at about 175 million and cost and commercialization at about 140 million. The next, inflammatory and chronic disease and data analytics, are near 100 million. The median topic is about 45 million, and medical imaging is lowest, at about 20 million. The intervals are barely wider than the points.">
@@ -1110,11 +1110,11 @@ Figure&nbsp;7.3: Estimated dollars by topic across the 5,000 sampled awards, wit
 <span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Aerospace and defense operations     281248521.  288712436.  285188273. 0.0989</span></span>
 <span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6 Health and education services        207291761.  212400598.  210132998. 0.0729</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Software, data, and engineering takes two dollars in five. That is mostly the generic topics again: the family is where clustering put generic proposal language, engineering and testing, and cost and commercialization, since awards on every subject use them. I would read its total as partly a measure of proposal language, and the other families’ totals as somewhat too low.</p>
+<p>Software, data, and engineering takes two dollars in five. That is mostly the generic topics again. The family is where clustering put generic proposal language, engineering and testing, and cost and commercialization, since awards on every subject use them. I would read its total as partly a measure of proposal language, and the other families’ totals as somewhat too low.</p>
 </section>
 <section id="by-agency-and-year" class="level3" data-number="7.4.2">
 <h3 data-number="7.4.2" class="anchored" data-anchor-id="by-agency-and-year"><span class="header-section-number">7.4.2</span> By agency and year</h3>
-<p>Breaking the totals down shows where each family’s money comes from:</p>
+<p>Breaking the totals down shows where each family’s money comes from.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>theta <span class="sc">|&gt;</span></span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(topic_families, topic, family), <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
@@ -1132,7 +1132,7 @@ Figure&nbsp;7.3: Estimated dollars by topic across the 5,000 sampled awards, wit
 <span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
 <span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">fill =</span> <span class="fu">guide_legend</span>(<span class="at">ncol =</span> <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-family-agency" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A stacked horizontal bar chart of six topic families. Software, data, and engineering is by far the largest, at about 1.2 billion dollars, mostly from Defense with sizable shares from Health and Human Services and Energy. Biomedicine, at about 500 million, is funded mostly by Health and Human Services. Sensing, electronics, and photonics, and aerospace and defense operations, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, and others. Health and education services is the smallest, mostly Health and Human Services." data-fig-align="center">
+<div id="fig-family-agency" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A stacked horizontal bar chart of six topic families. Software, data, and engineering is by far the largest, at about 1.2 billion dollars, mostly from Defense with sizable shares from Health and Human Services and Energy. Biomedicine, at about 500 million, is funded mostly by Health and Human Services. Sensing, electronics, and photonics, and aerospace and defense operations, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, and others. Health and education services is the smallest, mostly Health and Human Services.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-family-agency-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="07-metadata_files/figure-html/fig-family-agency-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A stacked horizontal bar chart of six topic families. Software, data, and engineering is by far the largest, at about 1.2 billion dollars, mostly from Defense with sizable shares from Health and Human Services and Energy. Biomedicine, at about 500 million, is funded mostly by Health and Human Services. Sensing, electronics, and photonics, and aerospace and defense operations, are funded mostly by Defense. Energy, materials, and environment draws on Defense, Energy, and others. Health and education services is the smallest, mostly Health and Human Services.">
@@ -1144,7 +1144,7 @@ Figure&nbsp;7.4: Estimated dollars by topic family, divided by funding agency.
 </div>
 </div>
 </div>
-<p>And over time, with posterior intervals on each year’s total:</p>
+<p>We can also follow the totals over time, with posterior intervals on each year’s total.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>year_family_draws <span class="ot">&lt;-</span> theta_draws <span class="sc">|&gt;</span></span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document) <span class="sc">|&gt;</span></span>
@@ -1173,7 +1173,7 @@ Figure&nbsp;7.4: Estimated dollars by topic family, divided by funding agency.
 <span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Estimated dollars"</span>) <span class="sc">+</span></span>
 <span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-family-year" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 130 million in 2020 to about 75 million in 2023, and software, data, and engineering jumps from about 200 million in 2021 to about 265 million in 2022. The posterior intervals are so narrow that they are barely visible." data-fig-align="center">
+<div id="fig-family-year" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 130 million in 2020 to about 75 million in 2023, and software, data, and engineering jumps from about 200 million in 2021 to about 265 million in 2022. The posterior intervals are so narrow that they are barely visible.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-family-year-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="07-metadata_files/figure-html/fig-family-year-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Six small line charts, one per family, from 2019 to 2023. Most move up and down by tens of millions of dollars from year to year. Biomedicine falls from about 130 million in 2020 to about 75 million in 2023, and software, data, and engineering jumps from about 200 million in 2021 to about 265 million in 2022. The posterior intervals are so narrow that they are barely visible.">

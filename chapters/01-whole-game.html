@@ -596,7 +596,7 @@ window.Quarto = {
 </header>
 
 
-<p>This chapter is a complete topic model analysis, start to finish. It asks a real question of real data — <em>what kinds of research does each federal agency fund through the SBIR program?</em> — and answers it. Along the way it makes a dozen decisions without stopping to explain them. That is deliberate. The rest of the guide comes back to each one; for now the point is to see the whole shape of the work.</p>
+<p>This chapter is a complete topic model analysis, from start to finish. It asks a real question of real data and answers it. The question is what kinds of research each federal agency funds through the SBIR program. Along the way the chapter makes a dozen decisions without stopping to explain them. The rest of the guide comes back to each one. For now, the point is to see the whole shape of the work.</p>
 <p>Run it yourself as you read. The chapter’s code, in order, is the script <code>scripts/ch01-whole-game.R</code> in the guide’s repository.</p>
 <section id="the-packages-and-the-data" class="level2" data-number="1.1">
 <h2 data-number="1.1" class="anchored" data-anchor-id="the-packages-and-the-data"><span class="header-section-number">1.1</span> The packages and the data</h2>
@@ -627,12 +627,12 @@ window.Quarto = {
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $ award_amount &lt;dbl&gt; 173075, 122402, 1149047, 928224, 99408, 296100, 74649, 20…</span></span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $ state        &lt;chr&gt; "MA", "CO", "CA", "TX", "OH", "CT", "NY", "NY", "TX", "WI…</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each row is one award: a small business, an agency, a phase (Phase I awards test feasibility; Phase II awards fund development), a dollar amount, and a title and abstract describing the research. The abstracts are what we will model.</p>
+<p>Each row is one award. It has a small business, an agency, a phase, a dollar amount, and a title and abstract describing the research. Phase I awards test feasibility, and Phase II awards fund development. We will model the abstracts.</p>
 </section>
 <section id="from-text-to-a-document-term-matrix" class="level2" data-number="1.2">
 <h2 data-number="1.2" class="anchored" data-anchor-id="from-text-to-a-document-term-matrix"><span class="header-section-number">1.2</span> From text to a document-term matrix</h2>
-<p>A topic model factors a matrix of counts, and what the rows and columns count is a choice made before modeling. Here, as in most analyses, each row is an award and each column a word, which treats each award as a bag of words: how many times does <em>laser</em> appear in this abstract, how many times <em>vaccine</em>? Our first job is to build that table, called a <strong>document-term matrix</strong>.</p>
-<p><code>unnest_tokens()</code> splits text into one word per row. We drop common English words that carry little meaning (<em>the</em>, <em>of</em>, <em>and</em>), drop anything containing a digit, and count each word in each award:</p>
+<p>A topic model factors a matrix of counts, and what the rows and columns count is a choice made before modeling. Here, as in most analyses, each row is an award and each column a word. This treats each award as a bag of words. All the model sees is how many times <em>laser</em> appears in an abstract, how many times <em>vaccine</em> appears, and so on. Our first job is to build that table, called a <strong>document-term matrix</strong>.</p>
+<p><code>unnest_tokens()</code> splits text into one word per row. We drop common English words that carry little meaning (<em>the</em>, <em>of</em>, <em>and</em>), drop anything containing a digit, and count each word in each award.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>tidy_docs <span class="ot">&lt;-</span> sbir <span class="sc">|&gt;</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">paste</span>(award_title, abstract)) <span class="sc">|&gt;</span></span>
@@ -657,7 +657,7 @@ window.Quarto = {
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031 channels          1</span></span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 546,714 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Words that appear in only one or two awards cannot tell the model much about how words go together, and there are a great many of them. We keep words that appear in at least five awards, then reshape the counts into a sparse matrix:</p>
+<p>Words that appear in only one or two awards cannot tell the model much about how words go together, and there are a great many of them. We keep words that appear in at least five awards, then reshape the counts into a sparse matrix.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vocabulary <span class="ot">&lt;-</span> tidy_docs <span class="sc">|&gt;</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">name =</span> <span class="st">"n_docs"</span>) <span class="sc">|&gt;</span></span>
@@ -670,11 +670,11 @@ window.Quarto = {
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dtm)</span>
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5000 9952</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>That is 5,000 awards by 9,952 words. Almost every cell is zero — a given abstract uses a tiny fraction of the vocabulary — which is why we store it as a sparse matrix.</p>
+<p>That is 5,000 awards by 9,952 words. Any one abstract uses a tiny fraction of the vocabulary, so almost every cell is zero. That is why we store it as a sparse matrix.</p>
 </section>
 <section id="fitting-the-model" class="level2" data-number="1.3">
 <h2 data-number="1.3" class="anchored" data-anchor-id="fitting-the-model"><span class="header-section-number">1.3</span> Fitting the model</h2>
-<p>Latent Dirichlet Allocation (LDA) assumes there is a small number of <strong>topics</strong>, each of which is a probability distribution over words: a topic about cancer puts high probability on <em>tumor</em>, <em>cancer</em>, and <em>patients</em>. Each document, in turn, is a mixture of topics: an award might be 60% about cancer, 30% about imaging, and 10% about everything else. LDA’s job is to find the topics and the mixtures that best explain the word counts we observed.</p>
+<p>Latent Dirichlet Allocation (LDA) assumes there is a small number of <strong>topics</strong>, each of which is a probability distribution over words. For example, a topic about cancer puts high probability on <em>tumor</em>, <em>cancer</em>, and <em>patients</em>. Each document, in turn, is a mixture of topics. An award might be 60% about cancer, 30% about imaging, and 10% about everything else. LDA finds the topics and the mixtures that best explain the word counts we observed.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -693,15 +693,15 @@ window.Quarto = {
 \text{Dirichlet}(\boldsymbol\alpha)\)</span>.</li>
 <li>For each word position <span class="math inline">\(n\)</span> in the document:
 <ol type="a">
-<li>draw a topic <span class="math inline">\(z_{d,n} \sim \text{Categorical}(\boldsymbol\theta_d)\)</span>;</li>
+<li>draw a topic <span class="math inline">\(z_{d,n} \sim \text{Categorical}(\boldsymbol\theta_d)\)</span>, then</li>
 <li>draw the word <span class="math inline">\(w_{d,n} \sim \text{Categorical}(\boldsymbol\beta_{z_{d,n}})\)</span>.</li>
 </ol></li>
 </ol>
-<p>Fitting the model runs that story backwards: given only the words <span class="math inline">\(w\)</span>, infer the topics <span class="math inline">\(\boldsymbol\beta\)</span> and each document’s proportions <span class="math inline">\(\boldsymbol\theta\)</span>. tidylda does this by sampling the topic assignments <span class="math inline">\(z\)</span> with a Markov chain Monte Carlo algorithm in the style of warpLDA <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span>, and averaging over the samples. <span class="citation" data-cites="blei2003lda">Blei et al. (<a href="../references.html#ref-blei2003lda" role="doc-biblioref">2003</a>)</span> is the original paper.</p>
+<p>Fitting the model runs that story backwards. Given only the words <span class="math inline">\(w\)</span>, it infers the topics <span class="math inline">\(\boldsymbol\beta\)</span> and each document’s proportions <span class="math inline">\(\boldsymbol\theta\)</span>. tidylda does this by sampling the topic assignments <span class="math inline">\(z\)</span> with a Markov chain Monte Carlo algorithm in the style of warpLDA <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span>, and averaging over the samples. <span class="citation" data-cites="blei2003lda">Blei et al. (<a href="../references.html#ref-blei2003lda" role="doc-biblioref">2003</a>)</span> is the original paper.</p>
 </div>
 </div>
 </div>
-<p>We have to tell the model how many topics to look for. We will ask for 20; <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> is about how to choose. We also tell it how long to run the sampler (<code>iterations</code>) and how many of those iterations to run before averaging the results (<code>burnin</code>). In our case, we set <code>iterations = 1000</code> and <code>burnin = 800</code>, meaning the resulting estimates will be an average over the last 200 iterations of the sampler. Setting a seed makes the result reproducible.</p>
+<p>We have to tell the model how many topics to look for. We will ask for 20, and <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> is about how to choose. We also tell it how long to run the sampler (<code>iterations</code>) and how many of those iterations to run before averaging the results (<code>burnin</code>). In our case, we set <code>iterations = 1000</code> and <code>burnin = 800</code>, meaning the resulting estimates will be an average over the last 200 iterations of the sampler. Setting a seed makes the result reproducible.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -742,11 +742,17 @@ window.Quarto = {
 <span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     4       4.57     0.172 cell, cells, protein, human, platform, ...       </span></span>
 <span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 15 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Printing the model gives a summary. Each topic has a <strong>prevalence</strong>, the percentage of all the words in the corpus that it accounts for; a <strong>coherence</strong>, a measure of whether its top words tend to appear in the same documents; and its <strong>top terms</strong>. The model’s R-squared, like R-squared in a regression, is the share of variation in the word counts the model explains. A value near 0.09 is typical for a topic model of a corpus this varied; <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a> explains what it measures and what to compare it to.</p>
+<p>Printing the model gives a summary. Each topic has three statistics.</p>
+<ul>
+<li><strong>Prevalence</strong> is the percentage of all the words in the corpus that the topic accounts for.</li>
+<li><strong>Coherence</strong> measures whether the topic’s top words tend to appear in the same documents.</li>
+<li><strong>Top terms</strong> are the topic’s most probable words.</li>
+</ul>
+<p>The model’s R-squared, like R-squared in a regression, is the share of variation in the word counts that the model explains. A value near 0.09 is typical for a topic model of a corpus this varied. <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a> explains what it measures and what to compare it to.</p>
 </section>
 <section id="what-are-the-topics" class="level2" data-number="1.4">
 <h2 data-number="1.4" class="anchored" data-anchor-id="what-are-the-topics"><span class="header-section-number">1.4</span> What are the topics?</h2>
-<p>The model’s estimates come out as matrices. <code>tidy()</code> turns them into tidy tables we can work with directly. The matrix called <code>beta</code> holds each topic’s distribution over words: <code>beta</code> for a topic and a word is the probability of that word given the topic.</p>
+<p>The model’s estimates come out as matrices. <code>tidy()</code> turns them into tidy tables we can work with directly. The matrix called <code>beta</code> holds each topic’s distribution over words. The value of <code>beta</code> for a topic and a word is the probability of that word given the topic.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"beta"</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 199,040 × 3</span></span>
@@ -792,8 +798,8 @@ Figure&nbsp;1.1: The eight most probable words in each of the 20 topics.
 </div>
 </div>
 </div>
-<p>Most of these are recognizable research areas: drugs and cancer treatment (topic 11), patients and medical devices (3), cell biology (4), infectious disease testing (12), machine learning (1), energy (14), materials and manufacturing (9), and space (19). Others are not about research at all. Topic 13 (<em>phase</em>, <em>ii</em>) and topic 18 (<em>project</em>, <em>phase</em>, <em>sbir</em>, <em>broader</em>) are made of the language of the proposals themselves: the words applicants use to describe their Phase I results and Phase II plans, and the “broader impacts” every NSF award must address. A topic model finds whatever structure the word counts contain, and boilerplate is structure. Whether to keep it, remove it, or model around it is one of the decisions <a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a> takes up.</p>
-<p>To refer to topics in plots, we label each with its three most probable words:</p>
+<p>Most of these are recognizable research areas: drugs and cancer treatment (topic 11), patients and medical devices (3), cell biology (4), infectious disease testing (12), machine learning (1), energy (14), materials and manufacturing (9), and space (19). Others are not about research at all. Topic 13 (<em>phase</em>, <em>ii</em>) and topic 18 (<em>project</em>, <em>phase</em>, <em>sbir</em>, <em>broader</em>) are made of the language of the proposals themselves. They hold the words applicants use to describe their Phase I results and Phase II plans, and the “broader impacts” every NSF award must address. A topic model finds whatever statistical structure the word counts contain, and boilerplate is part of that structure. Whether to keep it, remove it, or model around it is one of the decisions <a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a> takes up.</p>
+<p>To refer to topics in plots, we label each with its three most probable words.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>topic_labels <span class="ot">&lt;-</span> top_terms <span class="sc">|&gt;</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
@@ -828,7 +834,7 @@ Figure&nbsp;1.1: The eight most probable words in each of the 20 topics.
 </section>
 <section id="what-are-the-documents-about" class="level2" data-number="1.5">
 <h2 data-number="1.5" class="anchored" data-anchor-id="what-are-the-documents-about"><span class="header-section-number">1.5</span> What are the documents about?</h2>
-<p>The matrix called <code>theta</code> holds each document’s mixture of topics: <code>theta</code> for a document and a topic is the share of that document’s words the topic accounts for. Each document’s <code>theta</code> values sum to one.</p>
+<p>The matrix called <code>theta</code> holds each document’s mixture of topics. The value of <code>theta</code> for a document and a topic is the share of that document’s words that the topic accounts for. Each document’s <code>theta</code> values sum to one.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>theta <span class="ot">&lt;-</span> <span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"theta"</span>) <span class="sc">|&gt;</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">award_id =</span> document)</span>
@@ -849,7 +855,7 @@ Figure&nbsp;1.1: The eight most probable words in each of the 20 topics.
 <span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 10 sbir000031    10 0.00359</span></span>
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 99,990 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Take one award, a Department of Energy project titled “AEM Water Electrolyzer for Hydrogen Production from Offshore Wind”:</p>
+<p>Take one award, a Department of Energy project titled “AEM Water Electrolyzer for Hydrogen Production from Offshore Wind”.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>theta <span class="sc">|&gt;</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(award_id <span class="sc">==</span> <span class="st">"sbir013208"</span>) <span class="sc">|&gt;</span></span>
@@ -873,11 +879,11 @@ Figure&nbsp;1.2: The topic mixture of one award, “AEM Water Electrolyzer for H
 </div>
 </div>
 </div>
-<p>The model reads it as about half water, carbon, and gas — a topic of chemical processes, production, and waste — about a fifth energy and power, and about a tenth the cost and market language applicants use to describe commercial potential. That is about what the title suggests. Another 8% is the Phase II proposal language from the previous section, and most topics get almost nothing: a document draws on a few topics, not all of them.</p>
+<p>The model reads it as about half water, carbon, and gas, a topic of chemical processes, production, and waste. About a fifth is energy and power, and about a tenth is the cost and market language applicants use to describe commercial potential. That is about what the title suggests. Another 8% is the Phase II proposal language from the previous section. Most topics get almost none of this award, because a document draws on only a few topics.</p>
 </section>
 <section id="a-finding-what-does-each-agency-fund" class="level2" data-number="1.6">
 <h2 data-number="1.6" class="anchored" data-anchor-id="a-finding-what-does-each-agency-fund"><span class="header-section-number">1.6</span> A finding: what does each agency fund?</h2>
-<p>Because <code>theta</code> is an ordinary table keyed by award, we can join it to anything else we know about the awards. Averaging each topic’s share across an agency’s awards gives that agency’s topic profile. We do this for the five agencies with the most awards:</p>
+<p>Because <code>theta</code> is an ordinary table keyed by award, we can join it to anything else we know about the awards. Averaging each topic’s share across an agency’s awards gives that agency’s topic profile. We do this for the five agencies with the most awards.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>agency_topics <span class="ot">&lt;-</span> theta <span class="sc">|&gt;</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(sbir, award_id, agency), <span class="at">by =</span> <span class="st">"award_id"</span>) <span class="sc">|&gt;</span></span>
@@ -908,7 +914,7 @@ Figure&nbsp;1.3: The average share of an award’s language devoted to each topi
 </div>
 </div>
 <p>Each agency has a distinct signature. Health and Human Services, which includes the National Institutes of Health, concentrates on drugs and cancer, patients and medical devices, health services, cell biology, and infectious disease. Energy funds water and carbon, energy, and radiation and nuclear science. NASA spreads across space, materials, flight, and energy. Defense, the largest funder by far, is spread across nearly every technical topic, with an Air Force topic of its own on top.</p>
-<p>And the National Science Foundation spends 31% of its average award’s language on topic 18. That is not a research area. NSF asks every abstract to describe the project’s broader impact and commercial potential, and 93% of NSF abstracts in our sample end with the same sentence: “This award reflects NSF’s statutory mission and has been deemed worthy of support through evaluation using the Foundation’s intellectual merit and broader impacts review criteria.” The finding is real, and it is a good reminder that topics measure language, not intent. An analysis that wants research areas has to recognize this topic for what it is.</p>
+<p>And the National Science Foundation spends 31% of its average award’s language on topic 18. That is not a research area. NSF asks every abstract to describe the project’s broader impact and commercial potential, and 93% of NSF abstracts in our sample end with the same sentence: “This award reflects NSF’s statutory mission and has been deemed worthy of support through evaluation using the Foundation’s intellectual merit and broader impacts review criteria.” The finding is real. Topics measure language, and this is language NSF requires. An analysis that wants research areas has to recognize this topic for what it is.</p>
 </section>
 <section id="what-we-glossed-over" class="level2" data-number="1.7">
 <h2 data-number="1.7" class="anchored" data-anchor-id="what-we-glossed-over"><span class="header-section-number">1.7</span> What we glossed over</h2>

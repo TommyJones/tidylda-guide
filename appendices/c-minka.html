@@ -562,7 +562,7 @@ window.Quarto = {
 <section id="the-idea" class="level2" data-number="C.1">
 <h2 data-number="C.1" class="anchored" data-anchor-id="the-idea"><span class="header-section-number">C.1</span> The idea</h2>
 <p>Given the topic assignments, the counts <span class="math inline">\(n_{dk}\)</span> are draws from a Dirichlet-multinomial (Pólya) distribution with parameter <span class="math inline">\(\boldsymbol\alpha\)</span>: each document draws <span class="math inline">\(\boldsymbol\theta_d\)</span> from the Dirichlet, then <span class="math inline">\(N_d\)</span> tokens from <span class="math inline">\(\boldsymbol\theta_d\)</span>. The same holds for <span class="math inline">\(n_{kv}\)</span> and <span class="math inline">\(\boldsymbol\eta_k\)</span>. Maximizing the Pólya likelihood over the prior gives an estimate, and Minka derived simple fixed-point iterations for doing it.</p>
-<p>The estimates alternate with sampling: every <code>estimate_alpha</code> iterations, tidylda takes the current counts, solves for the prior, and continues sampling under the new prior. Updates stop at <code>burnin</code>, so the posterior averages are computed under one fixed prior. <code>hyperparameter_trace</code> records each update.</p>
+<p>The estimates alternate with sampling. Every <code>estimate_alpha</code> iterations, tidylda takes the current counts, solves for the prior, and continues sampling under the new prior. Updates stop at <code>burnin</code>, so the posterior averages are computed under one fixed prior. <code>hyperparameter_trace</code> records each update.</p>
 </section>
 <section id="alpha" class="level2" data-number="C.2">
 <h2 data-number="C.2" class="anchored" data-anchor-id="alpha"><span class="header-section-number">C.2</span> <code>alpha</code></h2>
@@ -579,8 +579,8 @@ window.Quarto = {
 \frac{\sum_d \left[ \psi(n_{dk} + \alpha_k) - \psi(\alpha_k) \right]}
 {\sum_d \left[ \psi(N_d + \alpha_0) - \psi(\alpha_0) \right]},
 \]</span></p>
-<p>where <span class="math inline">\(\psi\)</span> is the digamma function. tidylda iterates it until the largest relative change is below <span class="math inline">\(10^{-6}\)</span>, or 20 times. Each entry is kept at or above <span class="math inline">\(10^{-6}\)</span>, because <span class="math inline">\(\alpha_k = 0\)</span> would be absorbing: its numerator would be zero forever.</p>
-<p>The result is a full asymmetric vector, even if you started with a scalar. Topics that appear in many documents get larger <span class="math inline">\(\alpha_k\)</span>; rare topics get smaller ones. The sum <span class="math inline">\(\alpha_0\)</span> measures how many topics a typical document mixes: small sums mean documents concentrate on few topics.</p>
+<p>where <span class="math inline">\(\psi\)</span> is the digamma function. tidylda iterates it until the largest relative change is below <span class="math inline">\(10^{-6}\)</span>, or 20 times. Each entry is kept at or above <span class="math inline">\(10^{-6}\)</span>, because <span class="math inline">\(\alpha_k = 0\)</span> would be absorbing. Its numerator would be zero forever.</p>
+<p>The result is a full asymmetric vector, even if you started with a scalar. Topics that appear in many documents get larger <span class="math inline">\(\alpha_k\)</span>, and rare topics get smaller ones. The sum <span class="math inline">\(\alpha_0\)</span> measures how many topics a typical document mixes. Small sums mean documents concentrate on few topics.</p>
 <p>For integer <span class="math inline">\(n\)</span>, <span class="math inline">\(\psi(n + a) - \psi(a) = \sum_{i=0}^{n-1} 1/(a+i)\)</span>. Since every document shares the same <span class="math inline">\(\alpha_k\)</span>, the sums can be computed from a histogram of the counts, which makes each update very cheap.</p>
 </section>
 <section id="eta" class="level2" data-number="C.3">
@@ -595,14 +595,14 @@ s \leftarrow s \,
 \]</span></p>
 <p>Rather than iterate this, tidylda solves the same stationarity equation, numerator equal to denominator, by a safeguarded Newton iteration, which needs a few steps where the fixed point can need dozens.</p>
 <p>If the word counts are no more spread out than sampling from the prior’s shape would produce, the likelihood keeps increasing with <span class="math inline">\(s\)</span> and has no maximum. tidylda then stops at 10,000 times the topics’ token count and warns.</p>
-<p>Because only the magnitude is estimated, a seeded matrix prior (<a href="../chapters/11-seeding.html" class="quarto-xref"><span>Chapter 11</span></a>) keeps its structure: each row keeps its shape, and a topic given four times another’s weight still has four times its weight. The estimate scales the whole matrix up or down.</p>
+<p>Because only the magnitude is estimated, a seeded matrix prior (<a href="../chapters/11-seeding.html" class="quarto-xref"><span>Chapter 11</span></a>) keeps its structure. Each row keeps its shape, and a topic given four times another’s weight still has four times its weight. The estimate scales the whole matrix up or down.</p>
 </section>
 <section id="things-to-know" class="level2" data-number="C.4">
 <h2 data-number="C.4" class="anchored" data-anchor-id="things-to-know"><span class="header-section-number">C.4</span> Things to know</h2>
 <ul>
 <li><strong>Starting points matter.</strong> Sampling and estimation together form a coupled system that can settle at different points from different starts. <a href="../chapters/06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> shows two stable solutions on the SBIR sample. Try more than one start and compare the likelihoods.</li>
 <li><strong>The estimates carry Monte Carlo noise</strong> from the single chain they are computed on. Check <code>hyperparameter_trace</code> for convergence before <code>burnin</code>.</li>
-<li><strong><code>optimize_alpha</code> is deprecated.</strong> Before version 0.1.0 it rescaled <code>alpha</code> by topic size every iteration while keeping its sum fixed; it is now mapped to <code>estimate_alpha = 1</code>.</li>
+<li><strong><code>optimize_alpha</code> is deprecated.</strong> Before version 0.1.0 it rescaled <code>alpha</code> by topic size every iteration while keeping its sum fixed. It is now mapped to <code>estimate_alpha = 1</code>.</li>
 </ul>
 
 

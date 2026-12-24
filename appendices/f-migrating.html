@@ -581,7 +581,7 @@ div.csl-indent {
 </tr>
 </tbody>
 </table>
-<p>topicmodels calls the word prior <code>delta</code>; tidylda calls it <code>eta</code>. The variational method (<code>method = "VEM"</code>) has no counterpart in tidylda.</p>
+<p>topicmodels calls the word prior <code>delta</code>, and tidylda calls it <code>eta</code>. The variational method (<code>method = "VEM"</code>) has no counterpart in tidylda.</p>
 </section>
 <section id="from-textminer" class="level2" data-number="F.3">
 <h2 data-number="F.3" class="anchored" data-anchor-id="from-textminer"><span class="header-section-number">F.3</span> From textmineR</h2>
@@ -632,11 +632,11 @@ div.csl-indent {
 </tr>
 </tbody>
 </table>
-<p>Note the renaming: textmineR’s word prior is <code>beta</code> and its topic-word matrix is <code>phi</code>; in tidylda the prior is <code>eta</code> and the matrix is <code>beta</code>, following the tidytext convention. textmineR’s <code>CreateDtm()</code> and <code>CreateTcm()</code> have no counterparts; use tidytext or quanteda (<a href="../chapters/02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>, <a href="../chapters/15-embeddings.html" class="quarto-xref"><span>Chapter 15</span></a>).</p>
+<p>Note the renaming. textmineR’s word prior is <code>beta</code> and its topic-word matrix is <code>phi</code>. In tidylda the prior is <code>eta</code> and the matrix is <code>beta</code>, following the tidytext convention. textmineR’s <code>CreateDtm()</code> and <code>CreateTcm()</code> have no counterparts, so use tidytext or quanteda instead (<a href="../chapters/02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a>, <a href="../chapters/15-embeddings.html" class="quarto-xref"><span>Chapter 15</span></a>).</p>
 </section>
 <section id="from-stm" class="level2" data-number="F.4">
 <h2 data-number="F.4" class="anchored" data-anchor-id="from-stm"><span class="header-section-number">F.4</span> From stm</h2>
-<p>The structural topic model <span class="citation" data-cites="roberts2014stm">(<a href="../references.html#ref-roberts2014stm" role="doc-biblioref">Roberts et al. 2014</a>)</span> puts document covariates inside the model. tidylda does not; it estimates topics first and relates them to covariates afterward (<a href="../chapters/07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>).</p>
+<p>The structural topic model <span class="citation" data-cites="roberts2014stm">(<a href="../references.html#ref-roberts2014stm" role="doc-biblioref">Roberts et al. 2014</a>)</span> puts document covariates inside the model. tidylda does not. It estimates topics first and relates them to covariates afterward (<a href="../chapters/07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>).</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">

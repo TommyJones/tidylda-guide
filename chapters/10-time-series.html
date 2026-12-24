@@ -597,8 +597,8 @@ window.Quarto = {
 </header>
 
 
-<p>SBIR has funded small-business research since 1983. Over four decades its subjects changed: expert systems gave way to machine learning, the internet brought cybersecurity, a pandemic brought COVID-19 research. A single model of all forty years would blur these changes together. Separate models for each year would capture each year well, but their topics would not line up: topic 12 in 1995 would have nothing to do with topic 12 in 1996.</p>
-<p>A chain of <code>refit()</code> updates does both. Fit a model on the first years, then update it one year at a time. Each year’s model starts from the last one’s topics, so topics keep their identities, while the new year’s awards move them, extend their vocabularies, and add new topics. This is the analysis tLDA was built for <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>.</p>
+<p>SBIR has funded small-business research since 1983, and over four decades its subjects changed. Expert systems gave way to machine learning, the internet brought cybersecurity, and a pandemic brought COVID-19 research. A single model of all forty years would blur these changes together. Separate models for each year would capture each year well, but their topics would not line up. Topic 12 in 1995 would have nothing to do with topic 12 in 1996.</p>
+<p>A chain of <code>refit()</code> updates captures each year while keeping the topics aligned. We fit a model on the first years, then update it one year at a time. Each year’s model starts from the last one’s topics, so topics keep their identities, while the new year’s awards move them, extend their vocabularies, and add new topics. This is the analysis tLDA was built for <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>.</p>
 <p>This chapter uses the full corpus of 176,606 awards from 1983 to 2023, so its models are fitted ahead of time.</p>
 <section id="the-chain" class="level2" data-number="10.1">
 <h2 data-number="10.1" class="anchored" data-anchor-id="the-chain"><span class="header-section-number">10.1</span> The chain</h2>
@@ -609,7 +609,7 @@ window.Quarto = {
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/helpers.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The script <code>scripts/fit-time-series.R</code> builds the chain. Its core is a short loop:</p>
+<p>The script <code>scripts/fit-time-series.R</code> builds the chain. Its core is a short loop.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sbir <span class="ot">&lt;-</span> <span class="fu">load_sbir</span>(<span class="at">sample =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -637,14 +637,14 @@ window.Quarto = {
 <span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Some choices to note:</p>
+<p>I made four choices worth noting.</p>
 <ul>
 <li><strong>The base model pools 1983 to 1985.</strong> The program’s first year has only 368 awards in this data, too few to support 25 topics.</li>
 <li><strong>Each year’s matrix is pruned on its own awards</strong> by <code>period_dtm()</code>, as in chapter 2. Each year’s model therefore adds the terms that came into use that year.</li>
 <li><strong>One new topic per year</strong> (<code>additional_k = 1</code>) gives new subjects somewhere to go. Not every new topic catches on.</li>
-<li><strong><code>prior_weight = 0.8</code></strong>, the value the dissertation chose. Below we compare chains at 0.4 and 1.2.</li>
+<li><strong><code>prior_weight = 0.8</code></strong>, the value I chose in my dissertation. Below we compare chains at 0.4 and 1.2.</li>
 </ul>
-<p>Each chain takes about fifteen minutes on six threads on my machine. The full models would take several gigabytes, so the script keeps a summary of each year: its topic summary, <code>theta</code>, each topic’s 25 most probable terms, and how far each topic moved from the year before. The results are attached to the guide’s GitHub release, and <code>load_result()</code> downloads them on first use:</p>
+<p>Each chain takes about fifteen minutes on six threads on my machine. The full models would take several gigabytes, so the script keeps a summary of each year. That summary has the topic summary table, <code>theta</code>, each topic’s 25 most probable terms, and how far each topic moved from the year before. The results are attached to the guide’s GitHub release, and <code>load_result()</code> downloads them on first use.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>chain_results <span class="ot">&lt;-</span> <span class="fu">load_result</span>(<span class="st">"time-series-a0.8.rds"</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -681,7 +681,7 @@ window.Quarto = {
 <span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5    14       1.48     0.251 gas, co2, carbon, emissions, air, ...              </span></span>
 <span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 58 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The 2023 model has 63 topics: the 25 it started with and one added in each of the 38 years after. It knows 30,881 terms.</p>
+<p>The 2023 model has 63 topics. These are the 25 it started with and one added in each of the 38 years after. It knows 30,881 terms.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>yearly_summary <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(chain, \(period) {</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  period<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
@@ -705,7 +705,7 @@ window.Quarto = {
 </section>
 <section id="one-topic-across-forty-years" class="level2" data-number="10.2">
 <h2 data-number="10.2" class="anchored" data-anchor-id="one-topic-across-forty-years"><span class="header-section-number">10.2</span> One topic across forty years</h2>
-<p>Topic 18 is one of the original 25. Follow its five most probable terms through the chain:</p>
+<p>Topic 18 is one of the original 25. We follow its five most probable terms through the chain.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>ai_topic <span class="ot">&lt;-</span> <span class="fu">chain_topic</span>(<span class="st">"expert"</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -764,7 +764,7 @@ Figure&nbsp;10.1: The probability of five terms in the topic that began as exper
 </section>
 <section id="topic-births" class="level2" data-number="10.3">
 <h2 data-number="10.3" class="anchored" data-anchor-id="topic-births"><span class="header-section-number">10.3</span> Topic births</h2>
-<p>Each year adds one topic. Some find a subject that was new that year and grow; others pick up leftovers and stay small. Which subjects arrived when?</p>
+<p>Each year adds one topic. Some find a subject that was new that year and grow. Others pick up leftovers and stay small. The output lists the topics born from 2004 on.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>births <span class="ot">&lt;-</span> yearly_summary <span class="sc">|&gt;</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
@@ -827,7 +827,7 @@ Figure&nbsp;10.1: The probability of five terms in the topic that began as exper
 <span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 19 communities, daf, storage, community, infrastructure, ...</span></span>
 <span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 20 critical, female, supply, generation, chain, ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Many of these are recognizable: a cybersecurity topic born in 2006, deep learning and supply chains in 2017, opioids in 2018, artificial intelligence for the Air Force in 2019, COVID-19 in 2021. A topic’s birth year is when the chain gave it a place, which is not necessarily when the subject first appeared. A subject has to be large enough in one year’s awards to claim the new topic; until then its words are spread across older topics.</p>
+<p>Many of these are recognizable. They include a cybersecurity topic born in 2006, deep learning and supply chains in 2017, opioids in 2018, artificial intelligence for the Air Force in 2019, and COVID-19 in 2021. A topic’s birth year is when the chain gave it a place, which is not necessarily when the subject first appeared. A subject has to be large enough in one year’s awards to claim the new topic. Until then, its words are spread across older topics.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>born_topics <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Cybersecurity =</span> <span class="fu">chain_topic</span>(<span class="st">"cyber"</span>),</span>
@@ -863,7 +863,7 @@ Figure&nbsp;10.2: Prevalence by year of five topics added during the chain, from
 </section>
 <section id="drift" class="level2" data-number="10.4">
 <h2 data-number="10.4" class="anchored" data-anchor-id="drift"><span class="header-section-number">10.4</span> Drift</h2>
-<p>How far does a topic move in a year? The script recorded each topic’s Hellinger distance from its previous version, padding the previous version with zeros for new terms (<a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a>):</p>
+<p>To measure how far a topic moves in a year, the script recorded each topic’s Hellinger distance from its previous version, padding the previous version with zeros for new terms (<a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a>).</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>yearly_drift <span class="sc">|&gt;</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(year, drift)) <span class="sc">+</span></span>
@@ -888,16 +888,16 @@ Figure&nbsp;10.3: Each topic’s Hellinger distance from its previous year’s v
 </div>
 </div>
 </div>
-<p>Drift is largest early. The base model rests on three small years, so each early update moves it substantially. As the prior accumulates, each new year moves the topics less. Two years stand out:</p>
+<p>Drift is largest early. The base model rests on three small years, so each early update moves it substantially. As the prior accumulates, each new year moves the topics less. Two years stand out.</p>
 <ul>
-<li><strong>2000</strong> barely moved anything. The data have only 372 awards for 2000, against thousands in the years around it: the snapshot is incomplete. With little data and the prior at full weight, the model stayed where it was.</li>
+<li><strong>2000</strong> barely moved anything. The data have only 372 awards for 2000, against thousands in the years around it, because the snapshot is incomplete. With little data and the prior at full weight, the model stayed where it was.</li>
 <li><strong>2001</strong> moved everything. It is the first year with the program’s full modern volume, about 5,300 awards, after a year with almost none.</li>
 </ul>
-<p>Any analysis of change over time should treat 2000 with suspicion. That applies to prevalence too: one year’s topic shares rest on that year’s awards.</p>
+<p>Any analysis of change over time should treat 2000 with suspicion. That applies to prevalence too, because one year’s topic shares rest on that year’s awards.</p>
 </section>
 <section id="prevalence-over-time" class="level2" data-number="10.5">
 <h2 data-number="10.5" class="anchored" data-anchor-id="prevalence-over-time"><span class="header-section-number">10.5</span> Prevalence over time</h2>
-<p>With topics that keep their identities, prevalence becomes a time series. A few of the original topics:</p>
+<p>With topics that keep their identities, prevalence becomes a time series. The chart shows a few of the original topics.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>original_topics <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">chain_topic</span>(<span class="st">"expert"</span>),</span>
@@ -943,9 +943,9 @@ Figure&nbsp;10.4: Prevalence by year of six of the original 25 topics, named by 
 </section>
 <section id="phase-i-and-phase-ii-over-time" class="level2" data-number="10.6">
 <h2 data-number="10.6" class="anchored" data-anchor-id="phase-i-and-phase-ii-over-time"><span class="header-section-number">10.6</span> Phase I and Phase II over time</h2>
-<p>Prevalence series can also be split by any of the metadata from <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>. Phase I awards are small feasibility studies, and a Phase II award usually follows a successful Phase I a year or two later. If a subject becomes popular, we might expect it to show up in Phase I first and in Phase II after. Do the two phases move together, and does one lead the other?</p>
+<p>Prevalence series can also be split by any of the metadata from <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>. Phase I awards are small feasibility studies, and a Phase II award usually follows a successful Phase I a year or two later. If a subject becomes popular, we might expect it to show up in Phase I first and in Phase II after. We ask whether the two phases move together, and whether one leads the other.</p>
 <p>What follows is exploratory. It is one way to ask the question, and the answers are suggestive at best.</p>
-<p>Each year’s <code>theta</code> comes with award IDs, so we can average it separately for each phase:</p>
+<p>Each year’s <code>theta</code> comes with award IDs, so we can average it separately for each phase.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>award_phase <span class="ot">&lt;-</span> <span class="fu">load_sbir</span>(<span class="at">sample =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(award_id, phase)</span>
@@ -986,7 +986,7 @@ Figure&nbsp;10.5: Prevalence by year and phase, 2001 to 2023, for the six topics
 </div>
 </div>
 </div>
-<p>To compare all topics, we keep those with at least 12 years in this range and look at both the levels and the year-to-year changes, in percentage points:</p>
+<p>To compare all topics, we keep those with at least 12 years in this range and look at both the levels and the year-to-year changes, in percentage points.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>phase_series <span class="ot">&lt;-</span> phase_prevalence <span class="sc">|&gt;</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">&gt;=</span> <span class="dv">2001</span>) <span class="sc">|&gt;</span></span>
@@ -1071,7 +1071,7 @@ Figure&nbsp;10.6: Correlation between Phase II’s change in prevalence and Phas
 <span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6     2  0.0706          0.635</span></span>
 <span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 7     3 -0.125           0.365</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The average correlation peaks when Phase I’s change comes a year before Phase II’s, and it is lopsided. Most topics have a positive correlation at a one-year lag, while at minus one year the split is close to even. That fits how the program works. I have no good explanation for the negative average at three years, and it may be noise. The topic-level correlations are spread widely, however, as one would expect from about 20 yearly changes per topic.</p>
+<p>The average correlation peaks when Phase I’s change comes a year before Phase II’s, and it is lopsided. Most topics have a positive correlation at a one-year lag, while at minus one year the split is close to even. That fits how the program works. I have no good explanation for the negative average at three years, and it may be noise. However, the topic-level correlations are spread widely, as one would expect from about 20 yearly changes per topic.</p>
 <p>A regression that pools all topics asks the question more directly, in the style of a Granger causality test <span class="citation" data-cites="granger1969investigating">(<a href="../references.html#ref-granger1969investigating" role="doc-biblioref">Granger 1969</a>)</span>. We predict each phase’s change from its own changes in the two years before. Then we add the other phase’s changes in the two years before and see whether they improve the prediction. If Phase I leads, its past should help predict Phase II more than Phase II’s past helps predict Phase I.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>lagged <span class="ot">&lt;-</span> phase_series <span class="sc">|&gt;</span></span>
@@ -1151,7 +1151,7 @@ Figure&nbsp;10.7: Coefficients from the two Granger regressions, with 95% interv
 </div>
 </div>
 </div>
-<p>The test itself compares each full regression with the one that uses only the phase’s own past. The Wald statistic asks whether the other phase’s two coefficients are both zero:</p>
+<p>The test itself compares each full regression with the one that uses only the phase’s own past. The Wald statistic tests whether the other phase’s two coefficients are both zero.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">imap_dfr</span>(granger_fits, \(fits, model) {</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  full <span class="ot">&lt;-</span> fits<span class="sc">$</span>full</span>
@@ -1199,7 +1199,7 @@ Figure&nbsp;10.7: Coefficients from the two Granger regressions, with 95% interv
 </section>
 <section id="choosing-the-prior-weight" class="level2" data-number="10.7">
 <h2 data-number="10.7" class="anchored" data-anchor-id="choosing-the-prior-weight"><span class="header-section-number">10.7</span> Choosing the prior weight</h2>
-<p>The weight controls how much each year’s topics are held to the last year’s. We ran the same chain at 0.4 and 1.2 as well:</p>
+<p>The weight controls how much each year’s topics are held to the last year’s. We ran the same chain at 0.4 and 1.2 as well.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>chains <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.4</span>, <span class="fl">0.8</span>, <span class="fl">1.2</span>) <span class="sc">|&gt;</span></span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_names</span>() <span class="sc">|&gt;</span></span>
@@ -1260,7 +1260,7 @@ Figure&nbsp;10.8: R², mean coherence, and median topic drift by year, for chain
 <span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 0.8          0.0883    0.101        0.0702</span></span>
 <span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 1.2          0.0718    0.0935       0.0157</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A lower weight lets each year’s data move the topics further, so drift is larger, and the topics fit each year’s awards better. At 0.8 the topics move about half as much per year, at a small cost in fit. At 1.2 something different happens: drift falls toward zero and stays there. By 2010 the topics have stopped changing, and the fit to each new year suffers.</p>
+<p>A lower weight lets each year’s data move the topics further, so drift is larger, and the topics fit each year’s awards better. At 0.8 the topics move about half as much per year, at a small cost in fit. At 1.2 something different happens. Drift falls toward zero and stays there. By 2010 the topics have stopped changing, and the fit to each new year suffers.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1275,10 +1275,10 @@ Figure&nbsp;10.8: R², mean coherence, and median topic drift by year, for chain
 <p><span class="math display">\[
 a n + a^2 n + a^3 n + \dots = \frac{a}{1 - a}\, n
 \]</span></p>
-<p>when <span class="math inline">\(a &lt; 1\)</span>: a weighted memory of past years in which each year counts <span class="math inline">\(a\)</span> times as much as the one after it. A weight of 0.8 remembers about four years’ worth of data; 0.4, less than one. With <span class="math inline">\(a \ge 1\)</span> the sum never settles, the prior grows without bound, and eventually no single year can move the topics, as in the 1.2 chain above.</p>
+<p>when <span class="math inline">\(a &lt; 1\)</span>. In other words, the prior is a weighted memory of past years in which each year counts <span class="math inline">\(a\)</span> times as much as the one after it. A weight of 0.8 remembers about four years’ worth of data, and 0.4 less than one. With <span class="math inline">\(a \ge 1\)</span> the sum never settles, the prior grows without bound, and eventually no single year can move the topics, as in the 1.2 chain above.</p>
 </div>
 </div>
-<p>Which matters more depends on the question. Lower weights also gave slightly more coherent topics here. To measure change <em>in</em> topics, such as the vocabulary of AI, you need topics that are allowed to move. To measure change <em>between</em> topics, such as shifts in prevalence, you want topics that stay the same subject from year to year. A weight below 1 is needed either way.</p>
+<p>Which weight to choose depends on the question. Lower weights also gave slightly more coherent topics here. To measure change <em>in</em> topics, such as the vocabulary of AI, you need topics that are allowed to move. To measure change <em>between</em> topics, such as shifts in prevalence, you want topics that stay the same subject from year to year. A weight below 1 is needed either way.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1291,7 +1291,7 @@ a n + a^2 n + a^3 n + \dots = \frac{a}{1 - a}\, n
 </div>
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Separate models fit each year as well as possible, but their topics have no connection to one another. To track a topic, you would have to match it across every pair of adjacent years, say by Hellinger distance as in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>. Matching is fragile: two topics may split or merge, a topic may have no good match, and errors compound across forty years. With <code>refit()</code>, the correspondence is built into the model.</p>
+<p>Separate models fit each year as well as possible, but their topics have no connection to one another. To track a topic, you would have to match it across every pair of adjacent years, say by Hellinger distance as in <a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>. Matching is fragile. Two topics may split or merge, a topic may have no good match, and errors compound across forty years. With <code>refit()</code>, the correspondence is built into the model.</p>
 </div>
 </div>
 </div>
@@ -1306,7 +1306,7 @@ a n + a^2 n + a^3 n + \dots = \frac{a}{1 - a}\, n
 </div>
 <div class="callout-body-container callout-body">
 <p>Each year’s update here adds that year’s new terms, and the vocabulary grows from about 5,000 terms to over 30,000. Every model in the chain has a different vocabulary, which is why the drift calculation needs padding.</p>
-<p><a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a> showed an alternative: a subword tokenizer such as GPT-2’s has a fixed vocabulary of 50,257 tokens. A chain built on BPE tokens has the same columns in every year, with no new terms to add and nothing to pad, at the cost of topics described in subword pieces.</p>
+<p><a href="02-text-to-dtm.html" class="quarto-xref"><span>Chapter 2</span></a> showed an alternative. A subword tokenizer such as GPT-2’s has a fixed vocabulary of 50,257 tokens. A chain built on BPE tokens has the same columns in every year, with no new terms to add and nothing to pad, at the cost of topics described in subword pieces.</p>
 </div>
 </div>
 </section>

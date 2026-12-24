@@ -521,7 +521,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#held-out-fit" id="toc-held-out-fit" class="nav-link" data-scroll-target="#held-out-fit"><span class="header-section-number">8.4</span> Held-out fit</a></li>
   <li><a href="#other-output-types" id="toc-other-output-types" class="nav-link" data-scroll-target="#other-output-types"><span class="header-section-number">8.5</span> Other output types</a></li>
   <li><a href="#documents-with-nothing-in-common" id="toc-documents-with-nothing-in-common" class="nav-link" data-scroll-target="#documents-with-nothing-in-common"><span class="header-section-number">8.6</span> Documents with nothing in common</a></li>
-  <li><a href="#has-2023-shifted" id="toc-has-2023-shifted" class="nav-link" data-scroll-target="#has-2023-shifted"><span class="header-section-number">8.7</span> Has 2023 shifted?</a></li>
+  <li><a href="#changes-in-2023" id="toc-changes-in-2023" class="nav-link" data-scroll-target="#changes-in-2023"><span class="header-section-number">8.7</span> Changes in 2023</a></li>
   <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">8.8</span> Summary</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/TommyJones/tidylda-guide/edit/main/chapters/08-new-documents.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/TommyJones/tidylda-guide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -549,7 +549,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>A fitted model can describe documents it was not trained on. New awards arrive every year; a model fitted once can place each of them among its topics without refitting. This chapter sets up the situation honestly, with a split by time: fit on the awards from 2019 to 2022, then predict the topics of the awards from 2023.</p>
+<p>A fitted model can describe documents it was not trained on. New awards arrive every year, and a model fitted once can place each of them among its topics without refitting. This chapter sets up the situation honestly, with a split by time. We fit on the awards from 2019 to 2022, then predict the topics of the awards from 2023.</p>
 <p>Along the way we meet <code>predict()</code>’s two methods, its three output types, what happens to words the model has never seen, and how to measure fit on held-out documents.</p>
 <section id="training-and-test-sets" class="level2" data-number="8.1">
 <h2 data-number="8.1" class="anchored" data-anchor-id="training-and-test-sets"><span class="header-section-number">8.1</span> Training and test sets</h2>
@@ -572,7 +572,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; train  test </span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  4051   949</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The training matrix goes through chapter 2’s whole pipeline, including the pruning of rare terms. The pruning decisions must come from the training data alone; that is part of what it means for the test set to be unseen. So the test matrix gets the same cleaning and tokenizing, but no pruning: it keeps every term, and <code>predict()</code> will decide what to do with terms the model doesn’t know.</p>
+<p>The training matrix goes through chapter 2’s whole pipeline, including the pruning of rare terms. The pruning decisions must come from the training data alone, because that is part of what it means for the test set to be unseen. So the test matrix gets the same cleaning and tokenizing, but no pruning. It keeps every term, and <code>predict()</code> will decide what to do with terms the model doesn’t know.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>dtm_train <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(train)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -586,7 +586,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dtm_test)</span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]   949 69993</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The model is the one <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with <code>alpha</code> and <code>eta</code> estimated from the data, fit to the training years only:</p>
+<p>The model is the one <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with <code>alpha</code> and <code>eta</code> estimated from the data, fit to the training years only.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -635,7 +635,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="unseen-words" class="level2" data-number="8.2">
 <h2 data-number="8.2" class="anchored" data-anchor-id="unseen-words"><span class="header-section-number">8.2</span> Unseen words</h2>
-<p>The model knows 10,208 terms. What share of the 2023 awards’ words are among them?</p>
+<p>The model knows 10,208 terms. We check what share of the 2023 awards’ words are among them.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>test_known <span class="ot">&lt;-</span> test_terms <span class="sc">|&gt;</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">known =</span> term <span class="sc">%in%</span> <span class="fu">colnames</span>(model<span class="sc">$</span>beta)) <span class="sc">|&gt;</span></span>
@@ -649,14 +649,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; test_known train_kept </span></span>
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  0.6086219  0.6150998</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>About 61%. That sounds low, but pruning removed the same kinds of rare terms from the training data: the training matrix keeps 62% of the training awards’ tokens. Most of what is missing is rare bigrams and one-off terms, not new subjects. <code>predict()</code> ignores unknown terms. A model cannot use evidence it has no parameters for.</p>
+<p>About 61% of them are. That sounds low, but pruning removed the same kinds of rare terms from the training data. The training matrix keeps 62% of the training awards’ tokens. Most of what is missing is rare bigrams and one-off terms rather than new subjects. <code>predict()</code> ignores unknown terms, because a model cannot use evidence it has no parameters for.</p>
 <p>Ignoring them is a real limitation when the vocabulary of a field changes, as it does over decades. <a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a> shows how <code>refit()</code> adds new terms to a model.</p>
 </section>
 <section id="two-ways-to-predict" class="level2" data-number="8.3">
 <h2 data-number="8.3" class="anchored" data-anchor-id="two-ways-to-predict"><span class="header-section-number">8.3</span> Two ways to predict</h2>
 <p><code>predict()</code> offers two methods.</p>
 <p><strong><code>method = "mh"</code></strong> runs the same Metropolis-Hastings sampler used for fitting, on the new documents, with the topics held fixed. It assigns each token of each new document to a topic, given <code>beta</code>, and averages after burn-in, just like fitting. It needs <code>iterations</code> and <code>burnin</code>.</p>
-<p><strong><code>method = "dot"</code></strong> skips sampling. For each word, <code>lambda</code> (<a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>) gives the probability of each topic given the word. The dot method averages those over the document’s words. It is nearly instant, but it treats every word independently: it cannot use the fact that a document leaning toward one topic makes that topic more likely for its ambiguous words.</p>
+<p><strong><code>method = "dot"</code></strong> skips sampling. For each word, <code>lambda</code> (<a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>) gives the probability of each topic given the word. The dot method averages those over the document’s words. It is nearly instant, but it treats every word independently. In other words, it cannot use the fact that a document leaning toward one topic makes that topic more likely for its ambiguous words.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>theta_mh <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  model,</span>
@@ -674,7 +674,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 949  50</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Prediction needs fewer iterations than fitting, because the topics are fixed and only each document’s mixture has to settle.</p>
-<p>The sampler is itself random. Run it twice on the same documents and the two sets of mixtures will differ. To see by how much, we predict the 2023 awards a second time and measure the Hellinger distance (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>) between the two runs, award by award:</p>
+<p>The sampler is itself random. Run it twice on the same documents and the two sets of mixtures will differ. To see by how much, we predict the 2023 awards a second time and measure the Hellinger distance (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>) between the two runs, award by award.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>theta_mh_again <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  model,</span>
@@ -695,7 +695,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  0.0491  0.1176  0.1525  0.1592  0.1924  0.4229</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The median award differs by about 0.15 between runs. That is the noise in a single run. More iterations after burn-in average over more samples and shrink it. It also means that the sampler, run on the training awards, would not reproduce their fitted <code>theta</code> exactly. It would differ by about this much, because it is a second, shorter run of the same inference.</p>
-<p>The dot method is not random, but it is a cruder approximation. The two methods differ most in how concentrated they make each award’s mixture:</p>
+<p>The dot method is not random, but it is a cruder approximation. The two methods differ most in how concentrated they make each award’s mixture.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"mh"</span>, <span class="st">"dot"</span>),</span>
@@ -714,7 +714,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="held-out-fit" class="level2" data-number="8.4">
 <h2 data-number="8.4" class="anchored" data-anchor-id="held-out-fit"><span class="header-section-number">8.4</span> Held-out fit</h2>
-<p>R² (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>) can be computed on any documents, given their <code>theta</code>. On the training data the model reports it with <code>calc_r2 = TRUE</code>; for the test set we compute it ourselves. The test matrix’s columns must first be put in the model’s vocabulary order, with zeros for terms that no test award uses:</p>
+<p>R² (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>) can be computed on any documents, given their <code>theta</code>. On the training data the model reports it with <code>calc_r2 = TRUE</code>. For the test set we compute it ourselves. The test matrix’s columns must first be put in the model’s vocabulary order, with zeros for terms that no test award uses.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>vocabulary <span class="ot">&lt;-</span> <span class="fu">colnames</span>(model<span class="sc">$</span>beta)</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -731,7 +731,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>)[, vocabulary]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R² compares each award’s word counts with what the model expects: its length times <code>theta</code> times <code>beta</code>. tidylda uses the <code>mvrsquared</code> package for this, which we call directly:</p>
+<p>R² compares each award’s word counts with what the model expects, which is its length times <code>theta</code> times <code>beta</code>. tidylda uses the <code>mvrsquared</code> package for this, and we call it directly.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>held_out_r2 <span class="ot">&lt;-</span> <span class="cf">function</span>(theta, dtm) {</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  mvrsquared<span class="sc">::</span><span class="fu">calc_rsquared</span>(</span>
@@ -755,13 +755,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Test (2023), mh      0.111 </span></span>
 <span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Test (2023), dot     0.0795</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The model explains nearly as much of the 2023 awards as of the awards it was trained on. A large drop would mean the topics overfit the training years, or that the new documents are about something else. With the dot method’s smeared mixtures, held-out R² is much lower. On this test, the sampler’s mixtures explain the words of new awards better than the dot method’s do.</p>
+<p>The model explains nearly as much of the 2023 awards as of the awards it was trained on. A large drop would mean the topics overfit the training years, or that the new documents are about something else. With the dot method’s more diffuse mixtures, held-out R² is much lower. On this test, the sampler’s mixtures explain the words of new awards better than the dot method’s do.</p>
 <p>Held-out R² is also a fairer way to compare models than training R², because a model cannot score well on documents it has not seen merely by having more parameters. Comparing models of different <code>k</code> on a held-out set is a good complement to the sweep in <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>.</p>
 </section>
 <section id="other-output-types" class="level2" data-number="8.5">
 <h2 data-number="8.5" class="anchored" data-anchor-id="other-output-types"><span class="header-section-number">8.5</span> Other output types</h2>
 <p><code>type = "prob"</code>, the default, returns the matrix of topic shares. Two more are available.</p>
-<p><code>type = "class"</code> returns each document’s most probable topic, for when you need one label per document:</p>
+<p><code>type = "class"</code> returns each document’s most probable topic, for when you need one label per document.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>predicted_class <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  model,</span>
@@ -778,8 +778,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; sbir000031 sbir000032 sbir000044 sbir000049 sbir000053 sbir000062 </span></span>
 <span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;          7         18         18         31         10         31</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Use it with care: as <a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a> showed, most awards mix several topics, and a single label hides that.</p>
-<p><code>type = "distribution"</code> returns draws from each document’s posterior, in the same format as <code>posterior()</code>, so that the uncertainty methods of <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> extend to new documents:</p>
+<p>Use it with care. As <a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a> showed, most awards mix several topics, and a single label hides that.</p>
+<p><code>type = "distribution"</code> returns draws from each document’s posterior, in the same format as <code>posterior()</code>, so that the uncertainty methods of <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a> extend to new documents.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  model,</span>
@@ -809,7 +809,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="documents-with-nothing-in-common" class="level2" data-number="8.6">
 <h2 data-number="8.6" class="anchored" data-anchor-id="documents-with-nothing-in-common"><span class="header-section-number">8.6</span> Documents with nothing in common</h2>
-<p>A document with no terms in the model’s vocabulary gives <code>predict()</code> nothing to go on. By default it returns zeros for every topic, with a warning:</p>
+<p>A document with no terms in the model’s vocabulary gives <code>predict()</code> nothing to go on. By default it returns zeros for every topic, with a warning.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>nonsense <span class="ot">&lt;-</span> Matrix<span class="sc">::</span><span class="fu">sparseMatrix</span>(</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">i =</span> <span class="dv">1</span>,</span>
@@ -829,10 +829,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50</span></span>
 <span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>no_common_tokens = "zero"</code> does the same with a message instead of a warning, and <code>"uniform"</code> returns 1/<code>k</code> for every topic, silently. Zeros are easier to find and filter afterward; check for them before computing averages, since a row of zeros does not sum to one.</p>
+<p><code>no_common_tokens = "zero"</code> does the same with a message instead of a warning, and <code>"uniform"</code> returns 1/<code>k</code> for every topic, silently. Zeros are easier to find and filter afterward. Check for them before computing averages, since a row of zeros does not sum to one.</p>
 </section>
-<section id="has-2023-shifted" class="level2" data-number="8.7">
-<h2 data-number="8.7" class="anchored" data-anchor-id="has-2023-shifted"><span class="header-section-number">8.7</span> Has 2023 shifted?</h2>
+<section id="changes-in-2023" class="level2" data-number="8.7">
+<h2 data-number="8.7" class="anchored" data-anchor-id="changes-in-2023"><span class="header-section-number">8.7</span> Changes in 2023</h2>
 <p>With the 2023 awards placed in the model’s topics, we can compare them with the training years. A topic whose share is very different in the new year is either a real change in the program or a sign that the model’s topics no longer fit.</p>
 <p>To compare like with like, we put the training awards through the same <code>predict()</code> call rather than using their fitted <code>theta</code>. Predicted and fitted mixtures differ by sampling noise, as the two runs above showed, and that difference should not be mistaken for change over time.</p>
 <div class="cell" data-layout-align="center">
@@ -864,7 +864,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-shift" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by current, improve, and due, the largest at about 9% to 10%, rises the most, by about 1.3 points, followed by the topic led by research, market, and team, from about 4.0% to 5.0%. The topic led by laser, quantum, and optical falls the most, from about 2.4% to 1.7%." data-fig-align="center">
+<div id="fig-shift" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by current, improve, and due, the largest at about 9% to 10%, rises the most, by about 1.3 points, followed by the topic led by research, market, and team, from about 4.0% to 5.0%. The topic led by laser, quantum, and optical falls the most, from about 2.4% to 1.7%.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-shift-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="08-new-documents_files/figure-html/fig-shift-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 50 topics as rows and two dots per row, one for the training years and one for 2023. Most topics differ by less than half a point. The topic led by current, improve, and due, the largest at about 9% to 10%, rises the most, by about 1.3 points, followed by the topic led by research, market, and team, from about 4.0% to 5.0%. The topic led by laser, quantum, and optical falls the most, from about 2.4% to 1.7%.">
@@ -876,7 +876,7 @@ Figure&nbsp;8.1: Each topic’s average share of the training awards (2019 to 20
 </div>
 </div>
 </div>
-<p>Most topics move by less than half a point between the training years and 2023. The largest gains, about a point each, are in the topic of generic proposal language and a topic about research, markets, and teams; the laser and quantum topic loses the most. A rise in the generic-language topic is a change in how the 2023 abstracts were written, not necessarily in what they were about. This model was fit to 2019 to 2022 only, so its topics are not quite the same as those in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, and its changes should not be read as the same trends. They are changes in how much of the program each topic accounts for. The topics themselves are held fixed by <code>predict()</code>, and the held-out R² says they still fit 2023 well. Over decades they would not: new subjects appear, and the language of old ones changes. Part III is about models that change with the corpus.</p>
+<p>Most topics move by less than half a point between the training years and 2023. The largest gains, about a point each, are in the topic of generic proposal language and a topic about research, markets, and teams. The laser and quantum topic loses the most. A rise in the generic-language topic is a change in how the 2023 abstracts were written, not necessarily in what they were about. This model was fit to 2019 to 2022 only, so its topics are not quite the same as those in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, and its changes should not be read as the same trends. They are changes in how much of the program each topic accounts for. The topics themselves are held fixed by <code>predict()</code>, and the held-out R² says they still fit 2023 well. Over decades I would not expect them to, because new subjects appear and the language of old ones changes. Part III is about models that change with the corpus.</p>
 </section>
 <section id="summary" class="level2" data-number="8.8">
 <h2 data-number="8.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">8.8</span> Summary</h2>
@@ -920,7 +920,7 @@ Figure&nbsp;8.1: Each topic’s average share of the training awards (2019 to 20
 </table>
 <ul>
 <li>Build the test matrix with the same cleaning as the training matrix, but make vocabulary decisions from the training data only.</li>
-<li>Prefer the sampler. The dot method smears documents across topics.</li>
+<li>Prefer the sampler. The dot method spreads each document more thinly across topics, and its held-out R² is lower.</li>
 <li><code>predict()</code> ignores terms the model has never seen. When new vocabulary matters, update the model instead, which is the subject of the next chapter.</li>
 </ul>
 

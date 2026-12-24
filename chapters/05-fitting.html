@@ -566,7 +566,7 @@ window.Quarto = {
   <li><a href="#the-model" id="toc-the-model" class="nav-link active" data-scroll-target="#the-model"><span class="header-section-number">5.1</span> The model</a></li>
   <li><a href="#what-the-sampler-does" id="toc-what-the-sampler-does" class="nav-link" data-scroll-target="#what-the-sampler-does"><span class="header-section-number">5.2</span> What the sampler does</a></li>
   <li><a href="#iterations-and-burn-in" id="toc-iterations-and-burn-in" class="nav-link" data-scroll-target="#iterations-and-burn-in"><span class="header-section-number">5.3</span> Iterations and burn-in</a></li>
-  <li><a href="#how-good-is-the-model" id="toc-how-good-is-the-model" class="nav-link" data-scroll-target="#how-good-is-the-model"><span class="header-section-number">5.4</span> How good is the model?</a>
+  <li><a href="#measuring-the-models-quality" id="toc-measuring-the-models-quality" class="nav-link" data-scroll-target="#measuring-the-models-quality"><span class="header-section-number">5.4</span> Measuring the model’s quality</a>
   <ul class="collapse">
   <li><a href="#r²" id="toc-r²" class="nav-link" data-scroll-target="#r²"><span class="header-section-number">5.4.1</span> R²</a></li>
   <li><a href="#probabilistic-coherence" id="toc-probabilistic-coherence" class="nav-link" data-scroll-target="#probabilistic-coherence"><span class="header-section-number">5.4.2</span> Probabilistic coherence</a></li>
@@ -599,10 +599,10 @@ window.Quarto = {
 </header>
 
 
-<p>Every model so far has been fitted with the same incantation: <code>iterations = 1000, burnin = 800</code>, one thread, seed 1983. This chapter opens it up. What does the sampler do with those iterations? How do you know it has done enough of them? How good is the result, and how much of it would change with a different seed?</p>
+<p>Every model so far has been fitted with the same settings, <code>iterations = 1000, burnin = 800</code>, one thread, and seed 1983. This chapter examines them. What does the sampler do with those iterations? How do you know it has done enough of them? How good is the result, and how much of it would change with a different seed?</p>
 <section id="the-model" class="level2" data-number="5.1">
 <h2 data-number="5.1" class="anchored" data-anchor-id="the-model"><span class="header-section-number">5.1</span> The model</h2>
-<p>The same three steps as before. This time we keep the fitting time, and we ask for the log likelihood at every tenth iteration with <code>calc_likelihood = 10</code>, which is the default:</p>
+<p>We use the same three steps as before. This time we keep the fitting time, and we ask for the log likelihood at every tenth iteration with <code>calc_likelihood = 10</code>, which is the default.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
@@ -639,8 +639,8 @@ window.Quarto = {
 </section>
 <section id="what-the-sampler-does" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="what-the-sampler-does"><span class="header-section-number">5.2</span> What the sampler does</h2>
-<p>LDA’s unknowns are not only <code>theta</code> and <code>beta</code>. Underneath them is an assignment of every token in the corpus to a topic: each occurrence of “battery” in each award is attributed to one topic or another. Given those assignments, estimating <code>theta</code> and <code>beta</code> is just counting. How much of each award is assigned to each topic? How much of each topic is each word?</p>
-<p>The sampler searches over assignments. It starts by assigning every token at random, then repeatedly revisits each one and proposes moving it to another topic. A move is more likely to be accepted if the token’s document already leans toward the new topic and the new topic already uses that word a lot. Over many passes, the assignments settle into a pattern where documents concentrate on a few topics and topics concentrate on a few words. That pattern is what the topics are.</p>
+<p>LDA’s unknowns are not only <code>theta</code> and <code>beta</code>. Underneath them is an assignment of every token in the corpus to a topic. Each occurrence of “battery” in each award is attributed to one topic or another. Given those assignments, estimating <code>theta</code> and <code>beta</code> is just counting. We count how much of each award is assigned to each topic, and how much of each topic is each word.</p>
+<p>The sampler searches over assignments. It starts by assigning every token at random, then repeatedly revisits each one and proposes moving it to another topic. A move is more likely to be accepted if the token’s document already leans toward the new topic and the new topic already uses that word a lot. Over many passes, the assignments settle into a pattern where documents concentrate on a few topics and topics concentrate on a few words. The topics we read are summaries of that pattern.</p>
 <p>One <strong>iteration</strong> is a pass over every token in the corpus. tidylda uses a sampler <strong>in the style of warpLDA</strong> <span class="citation" data-cites="chen2016warplda">(<a href="../references.html#ref-chen2016warplda" role="doc-biblioref">Chen et al. 2016</a>)</span>, which makes each pass cheap by alternating between a pass organized by document and a pass organized by word, and by using proposals that take constant time to draw no matter how many topics there are.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
@@ -655,18 +655,18 @@ window.Quarto = {
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>The classic LDA sampler, collapsed Gibbs sampling <span class="citation" data-cites="griffiths2004finding">(<a href="../references.html#ref-griffiths2004finding" role="doc-biblioref">Griffiths and Steyvers 2004</a>)</span>, draws each token’s new topic from its exact conditional distribution given every other assignment. Computing that distribution costs time proportional to <span class="math inline">\(k\)</span> for every token in every iteration, which becomes slow for many topics and large corpora.</p>
-<p>warpLDA replaces the exact draw with a Metropolis-Hastings step. It proposes a new topic from a distribution that is cheap to sample, either in proportion to the document’s topic counts or in proportion to the word’s topic counts, and then accepts or rejects the proposal. Each iteration costs time roughly proportional to the number of tokens, whatever <span class="math inline">\(k\)</span> is. The price is in the guarantee. Its authors frame warpLDA as a way to find a single best estimate of the topics, not as a sampler from the LDA posterior, and show that it agrees with collapsed Gibbs sampling only empirically.</p>
+<p>warpLDA replaces the exact draw with a Metropolis-Hastings step. It proposes a new topic from a distribution that is cheap to sample, either in proportion to the document’s topic counts or in proportion to the word’s topic counts, and then accepts or rejects the proposal. Each iteration costs time roughly proportional to the number of tokens, whatever <span class="math inline">\(k\)</span> is. However, warpLDA gives up a guarantee. Its authors frame warpLDA as a way to find a single best estimate of the topics, rather than as a sampler from the LDA posterior, and show that it agrees with collapsed Gibbs sampling only empirically.</p>
 <p>tidylda’s sampler keeps warpLDA’s structure and cost but changes how moves are proposed and accepted. The development version is designed to converge to the exact LDA posterior, a stronger guarantee than warpLDA makes. That result has not yet been formally written up or independently verified. What has been checked is that on simulated corpora the sampler agrees with an exact collapsed Gibbs sampler (tidylda issue <a href="https://github.com/TommyJones/tidylda/issues/85">#85</a>).</p>
-<p>Earlier versions, from 0.1.0 through December 2026, followed warpLDA more closely and converged to a slightly different distribution, in effect sampling with <code>alpha</code> and <code>eta</code> each one larger than set. Topics were fine to read, but estimated priors were biased: the magnitude of <code>eta</code> came out about 10% too large. If you have results from an older version, refit before comparing estimated priors.</p>
+<p>Earlier versions, from 0.1.0 through December 2026, followed warpLDA more closely and converged to a slightly different distribution, in effect sampling with <code>alpha</code> and <code>eta</code> each one larger than set. Topics were fine to read, but estimated priors were biased. The magnitude of <code>eta</code> came out about 10% too large. If you have results from an older version, refit before comparing estimated priors.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="iterations-and-burn-in" class="level2" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="iterations-and-burn-in"><span class="header-section-number">5.3</span> Iterations and burn-in</h2>
-<p>The sampler’s early iterations are dominated by the random start. Later iterations wander around a stable pattern. <code>burnin</code> says how many iterations to discard as the start. <code>theta</code> and <code>beta</code> are then <em>averaged</em> over every iteration after it: with <code>iterations = 1000</code> and <code>burnin = 800</code>, over the last 200.</p>
-<p>Averaging matters. Any single iteration’s assignments are one random draw, noisy at the level of individual tokens. Averaging 200 draws smooths that noise out. Without burn-in (<code>burnin = -1</code>, the default), tidylda returns estimates from the final iteration alone.</p>
-<p>To decide whether the start has really been left behind, look at the log likelihood. tidylda records two versions in <code>model$log_likelihood</code>:</p>
+<p>The sampler’s early iterations are dominated by its random initialization. Later iterations wander around a stable pattern. The <code>burnin</code> argument sets how many of the early iterations to discard. tidylda then averages <code>theta</code> and <code>beta</code> over every iteration after burn-in. For example, with <code>iterations = 1000</code> and <code>burnin = 800</code>, the estimates are an average over the last 200 iterations.</p>
+<p>Any single iteration’s assignments are one random draw, and that draw is noisy at the level of individual tokens. Averaging over 200 draws smooths out this noise. If burn-in is not set (<code>burnin = -1</code>, the default), tidylda returns estimates from the final iteration alone.</p>
+<p>To decide whether the sampler has really left its start behind, we look at the log likelihood. tidylda records two versions in <code>model$log_likelihood</code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>model<span class="sc">$</span>log_likelihood</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 101 × 3</span></span>
@@ -699,7 +699,7 @@ window.Quarto = {
 <span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="fu">trace_plot</span>(<span class="dv">0</span>) <span class="sc">+</span> <span class="fu">trace_plot</span>(<span class="dv">200</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-trace" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two line charts. On the left, the log joint rises steeply over the first hundred iterations and then flattens. On the right, zoomed in from iteration 200, it rises by about 60,000 by iteration 650, then keeps rising more slowly, by about 10,000, with fluctuations, through the burn-in line at 800 and to 1,000.">
+<div id="fig-trace" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two line charts. On the left, the log joint rises steeply over the first hundred iterations and then flattens. On the right, zoomed in from iteration 200, it rises by about 60,000 by iteration 650, then keeps rising more slowly, by about 10,000, with fluctuations, through the burn-in line at 800 and to 1,000." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-trace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="05-fitting_files/figure-html/fig-trace-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two line charts. On the left, the log joint rises steeply over the first hundred iterations and then flattens. On the right, zoomed in from iteration 200, it rises by about 60,000 by iteration 650, then keeps rising more slowly, by about 10,000, with fluctuations, through the burn-in line at 800 and to 1,000.">
@@ -711,7 +711,7 @@ Figure&nbsp;5.1: The log joint probability every tenth iteration, for all 1,000 
 </div>
 </div>
 </div>
-<p>The climb is steep for the first hundred iterations, then slow. The zoomed panel shows that it has not stopped: after 650 it is still rising, by about 10,000 on a scale of six million, faster than the iteration-to-iteration noise. This model has not quite converged. A separate run of 3,000 iterations levels off at around 2,000, with an R² of 0.125 instead of 0.121, and mean coherence of 0.146 instead of 0.150: the extra iterations change the summaries only a little. To keep the fits in this book quick, we stay with 1,000 iterations. For a published analysis, run until the trace is flat, here about 2,000, and check that the topics you report do not change.</p>
+<p>The climb is steep for the first hundred iterations, then slow. The zoomed panel shows that it has not stopped: after 650 it is still rising, by about 10,000 on a scale of six million, faster than the iteration-to-iteration noise. This model has not quite converged. A separate run of 3,000 iterations levels off at around 2,000, with an R² of 0.125 instead of 0.121, and mean coherence of 0.146 instead of 0.150. In other words, the extra iterations change the summaries only a little. To keep the fits in this book quick, we stay with 1,000 iterations. For a published analysis, I would run until the trace is flat, here about 2,000, and check that the topics I report do not change.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -722,10 +722,10 @@ Figure&nbsp;5.1: The log joint probability every tenth iteration, for all 1,000 
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Both columns depend on this model’s own assignments, so they diagnose one fit; they cannot compare two. <code>log_likelihood</code> always improves as topics are added, and <code>log_joint</code> depends on the priors. To choose <code>k</code>, see <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>.</p>
+<p>Both columns depend on this model’s own assignments, so they diagnose one fit. They cannot compare two. <code>log_likelihood</code> always improves as topics are added, and <code>log_joint</code> depends on the priors. To choose <code>k</code>, see <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>.</p>
 </div>
 </div>
-<p>How much does stopping early cost? We fit the same model with a fifth of the iterations:</p>
+<p>To see what stopping early costs, we fit the same model with a fifth of the iterations.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -752,8 +752,8 @@ Figure&nbsp;5.1: The log joint probability every tenth iteration, for all 1,000 
 <span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1        200 0.111          0.134</span></span>
 <span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2       1000 0.121          0.150</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Both measures, explained in the next section, are worse for the short run. The sampler’s iterations are cheap, but each one does less work than a Gibbs iteration, so it needs more of them. How many depends on the corpus and on <code>k</code>: more topics take longer to settle. Check the trace before trusting a run.</p>
-<p>And what does averaging buy? The same model with no burn-in uses the last iteration alone:</p>
+<p>Both measures, explained in the next section, are worse for the short run. The sampler’s iterations are cheap. However, each one does less work than a Gibbs iteration, so it needs more of them. How many depends on the corpus and on <code>k</code>, and more topics take longer to settle. So before trusting a run, we check its trace.</p>
+<p>To see what averaging adds, we fit the same model with no burn-in, so that it uses the last iteration alone.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -785,7 +785,7 @@ Figure&nbsp;5.1: The log joint probability every tenth iteration, for all 1,000 
 <span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 none (last draw)     0.118                    0.895</span></span>
 <span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 800 (average of 200) 0.121                    0.268</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The fit is a little worse, and far more word probabilities carry nothing but the prior: about nine in ten of a topic’s words in the last draw, against about a quarter averaged over 200 iterations. A word that happened to have no tokens in a topic at the final iteration gets only its prior; averaged over 200 iterations, it gets credit for every time it was there. Always set <code>burnin</code>.</p>
+<p>The fit is a little worse, and far more word probabilities carry nothing but the prior. That is true of about nine in ten of a topic’s words in the last draw, against about a quarter averaged over 200 iterations. A word that happened to have no tokens in a topic at the final iteration gets only its prior. Averaged over 200 iterations, it gets credit for every time it was there. For this reason, I set <code>burnin</code> on every model I intend to read.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -803,21 +803,21 @@ Figure&nbsp;5.1: The log joint probability every tenth iteration, for all 1,000 
 </div>
 </div>
 </section>
-<section id="how-good-is-the-model" class="level2" data-number="5.4">
-<h2 data-number="5.4" class="anchored" data-anchor-id="how-good-is-the-model"><span class="header-section-number">5.4</span> How good is the model?</h2>
+<section id="measuring-the-models-quality" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="measuring-the-models-quality"><span class="header-section-number">5.4</span> Measuring the model’s quality</h2>
 <p>tidylda reports two measures of quality, one for the model as a whole and one per topic.</p>
 <section id="r²" class="level3" data-number="5.4.1">
 <h3 data-number="5.4.1" class="anchored" data-anchor-id="r²"><span class="header-section-number">5.4.1</span> R²</h3>
-<p><strong>R²</strong> is the familiar coefficient of determination, generalized to many outcomes at once <span class="citation" data-cites="jones2019rsquared">(<a href="../references.html#ref-jones2019rsquared" role="doc-biblioref">Jones 2019</a>)</span>. The outcome is the document-term matrix. The model’s prediction for a document is its length times <code>theta</code> times <code>beta</code>: the number of times we expect each word to appear. R² is the share of the variation in word counts across documents that the prediction accounts for. <code>calc_r2 = TRUE</code> computes it:</p>
+<p><strong>R²</strong> is the familiar coefficient of determination, generalized to many outcomes at once <span class="citation" data-cites="jones2019rsquared">(<a href="../references.html#ref-jones2019rsquared" role="doc-biblioref">Jones 2019</a>)</span>. The outcome is the document-term matrix. The model’s prediction for a document is its length times <code>theta</code> times <code>beta</code>, which gives the number of times we expect each word to appear. R² is the share of the variation in word counts across documents that the prediction accounts for. <code>calc_r2 = TRUE</code> computes it.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>model<span class="sc">$</span>r2</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.1212004</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Our model’s R² is 0.121. R² for a topic model behaves like R² in regression: the more variance in the data, the lower R² will be for a model of any given quality. Short documents, for example, have noisier word counts and tend to give lower R². So an R² on its own says little. Also like regression, R² is most useful for comparing models fit to the same data, such as the same document-term matrix with different <code>k</code> or different priors. Failing that, compare models within the same domain, such as the same corpus prepared in different ways.</p>
+<p>Our model’s R² is 0.121. R² for a topic model behaves like R² in regression. The more variance in the data, the lower R² will be for a model of any given quality. Short documents, for example, have noisier word counts and tend to give lower R². So an R² on its own says little. Also like regression, R² is most useful for comparing models fit to the same data, such as the same document-term matrix with different <code>k</code> or different priors. Failing that, compare models within the same domain, such as the same corpus prepared in different ways.</p>
 </section>
 <section id="probabilistic-coherence" class="level3" data-number="5.4.2">
 <h3 data-number="5.4.2" class="anchored" data-anchor-id="probabilistic-coherence"><span class="header-section-number">5.4.2</span> Probabilistic coherence</h3>
-<p><strong>Coherence</strong> scores a topic by whether its top words actually appear together in documents. tidylda uses <em>probabilistic coherence</em>. For each pair of a topic’s top five words, it asks how much more likely the second word is to appear in a document that contains the first, compared to any document. Words that appear together more than chance score positive; unrelated words score zero. The score is in <code>model$summary</code>:</p>
+<p><strong>Coherence</strong> scores a topic by whether its top words actually appear together in documents. tidylda uses <em>probabilistic coherence</em>. For each pair of a topic’s top five words, it asks how much more likely the second word is to appear in a document that contains the first, compared to any document. Words that appear together more often than chance score positive, and unrelated words score zero. The score is in <code>model$summary</code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>model<span class="sc">$</span>summary</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 50 × 4</span></span>
@@ -851,12 +851,12 @@ Figure&nbsp;5.1: The log joint probability every tenth iteration, for all 1,000 
 <p><span class="math display">\[
 P(x_j \mid x_i) - P(x_j),
 \]</span></p>
-<p>the share of documents containing <span class="math inline">\(x_i\)</span> that also contain <span class="math inline">\(x_j\)</span>, minus the share of all documents that contain <span class="math inline">\(x_j\)</span>. A value of zero is statistical independence. tidylda uses <span class="math inline">\(M = 5\)</span>; <code>calc_prob_coherence()</code> computes it for other values of <code>m</code> or for a different corpus.</p>
+<p>the share of documents containing <span class="math inline">\(x_i\)</span> that also contain <span class="math inline">\(x_j\)</span>, minus the share of all documents that contain <span class="math inline">\(x_j\)</span>. A value of zero is statistical independence. tidylda uses <span class="math inline">\(M = 5\)</span>, and <code>calc_prob_coherence()</code> computes it for other values of <code>m</code> or for a different corpus.</p>
 <p>The usual coherence measures <span class="citation" data-cites="mimno2011coherence">(<a href="../references.html#ref-mimno2011coherence" role="doc-biblioref">Mimno et al. 2011</a>)</span> use the log of a ratio of co-occurrence counts. Those reward frequent words that appear together because they appear everywhere, such as “research” and “development”. Subtracting the baseline <span class="math inline">\(P(x_j)\)</span> removes that.</p>
 </div>
 </div>
 </div>
-<p>Coherence and prevalence together give a map of a model’s topics:</p>
+<p>Coherence and prevalence together give a map of a model’s topics.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>model<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(topic_labels, <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
@@ -867,7 +867,7 @@ P(x_j \mid x_i) - P(x_j),
 <span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Prevalence"</span>, <span class="at">y =</span> <span class="st">"Probabilistic coherence"</span>) <span class="sc">+</span></span>
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-quality" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A scatter plot of 50 labeled topics. Prevalence runs from about 1% to 4%, and half the topics have coherence between 0.09 and 0.18. AI and robotics, drugs and clinical trials, cancer, patient care, machine learning, and Air Force missions have the highest coherence, above 0.3. Protection and equipment is the lowest, under 0.04, and undersea systems, wearable devices, chemical analysis, and engineering and testing are under 0.07.">
+<div id="fig-quality" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A scatter plot of 50 labeled topics. Prevalence runs from about 1% to 4%, and half the topics have coherence between 0.09 and 0.18. AI and robotics, drugs and clinical trials, cancer, patient care, machine learning, and Air Force missions have the highest coherence, above 0.3. Protection and equipment is the lowest, under 0.04, and undersea systems, wearable devices, chemical analysis, and engineering and testing are under 0.07." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-quality-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="05-fitting_files/figure-html/fig-quality-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A scatter plot of 50 labeled topics. Prevalence runs from about 1% to 4%, and half the topics have coherence between 0.09 and 0.18. AI and robotics, drugs and clinical trials, cancer, patient care, machine learning, and Air Force missions have the highest coherence, above 0.3. Protection and equipment is the lowest, under 0.04, and undersea systems, wearable devices, chemical analysis, and engineering and testing are under 0.07.">
@@ -879,12 +879,12 @@ Figure&nbsp;5.2: Each topic’s coherence against its prevalence.
 </div>
 </div>
 </div>
-<p>The least coherent topics are broad ones. Engineering and testing, and protection and equipment, have top words such as <em>design</em>, <em>testing</em>, <em>solution</em>, and <em>time</em> that are spread across every kind of award. The most coherent have tight vocabularies, such as AI and robotics, and drugs and clinical trials, or top words that occur together by construction, such as <em>air</em>, <em>force</em>, and <em>air force</em>. Coherence is useful for spotting weak topics. It is not a substitute for reading them.</p>
+<p>The least coherent topics are broad ones. Engineering and testing, and protection and equipment, have top words such as <em>design</em>, <em>testing</em>, <em>solution</em>, and <em>time</em> that are spread across every kind of award. The most coherent have tight vocabularies, such as AI and robotics, and drugs and clinical trials, or top words that occur together by construction, such as <em>air</em>, <em>force</em>, and <em>air force</em>. Coherence is useful for spotting weak topics, but we still have to read the topics to know what they are about.</p>
 </section>
 </section>
 <section id="seeds-and-reproducibility" class="level2" data-number="5.5">
 <h2 data-number="5.5" class="anchored" data-anchor-id="seeds-and-reproducibility"><span class="header-section-number">5.5</span> Seeds and reproducibility</h2>
-<p>The sampler is random, so its result depends on the seed. Set one with <code>set.seed()</code> before every fit you intend to report. The same seed on the same data and settings gives exactly the same model, and that includes the number of threads:</p>
+<p>The sampler is random, so its result depends on the seed. Set one with <code>set.seed()</code> before every fit you intend to report. The same seed on the same data and settings gives exactly the same model, whatever the number of threads.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -906,8 +906,8 @@ Figure&nbsp;5.2: Each topic’s coherence against its prevalence.
 <span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(threaded_model<span class="sc">$</span>theta, model<span class="sc">$</span>theta)</span>
 <span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On my machine, four threads took 18 seconds, against 43 for one. tidylda defaults to one thread so that it never takes cores you did not ask for, which matters when you fit many models in parallel yourself. From here on, the guide uses four.</p>
-<p>A <em>different</em> seed gives a different model. How different? We fit two more, and for each topic in our model, find its closest topic in each of the others by Hellinger distance (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>):</p>
+<p>On my machine, four threads took 18 seconds, against 43 for one. tidylda defaults to one thread so that it never takes cores you did not ask for. That avoids competing for cores when you fit many models in parallel yourself. From here on, the guide uses four.</p>
+<p>A <em>different</em> seed gives a different model. To see how different, we fit two more. For each topic in our model, we find its closest topic in each of the others by Hellinger distance (<a href="04-clustering.html" class="quarto-xref"><span>Chapter 4</span></a>).</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>other_seeds <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -958,7 +958,7 @@ Figure&nbsp;5.2: Each topic’s coherence against its prevalence.
 <span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Hellinger distance to closest topic"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="st">"Seed"</span>) <span class="sc">+</span></span>
 <span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-seeds" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A dot plot with 50 topics as rows and two dots per row, one per seed. Simulation and modeling, manufacturing, Air Force missions, and space have close matches in both other models, with distances between 0.20 and 0.25. Software platforms, chemical analysis, and hardware for harsh environments have their closest matches beyond 0.57 in both. Radiation and detectors, infectious disease, and diagnostics match closely in one model and less well in the other. Every dot is to the left of the dashed line near 0.67 except the two for protection and equipment, which are just to its right.">
+<div id="fig-seeds" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A dot plot with 50 topics as rows and two dots per row, one per seed. Simulation and modeling, manufacturing, Air Force missions, and space have close matches in both other models, with distances between 0.20 and 0.25. Software platforms, chemical analysis, and hardware for harsh environments have their closest matches beyond 0.57 in both. Radiation and detectors, infectious disease, and diagnostics match closely in one model and less well in the other. Every dot is to the left of the dashed line near 0.67 except the two for protection and equipment, which are just to its right." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-seeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="05-fitting_files/figure-html/fig-seeds-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="A dot plot with 50 topics as rows and two dots per row, one per seed. Simulation and modeling, manufacturing, Air Force missions, and space have close matches in both other models, with distances between 0.20 and 0.25. Software platforms, chemical analysis, and hardware for harsh environments have their closest matches beyond 0.57 in both. Radiation and detectors, infectious disease, and diagnostics match closely in one model and less well in the other. Every dot is to the left of the dashed line near 0.67 except the two for protection and equipment, which are just to its right.">
@@ -970,8 +970,8 @@ Figure&nbsp;5.3: For each topic, the Hellinger distance to its closest topic in 
 </div>
 </div>
 </div>
-<p>All but one topic has a match in both other models that is closer than the two most similar distinct topics within one model. The exception is protection and equipment, which is also the least coherent topic in the model. The matches vary a lot. Topics with a distinctive vocabulary, such as simulation and modeling, manufacturing, Air Force missions, and space, reappear nearly unchanged. Broad topics such as software platforms and hardware for harsh environments shift, because there are many roughly equally good ways to divide the generic parts of the corpus. And some topics, such as radiation and detectors, or infectious disease, reappear closely in one model but are divided differently in the other.</p>
-<p>This has two consequences for research. Report the seed, so others can reproduce your model exactly. And before drawing a conclusion from a particular topic, check that it survives a different seed. <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> uses stability across seeds as one criterion for choosing <code>k</code>.</p>
+<p>All but one topic has a match in both other models that is closer than the two most similar distinct topics within one model. The exception is protection and equipment, which is also the least coherent topic in the model. The matches vary a lot. Topics with a distinctive vocabulary, such as simulation and modeling, manufacturing, Air Force missions, and space, reappear nearly unchanged. Broad topics such as software platforms and hardware for harsh environments shift, because there are many roughly equally good ways to divide the generic parts of the corpus. Finally, some topics, such as radiation and detectors, or infectious disease, reappear closely in one model but are divided differently in the other.</p>
+<p>This has two consequences for research. First, report the seed, so others can reproduce your model exactly. Second, before drawing a conclusion from a particular topic, check that it survives a different seed. <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> uses stability across seeds as one criterion for choosing <code>k</code>.</p>
 </section>
 <section id="summary" class="level2" data-number="5.6">
 <h2 data-number="5.6" class="anchored" data-anchor-id="summary"><span class="header-section-number">5.6</span> Summary</h2>

@@ -569,11 +569,11 @@ div.csl-indent {
 </header>
 
 
-<p>A topic model always produces topics. Give it a corpus and a <code>k</code>, and it returns <code>k</code> distributions over words, whether or not they correspond to anything a reader would recognize. Everything in Parts II and III helps make better topics; none of it shows that a topic <em>measures</em> what its label says. That takes people.</p>
-<p>This chapter covers the human side of a topic model study: checks that people can do to validate topics, and what to write down so that others can judge and reproduce the work.</p>
+<p>A topic model always produces topics. Give it a corpus and a <code>k</code>, and it returns <code>k</code> distributions over words, whether or not they correspond to anything a reader would recognize. Everything in Parts II and III helps make better topics. However, none of it shows that a topic <em>measures</em> what its label says. Showing that requires judgments from people.</p>
+<p>This chapter covers the human side of a topic model study. It describes checks that people can do to validate topics, and what to write down so that others can judge and reproduce the work.</p>
 <section id="the-model" class="level2" data-number="13.1">
 <h2 data-number="13.1" class="anchored" data-anchor-id="the-model"><span class="header-section-number">13.1</span> The model</h2>
-<p>The model <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with estimated priors, and its labels:</p>
+<p>We use the model <a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a> settled on, 50 topics with estimated priors, and its labels.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
@@ -607,7 +607,7 @@ div.csl-indent {
 </section>
 <section id="what-validation-means" class="level2" data-number="13.2">
 <h2 data-number="13.2" class="anchored" data-anchor-id="what-validation-means"><span class="header-section-number">13.2</span> What validation means</h2>
-<p>Three questions, increasingly demanding <span class="citation" data-cites="ying2022topics">(<a href="../references.html#ref-ying2022topics" role="doc-biblioref">Ying et al. 2022</a>)</span>:</p>
+<p>Validation asks three questions, each more demanding than the last <span class="citation" data-cites="ying2022topics">(<a href="../references.html#ref-ying2022topics" role="doc-biblioref">Ying et al. 2022</a>)</span>.</p>
 <ol type="1">
 <li><strong>Are the topics coherent?</strong> Does each topic’s vocabulary hang together, so that a person can tell which words belong?</li>
 <li><strong>Do the labels fit?</strong> Does a topic’s label describe what the topic picks out, as judged by people who did not write the label?</li>
@@ -617,8 +617,8 @@ div.csl-indent {
 </section>
 <section id="word-intrusion" class="level2" data-number="13.3">
 <h2 data-number="13.3" class="anchored" data-anchor-id="word-intrusion"><span class="header-section-number">13.3</span> Word intrusion</h2>
-<p>The classic test of coherence <span class="citation" data-cites="chang2009reading">(<a href="../references.html#ref-chang2009reading" role="doc-biblioref">Chang et al. 2009</a>)</span>. Show a rater a topic’s top words with one <em>intruder</em>: a word that is probable in some other topic but improbable in this one. If the topic is coherent, the intruder stands out, and raters find it. If raters cannot find the intruder more often than by chance, the topic’s words do not form a recognizable group.</p>
-<p>Building the tasks takes a few lines:</p>
+<p>Word intrusion is the classic human test of coherence <span class="citation" data-cites="chang2009reading">(<a href="../references.html#ref-chang2009reading" role="doc-biblioref">Chang et al. 2009</a>)</span>. A rater sees a topic’s top words with one <em>intruder</em>, a word that is probable in some other topic but improbable in this one. If the topic is coherent, the intruder stands out, and raters find it. If raters cannot find the intruder more often than by chance, the topic’s words do not form a recognizable group.</p>
+<p>Building the tasks takes a few lines of code.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>make_word_intrusion <span class="ot">&lt;-</span> <span class="cf">function</span>(model, <span class="at">n_words =</span> <span class="dv">5</span>) {</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  beta <span class="ot">&lt;-</span> <span class="fu">tidy</span>(model, <span class="at">matrix =</span> <span class="st">"beta"</span>)</span>
@@ -665,7 +665,7 @@ div.csl-indent {
 <span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5     5 tool, analysis, information, care, platform, data               care    </span></span>
 <span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 6     6 nasa, unmanned, missions, space, lunar, spacecraft              unmanned</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>words</code> column goes to the raters, shuffled and without the topic number; the <code>intruder</code> column is the answer key. A topic’s <strong>model precision</strong> is the share of raters who chose the intruder. With six words, chance is one in six.</p>
+<p>The <code>words</code> column goes to the raters, shuffled and without the topic number. The <code>intruder</code> column is the answer key. A topic’s <strong>model precision</strong> is the share of raters who chose the intruder. With six words, chance is one in six.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Each rater's responses: one row per task, with the word they chose</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>responses <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"word-intrusion-responses.csv"</span>)</span>
@@ -678,7 +678,7 @@ div.csl-indent {
 </section>
 <section id="topic-intrusion" class="level2" data-number="13.4">
 <h2 data-number="13.4" class="anchored" data-anchor-id="topic-intrusion"><span class="header-section-number">13.4</span> Topic intrusion</h2>
-<p>The same idea for documents. Show a rater a document and four topics, each summarized by its top words: three topics the document actually uses, and one it does not. A rater who reads the document should be able to spot the topic that does not belong. This checks <code>theta</code>: whether the topics the model assigns to a document are the ones a reader sees in it.</p>
+<p>Topic intrusion applies the same idea to documents. A rater sees a document and four topics, each summarized by its top words. Three are topics the document actually uses, and one is a topic it does not use. A rater who reads the document should be able to spot the topic that does not belong. This checks <code>theta</code>, meaning whether the topics the model assigns to a document are the ones a reader sees in it.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>make_topic_intrusion <span class="ot">&lt;-</span> <span class="cf">function</span>(model, documents, <span class="at">n_tasks =</span> <span class="dv">20</span>) {</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  topic_words <span class="ot">&lt;-</span> model<span class="sc">$</span>summary <span class="sc">|&gt;</span></span>
@@ -721,21 +721,21 @@ div.csl-indent {
 </section>
 <section id="validating-labels-and-measurement" class="level2" data-number="13.5">
 <h2 data-number="13.5" class="anchored" data-anchor-id="validating-labels-and-measurement"><span class="header-section-number">13.5</span> Validating labels and measurement</h2>
-<p>Intrusion tasks check that topics are recognizable. They do not check that a topic measures the concept a study needs. <span class="citation" data-cites="ying2022topics">Ying et al. (<a href="../references.html#ref-ying2022topics" role="doc-biblioref">2022</a>)</span> propose tasks for that, including <strong>label validation</strong>: raters see a document’s top topics, with labels, and choose the label that fits the document best. If the label the analyst wrote is the one raters choose, the label carries meaning beyond the analyst’s interpretation.</p>
-<p>When a topic is used as a measurement, as in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, a stronger check compares it with an independent measure. For SBIR, an award’s agency, or a program officer’s own categories, could serve. The question is not whether they agree perfectly, but whether the topic tracks the concept where it should and not where it should not.</p>
+<p>Intrusion tasks check that topics are recognizable. They do not check that a topic measures the concept a study needs. <span class="citation" data-cites="ying2022topics">Ying et al. (<a href="../references.html#ref-ying2022topics" role="doc-biblioref">2022</a>)</span> propose tasks for that, including <strong>label validation</strong>. Raters see a document’s top topics, with labels, and choose the label that fits the document best. If the label the analyst wrote is the one raters choose, the label carries meaning beyond the analyst’s interpretation.</p>
+<p>When a topic is used as a measurement, as in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, a stronger check compares it with an independent measure. For SBIR, an award’s agency, or a program officer’s own categories, could serve. They do not need to agree perfectly. The topic should track the concept where it should and not where it should not.</p>
 </section>
 <section id="practical-advice" class="level2" data-number="13.6">
 <h2 data-number="13.6" class="anchored" data-anchor-id="practical-advice"><span class="header-section-number">13.6</span> Practical advice</h2>
 <ul>
-<li><strong>Use people who did not build the model.</strong> The analyst’s labels are a hypothesis; validation tests it.</li>
-<li><strong>Sample enough.</strong> A few raters per task and at least a few tasks per topic. Crowdsourcing platforms make this cheap <span class="citation" data-cites="ying2022topics">(<a href="../references.html#ref-ying2022topics" role="doc-biblioref">Ying et al. 2022</a>)</span>.</li>
+<li><strong>Use people who did not build the model.</strong> The analyst’s labels are a hypothesis, and validation tests it.</li>
+<li><strong>Sample enough.</strong> Use a few raters per task and at least a few tasks per topic. Crowdsourcing platforms make this cheap <span class="citation" data-cites="ying2022topics">(<a href="../references.html#ref-ying2022topics" role="doc-biblioref">Ying et al. 2022</a>)</span>.</li>
 <li><strong>Validate the topics you report.</strong> A study that uses five of fifty topics needs strong evidence about those five.</li>
-<li><strong>Read documents.</strong> Exemplars (<a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>) are the fastest check of all, and they catch problems no statistic will, such as a topic that is really boilerplate.</li>
+<li><strong>Read documents.</strong> Exemplars (<a href="03-reading.html" class="quarto-xref"><span>Chapter 3</span></a>) are the fastest check of all. They show what a statistic cannot, such as whether a coherent topic is a research subject or boilerplate.</li>
 </ul>
 </section>
 <section id="what-to-report" class="level2" data-number="13.7">
 <h2 data-number="13.7" class="anchored" data-anchor-id="what-to-report"><span class="header-section-number">13.7</span> What to report</h2>
-<p>A topic model study involves many choices, and each one changes the topics. <span class="citation" data-cites="maier2018lda">Maier et al. (<a href="../references.html#ref-maier2018lda" role="doc-biblioref">2018</a>)</span> lay out a checklist for communication research that applies equally here. For a tidylda study, report:</p>
+<p>A topic model study involves many choices, and each one changes the topics. <span class="citation" data-cites="maier2018lda">Maier et al. (<a href="../references.html#ref-maier2018lda" role="doc-biblioref">2018</a>)</span> lay out a checklist for communication research that applies equally here. For a tidylda study, I would report the following.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -782,7 +782,7 @@ div.csl-indent {
 </tr>
 </tbody>
 </table>
-<p>Most of the model’s part can be taken from the model itself:</p>
+<p>Most of the model’s part can be taken from the model itself.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">glance</span>(model)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 5</span></span>
@@ -807,7 +807,7 @@ div.csl-indent {
 </section>
 <section id="saving-and-sharing-a-model" class="level2" data-number="13.8">
 <h2 data-number="13.8" class="anchored" data-anchor-id="saving-and-sharing-a-model"><span class="header-section-number">13.8</span> Saving and sharing a model</h2>
-<p>A fitted model is an ordinary R object. Save it with <code>saveRDS()</code> or <code>readr::write_rds()</code>:</p>
+<p>A fitted model is an ordinary R object. Save it with <code>saveRDS()</code> or <code>readr::write_rds()</code>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(model), <span class="at">units =</span> <span class="st">"MB"</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "19.8 Mb"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -818,9 +818,9 @@ div.csl-indent {
 <h2 data-number="13.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">13.9</span> Summary</h2>
 <ul>
 <li>Topics are hypotheses about the corpus. Validation tests them with people.</li>
-<li>Word intrusion checks topics’ vocabularies; topic intrusion checks their assignment to documents; label validation checks the labels.</li>
+<li>Word intrusion checks topics’ vocabularies. Topic intrusion checks their assignment to documents. Label validation checks the labels.</li>
 <li>Report every choice from corpus to labels, and the seed.</li>
-<li>Save the full model object; its counts are what make it updatable.</li>
+<li>Save the full model object, because its counts are what make it updatable.</li>
 </ul>
 
 

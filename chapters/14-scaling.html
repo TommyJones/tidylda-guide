@@ -582,7 +582,7 @@ div.csl-indent {
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/helpers.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The matrix is built exactly as in chapter 2, from the full snapshot of awards that <code>load_sbir(sample = FALSE)</code> downloads:</p>
+<p>The matrix is built exactly as in chapter 2, from the full snapshot of awards that <code>load_sbir(sample = FALSE)</code> downloads.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sbir <span class="ot">&lt;-</span> <span class="fu">load_sbir</span>(<span class="at">sample =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(award_year <span class="sc">&gt;=</span> <span class="dv">2013</span>)</span>
@@ -598,7 +598,7 @@ div.csl-indent {
 </section>
 <section id="threads" class="level2" data-number="14.2">
 <h2 data-number="14.2" class="anchored" data-anchor-id="threads"><span class="header-section-number">14.2</span> Threads</h2>
-<p>How does fitting time change with the number of threads? The script times 100 iterations of a 50-topic model at 1 to 16 threads:</p>
+<p>To see how fitting time changes with the number of threads, the script times 100 iterations of a 50-topic model at 1 to 16 threads.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>time_fit <span class="ot">&lt;-</span> <span class="cf">function</span>(k, threads) {</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  seconds <span class="ot">&lt;-</span> <span class="fu">system.time</span>(</span>
@@ -663,8 +663,8 @@ Figure&nbsp;14.1: Left: seconds for 100 iterations of a 50-topic model on all aw
 <p>More threads help, with diminishing returns. On my machine, 16 threads are about 2.7 times as fast as one, not sixteen, and most of the gain comes from the first four. Part of each fit is serial, such as preparing the data, building count matrices, and computing the outputs, and threads cannot speed that part up.</p>
 <p>Results are identical at any number of threads (<a href="05-fitting.html" class="quarto-xref"><span>Chapter 5</span></a>), so thread count is purely a matter of time. Two rules of thumb follow.</p>
 <ul>
-<li><strong>One big model:</strong> use most of the machine’s cores.</li>
-<li><strong>Many models,</strong> as in a sweep over <code>k</code> or seeds: run several at once, each with a few threads. Separate models parallelize well, and a fit never takes more threads than it was given, which is why <code>threads</code> defaults to 1.</li>
+<li><strong>One big model.</strong> Use most of the machine’s cores.</li>
+<li><strong>Many models,</strong> as in a sweep over <code>k</code> or seeds. Run several at once, each with a few threads. Separate models parallelize well, and a fit never takes more threads than it was given, which is why <code>threads</code> defaults to 1.</li>
 </ul>
 <p>There is a catch on Linux. tidylda’s threads come from the RcppThread package, which pins its first thread to the first core the process may use, its second thread to the second core, and so on. Each model alone does this correctly. But two R processes that both start four threads both pin them to cores 0 to 3, and they share those four cores while the rest of the machine sits idle. I ran into this here. My first attempt at the sweep below ran six models at once with four threads each, and after an hour all 24 threads were sharing 4 of my 24 cores.</p>
 <p>The fix is to give each process its own cores before it fits. From the shell, <code>taskset</code> does this. Inside R, each worker can call <code>taskset</code> on itself, and the threads it starts afterward stay on its cores. On macOS and Windows the threads are not pinned, so the <code>taskset</code> line is unnecessary and does not work there.</p>
@@ -696,7 +696,7 @@ Figure&nbsp;14.1: Left: seconds for 100 iterations of a 50-topic model on all aw
 </section>
 <section id="topics-time-and-memory" class="level2" data-number="14.3">
 <h2 data-number="14.3" class="anchored" data-anchor-id="topics-time-and-memory"><span class="header-section-number">14.3</span> Topics, time, and memory</h2>
-<p>The script also times 100 iterations at 8 threads for <code>k</code> from 25 to 500, and records the size of each model:</p>
+<p>The script also times 100 iterations at 8 threads for <code>k</code> from 25 to 500, and records the size of each model.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -949,7 +949,7 @@ Figure&nbsp;14.6: The share of topics with a match closer than 0.5 in the other 
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>working_k <span class="ot">&lt;-</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The analysis that follows needs some <code>k</code>, so I use 100 topics. This is a working choice, not the answer to the puzzle. By coherence, the corpus appears to support up to about 400 topics. I chose fewer mainly for stability, which falls steadily as topics are added. Each added topic also raises R² a little less than the one before. At 100 topics, about 70% of topics reappear with the other seed. That matters because the next section reports totals for individual topics, and a total is easier to trust for a topic that a different seed would also find. A study that needs finer topics could reasonably use several hundred.</p>
+<p>The analysis that follows needs some <code>k</code>, so I use 100 topics. This is a working choice, not the answer to the puzzle. By coherence, the corpus appears to support up to about 400 topics. I chose fewer mainly for stability, which falls steadily as topics are added. Each added topic also raises R² a little less than the one before. At 100 topics, about 70% of topics reappear with the other seed. Stability is important here because the next section reports totals for individual topics, and a total is easier to trust for a topic that a different seed would also find. A study that needs finer topics could reasonably use several hundred.</p>
 </section>
 </section>
 <section id="dollars-by-topic-program-wide" class="level2" data-number="14.6">
@@ -991,7 +991,7 @@ Figure&nbsp;14.7: Estimated dollars by topic for the 25 largest of 100 topics, a
 </div>
 </div>
 <p>The awards total $34.4 billion. Spending is spread widely across topics. The largest topic takes 3.1% of the dollars, the largest ten take 21%, and the largest 25 take 43%. Drug development, the Air Force, radio frequency and antennas, and clinical care are near the top. So are topics of general engineering language, such as design and testing, data and analysis, and systems and control. As in <a href="07-metadata.html" class="quarto-xref"><span>Chapter 7</span></a>, these are dollars <em>described as being about</em> each topic, under the assumption that language is proportional to money, and generic language takes its share.</p>
-<p>How much would these totals change with another seed? Each topic in the first seed’s model has a closest match in the second seed’s model, and the sweep saved both models’ dollars. <a href="#fig-dollars-seeds" class="quarto-xref">Figure&nbsp;<span>14.8</span></a> compares them.</p>
+<p>These totals could change with another seed. Each topic in the first seed’s model has a closest match in the second seed’s model, and the sweep saved both models’ dollars. <a href="#fig-dollars-seeds" class="quarto-xref">Figure&nbsp;<span>14.8</span></a> compares them.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>seed_dollars <span class="ot">&lt;-</span> sweep<span class="sc">$</span>topics <span class="sc">|&gt;</span></span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(k <span class="sc">==</span> working_k, seed <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
@@ -1037,7 +1037,7 @@ Figure&nbsp;14.8: Estimated dollars for each topic in the first seed’s 100-top
 </section>
 <section id="how-tidylda-compares" class="level2" data-number="14.7">
 <h2 data-number="14.7" class="anchored" data-anchor-id="how-tidylda-compares"><span class="header-section-number">14.7</span> How tidylda compares</h2>
-<p>tidylda is fast by the standards of LDA software. In a benchmark of twelve implementations in R, Python, and Java, run by tidylda’s author on identical data and settings, it was the fastest, both single-threaded and multithreaded, and the only one whose results did not change with the number of threads. Quality, measured by coherence and R², was about the same across most implementations (<a href="https://github.com/TommyJones/lda-benchmarks">lda-benchmarks</a>).</p>
+<p>tidylda is fast by the standards of LDA software. I ran a benchmark of twelve implementations in R, Python, and Java on identical data and settings. tidylda was the fastest, both single-threaded and multithreaded, and the only one whose results did not change with the number of threads. Quality, measured by coherence and R², was about the same across most implementations (<a href="https://github.com/TommyJones/lda-benchmarks">lda-benchmarks</a>).</p>
 </section>
 <section id="summary" class="level2" data-number="14.8">
 <h2 data-number="14.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">14.8</span> Summary</h2>

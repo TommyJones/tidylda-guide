@@ -537,7 +537,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="other-functions" class="level2" data-number="E.4">
 <h2 data-number="E.4" class="anchored" data-anchor-id="other-functions"><span class="header-section-number">E.4</span> Other functions</h2>
-<p><strong><code>posterior()</code> fails with an error about <code>which</code>.</strong> <code>which</code> is required: it names the documents (for <code>theta</code>) or topics (for <code>beta</code>) to draw for.</p>
+<p><strong><code>posterior()</code> fails with an error about <code>which</code>.</strong> <code>which</code> is required. It names the documents (for <code>theta</code>) or topics (for <code>beta</code>) to draw for.</p>
 <p><strong><code>calc_prob_coherence()</code> complains about vocabulary.</strong> <code>beta</code> and the document-term matrix must have the same terms, in name. Subset the matrix to <code>colnames(beta)</code> first.</p>
 <p><strong>R² is not comparable between two models.</strong> R² depends on the document-term matrix. Compare models only on the same documents and the same vocabulary (<a href="../chapters/12-pretrain.html" class="quarto-xref"><span>Chapter 12</span></a>).</p>
 

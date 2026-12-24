@@ -578,8 +578,8 @@ window.Quarto = {
 \]</span></p>
 <p>It has the shape of the old topic, <span class="math inline">\(\hat{\boldsymbol\beta}_k\)</span>, and a total of <span class="math inline">\(a\)</span> times the old topic’s tokens plus its old prior. Then:</p>
 <ul>
-<li><span class="math inline">\(a = 1\)</span> treats the base model’s data as if it were part of the new data.</li>
-<li><span class="math inline">\(a &lt; 1\)</span> discounts the old data: each old token counts for <span class="math inline">\(a\)</span> new ones.</li>
+<li><span class="math inline">\(a = 1\)</span> counts each old token as much as each new one. It is not quite a joint fit, because the old documents’ topic assignments stay fixed inside the prior.</li>
+<li><span class="math inline">\(a &lt; 1\)</span> discounts the old data, so each old token counts for <span class="math inline">\(a\)</span> new ones.</li>
 <li><span class="math inline">\(a &gt; 1\)</span> counts old tokens for more than new ones.</li>
 <li>$a = $ <code>NA</code> uses the base model’s <code>eta</code> unchanged. Only the starting point of the sampler carries over, so topics can move freely (<a href="../chapters/09-refit.html" class="quarto-xref"><span>Chapter 9</span></a>).</li>
 </ul>
@@ -595,20 +595,20 @@ S_t = a\,(n + S_{t-1}) = a n + a^2 n + \dots + a^t n + a^t S_0.
 <p><span class="math display">\[
 S_\infty = \frac{a}{1-a}\, n,
 \]</span></p>
-<p>a fixed-size memory in which the data from <span class="math inline">\(j\)</span> years ago count with weight <span class="math inline">\(a^j\)</span>. The effective memory is <span class="math inline">\(a/(1-a)\)</span> years of data: 4 years at <span class="math inline">\(a = 0.8\)</span>, two-thirds of a year at <span class="math inline">\(a = 0.4\)</span>, and 9 years at <span class="math inline">\(a = 0.9\)</span>. For <span class="math inline">\(a \ge 1\)</span> the sum diverges: the prior keeps growing, each new year becomes a smaller fraction of it, and the topics eventually stop moving. <a href="../chapters/10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a> shows this at <span class="math inline">\(a = 1.2\)</span>.</p>
+<p>a fixed-size memory in which the data from <span class="math inline">\(j\)</span> years ago count with weight <span class="math inline">\(a^j\)</span>. The effective memory is <span class="math inline">\(a/(1-a)\)</span> years of data: 4 years at <span class="math inline">\(a = 0.8\)</span>, two-thirds of a year at <span class="math inline">\(a = 0.4\)</span>, and 9 years at <span class="math inline">\(a = 0.9\)</span>. For <span class="math inline">\(a \ge 1\)</span> the sum diverges. The prior keeps growing, each new year becomes a smaller fraction of it, and the topics eventually stop moving. <a href="../chapters/10-time-series.html" class="quarto-xref"><span>Chapter 10</span></a> shows this at <span class="math inline">\(a = 1.2\)</span>.</p>
 <p>The dissertation chose <span class="math inline">\(a = 0.8\)</span> for its SBIR chain after simulations over a range of weights <span class="citation" data-cites="jones2023latent">(<a href="../references.html#ref-jones2023latent" role="doc-biblioref">Jones 2023</a>)</span>. Those simulations predate the sampler correction of issue #85 and are worth rerunning with this memory interpretation in mind.</p>
 </section>
 <section id="new-vocabulary" class="level2" data-number="B.4">
 <h2 data-number="B.4" class="anchored" data-anchor-id="new-vocabulary"><span class="header-section-number">B.4</span> New vocabulary</h2>
-<p>Words in the new data that the base model never saw have no column in <span class="math inline">\(\hat{\mathbf B}\)</span>. <code>refit()</code> gives them, in every topic, the 10th percentile of the new prior’s entries: small, so new words do not distort old topics, but not zero, so any topic can take them up. Their initial <code>beta</code> is set the same way.</p>
+<p>Words in the new data that the base model never saw have no column in <span class="math inline">\(\hat{\mathbf B}\)</span>. <code>refit()</code> gives them, in every topic, the 10th percentile of the new prior’s entries. That is small, so new words do not distort old topics, but not zero, so any topic can take them up. Their initial <code>beta</code> is set the same way.</p>
 </section>
 <section id="new-topics" class="level2" data-number="B.5">
 <h2 data-number="B.5" class="anchored" data-anchor-id="new-topics"><span class="header-section-number">B.5</span> New topics</h2>
-<p><code>additional_k</code> adds topics with no history. Each new topic’s prior has the average shape of the existing topics’ priors and a total of <code>additional_eta_sum</code> (default 250). Their entries of <span class="math inline">\(\boldsymbol\alpha\)</span> are the median of the old <span class="math inline">\(\boldsymbol\alpha\)</span>. With <code>estimate_eta</code>, the magnitude of the new topics’ prior is estimated as in <a href="c-minka.html" class="quarto-xref"><span>Appendix C</span></a>; the transferred topics are unaffected.</p>
+<p><code>additional_k</code> adds topics with no history. Each new topic’s prior has the average shape of the existing topics’ priors and a total of <code>additional_eta_sum</code> (default 250). Their entries of <span class="math inline">\(\boldsymbol\alpha\)</span> are the median of the old <span class="math inline">\(\boldsymbol\alpha\)</span>. With <code>estimate_eta</code>, the magnitude of the new topics’ prior is estimated as in <a href="c-minka.html" class="quarto-xref"><span>Appendix C</span></a>, and the transferred topics are unaffected.</p>
 </section>
 <section id="initialization" class="level2" data-number="B.6">
 <h2 data-number="B.6" class="anchored" data-anchor-id="initialization"><span class="header-section-number">B.6</span> Initialization</h2>
-<p><code>refit()</code> starts the sampler from the old model rather than at random: each new document’s starting topic distribution comes from <code>predict(method = "dot")</code>, and the old <code>beta</code> is the starting word distribution for each topic. Starting near a good solution is part of why updates are fast and why topics keep their identities even when <span class="math inline">\(a\)</span> is small or <code>NA</code>.</p>
+<p><code>refit()</code> starts the sampler from the old model rather than at random. Each new document’s starting topic distribution comes from <code>predict(method = "dot")</code>, and the old <code>beta</code> is the starting word distribution for each topic. Starting near a good solution is part of why updates are fast and why topics keep their identities even when <span class="math inline">\(a\)</span> is small or <code>NA</code>.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">

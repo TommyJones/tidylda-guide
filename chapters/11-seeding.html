@@ -565,7 +565,7 @@ window.Quarto = {
   <ul>
   <li><a href="#the-corpus-and-the-seeds" id="toc-the-corpus-and-the-seeds" class="nav-link active" data-scroll-target="#the-corpus-and-the-seeds"><span class="header-section-number">11.1</span> The corpus and the seeds</a></li>
   <li><a href="#building-a-matrix-eta" id="toc-building-a-matrix-eta" class="nav-link" data-scroll-target="#building-a-matrix-eta"><span class="header-section-number">11.2</span> Building a matrix <code>eta</code></a></li>
-  <li><a href="#how-strong" id="toc-how-strong" class="nav-link" data-scroll-target="#how-strong"><span class="header-section-number">11.3</span> How strong?</a></li>
+  <li><a href="#choosing-a-strength" id="toc-choosing-a-strength" class="nav-link" data-scroll-target="#choosing-a-strength"><span class="header-section-number">11.3</span> Choosing a strength</a></li>
   <li><a href="#reading-the-strength-in-tokens" id="toc-reading-the-strength-in-tokens" class="nav-link" data-scroll-target="#reading-the-strength-in-tokens"><span class="header-section-number">11.4</span> Reading the strength in tokens</a></li>
   <li><a href="#making-seeding-work" id="toc-making-seeding-work" class="nav-link" data-scroll-target="#making-seeding-work"><span class="header-section-number">11.5</span> Making seeding work</a></li>
   <li><a href="#estimating-the-scale-of-a-seeded-prior" id="toc-estimating-the-scale-of-a-seeded-prior" class="nav-link" data-scroll-target="#estimating-the-scale-of-a-seeded-prior"><span class="header-section-number">11.6</span> Estimating the scale of a seeded prior</a></li>
@@ -596,7 +596,7 @@ window.Quarto = {
 </header>
 
 
-<p>An unsupervised model finds whatever topics best describe the corpus, which are not always the ones a research question needs. Suppose the question is about a handful of policy priorities: how much SBIR work concerns hypersonics, quantum technology, PFAS (“forever chemicals”), COVID-19, opioids, and additive manufacturing? This chapter starts from a model with 20 topics, in which none of these has a topic of its own. They are small subjects, and a model that size divides the corpus at a coarser grain. The 50-topic model of earlier chapters comes closer for some, with topics for 3D printing and for vaccines, but has none for hypersonics or PFAS.</p>
+<p>An unsupervised model finds whatever topics best describe the corpus, which are not always the ones a research question needs. Suppose the question is about a handful of policy priorities. We want to know how much SBIR work concerns hypersonics, quantum technology, PFAS (“forever chemicals”), COVID-19, opioids, and additive manufacturing. This chapter starts from a model with 20 topics, in which none of these has a topic of its own. They are small subjects, and a model that size divides the corpus at a coarser grain. The 50-topic model of earlier chapters comes closer for some, with topics for 3D printing and for vaccines, but has none for hypersonics or PFAS.</p>
 <p><code>eta</code> can be a matrix, one row per topic and one column per word. A matrix <code>eta</code> lets you give particular topics a head start on particular words, a technique called <strong>seeding</strong> <span class="citation" data-cites="jagarlamudi2012incorporating">(<a href="../references.html#ref-jagarlamudi2012incorporating" role="doc-biblioref">Jagarlamudi et al. 2012</a>)</span>.</p>
 <p>Seeding uses LDA’s priors in a different spirit from most topic modeling. Traditionally, <code>alpha</code> and <code>eta</code> were set to small, flat values for computational convenience and to smooth the estimates, not to say anything about the corpus <span class="citation" data-cites="griffiths2004finding wallach2009rethinking">(<a href="../references.html#ref-griffiths2004finding" role="doc-biblioref">Griffiths and Steyvers 2004</a>; <a href="../references.html#ref-wallach2009rethinking" role="doc-biblioref">Wallach et al. 2009</a>)</span>. A seed is a real prior belief, such as “some of these awards share a subject that uses these words.” That makes seeding a more fully Bayesian use of LDA. The prior states a belief, the data supply evidence, and the posterior shows how the two combine. A seed can still be overruled.</p>
 <p>So the goal of seeding is less to force topics into a shape than to ask whether the data support the shape you expect. This chapter seeds six topics and reads the results that way. Some seeded topics take their seeds easily, because the data contain consistent evidence for them. Others do not, because the data contain strong evidence that those words belong elsewhere. How strong a seed is, and how big its subject is, decide how much the prior can pull against that evidence.</p>
@@ -615,7 +615,7 @@ window.Quarto = {
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>dtm <span class="ot">&lt;-</span> <span class="fu">sbir_dtm</span>(sbir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each seed is a short list of terms that clearly signal the subject:</p>
+<p>Each seed is a short list of terms that clearly signal the subject.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>seeds <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Hypersonics =</span> <span class="fu">c</span>(<span class="st">"hypersonic"</span>, <span class="st">"scramjet"</span>, <span class="st">"thermal protection"</span>, <span class="st">"hypersonic vehicles"</span>),</span>
@@ -628,7 +628,7 @@ window.Quarto = {
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>How big are these subjects? Count the awards that use any seed term:</p>
+<p>To see how big these subjects are, we count the awards that use any seed term.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>seed_awards <span class="ot">&lt;-</span> <span class="fu">map_int</span>(seeds, \(terms) {</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(Matrix<span class="sc">::</span><span class="fu">rowSums</span>(dtm[, terms, <span class="at">drop =</span> <span class="cn">FALSE</span>]) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
@@ -640,11 +640,11 @@ window.Quarto = {
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;               COVID-19                Opioids Additive manufacturing </span></span>
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;                    110                     68                    263</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each subject appears in at most a few percent of the 5,000 awards, and often only in passing. A topic in a 20-topic model averages 5% of all the words in the corpus. That gap will matter.</p>
+<p>Each subject appears in at most a few percent of the 5,000 awards, and often only in passing. A topic in a 20-topic model averages 5% of all the words in the corpus. The results below depend heavily on that gap.</p>
 </section>
 <section id="building-a-matrix-eta" class="level2" data-number="11.2">
 <h2 data-number="11.2" class="anchored" data-anchor-id="building-a-matrix-eta"><span class="header-section-number">11.2</span> Building a matrix <code>eta</code></h2>
-<p>The prior starts as the usual flat <code>eta = 0.05</code> for every topic and word. We add six topics to the 20 unseeded ones, and for each seeded topic add <code>strength</code> pseudo-counts to its seed terms:</p>
+<p>The prior starts as the usual flat <code>eta = 0.05</code> for every topic and word. We add six topics to the 20 unseeded ones, and for each seeded topic add <code>strength</code> pseudo-counts to its seed terms.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>k_free <span class="ot">&lt;-</span> <span class="dv">20</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -668,9 +668,9 @@ window.Quarto = {
 </div>
 <p>The strength is in the same units as the data. A strength of 100 says “act as if this topic had already been seen using each seed term 100 times.” In other words, the strength says how confident you are in the belief. The seeded topic’s prior total, the sum of its row, is its overall weight against the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>).</p>
 </section>
-<section id="how-strong" class="level2" data-number="11.3">
-<h2 data-number="11.3" class="anchored" data-anchor-id="how-strong"><span class="header-section-number">11.3</span> How strong?</h2>
-<p>We fit the model at three strengths:</p>
+<section id="choosing-a-strength" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="choosing-a-strength"><span class="header-section-number">11.3</span> Choosing a strength</h2>
+<p>We fit the model at three strengths.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>strengths <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">100</span>, <span class="dv">1000</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -693,8 +693,8 @@ window.Quarto = {
 </div>
 <p>Two questions tell us how the data responded to each seed.</p>
 <ol type="1">
-<li><strong>Did it take its seeds?</strong> Of all the occurrences of its seed terms in the corpus, what share did the sampler assign to the seeded topic? The model’s word-topic counts, <code>counts$Cv</code>, give this directly. With a weak prior, taking the seeds is evidence that the data support them. With a strong prior, the topic takes its seeds whatever the data say, so taking them shows less.</li>
-<li><strong>Did it grow beyond them?</strong> Are its top terms related words, or only the seeds? And how much of the awards that use the seed terms does the topic account for? A topic that gathers related words around its seeds has support in the data beyond the prior.</li>
+<li><strong>Did it take its seeds?</strong> We measure the share of all the occurrences of its seed terms in the corpus that the sampler assigned to the seeded topic. The model’s word-topic counts, <code>counts$Cv</code>, give this directly. With a weak prior, taking the seeds is evidence that the data support them. With a strong prior, the topic takes its seeds whatever the data say, so taking them shows less.</li>
+<li><strong>Did it grow beyond them?</strong> We check whether its top terms are related words or only the seeds, and how much of the awards that use the seed terms the topic accounts for. A topic that gathers related words around its seeds has support in the data beyond the prior.</li>
 </ol>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>diagnose_seeds <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
@@ -780,7 +780,7 @@ window.Quarto = {
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-seed-strength" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10, quantum, PFAS, and additive manufacturing take most of theirs and the other three take almost none. At 100, PFAS takes all of its seeds, opioids about two thirds, and the other four a quarter or less; quantum and additive manufacturing take fewer than at strength 10. On the right, the seeded topics' share of the awards that use their seed terms is highest for PFAS, about half at strengths 10 and 100, and under a third everywhere else." data-fig-align="center">
+<div id="fig-seed-strength" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10, quantum, PFAS, and additive manufacturing take most of theirs and the other three take almost none. At 100, PFAS takes all of its seeds, opioids about two thirds, and the other four a quarter or less; quantum and additive manufacturing take fewer than at strength 10. On the right, the seeded topics' share of the awards that use their seed terms is highest for PFAS, about half at strengths 10 and 100, and under a third everywhere else.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-seed-strength-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="11-seeding_files/figure-html/fig-seed-strength-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Two dot plots of six subjects at three seed strengths. On the left, at strength 1000 every seeded topic takes nearly all of its seed terms. At strength 10, quantum, PFAS, and additive manufacturing take most of theirs and the other three take almost none. At 100, PFAS takes all of its seeds, opioids about two thirds, and the other four a quarter or less; quantum and additive manufacturing take fewer than at strength 10. On the right, the seeded topics' share of the awards that use their seed terms is highest for PFAS, about half at strengths 10 and 100, and under a third everywhere else.">
@@ -854,7 +854,7 @@ Figure&nbsp;11.1: For each seeded topic and strength: the share of its seed term
 <span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_guide</span>() <span class="sc">+</span></span>
 <span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
-<div id="fig-token-scale" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Scatter plot of 18 points, six subjects at three strengths. The horizontal axis is the ratio of strength to seed-term count on a log scale, from about 0.07 to 48; the vertical axis is the share of seed terms taken. Every point with a ratio of 7 or more is near 100 percent taken. Below a ratio of 1, three points are near 100 percent and three are near zero. Between 1 and 5, results are mixed, from about 4 to 100 percent." data-fig-align="center">
+<div id="fig-token-scale" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Scatter plot of 18 points, six subjects at three strengths. The horizontal axis is the ratio of strength to seed-term count on a log scale, from about 0.07 to 48; the vertical axis is the share of seed terms taken. Every point with a ratio of 7 or more is near 100 percent taken. Below a ratio of 1, three points are near 100 percent and three are near zero. Between 1 and 5, results are mixed, from about 4 to 100 percent.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-token-scale-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="11-seeding_files/figure-html/fig-token-scale-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Scatter plot of 18 points, six subjects at three strengths. The horizontal axis is the ratio of strength to seed-term count on a log scale, from about 0.07 to 48; the vertical axis is the share of seed terms taken. Every point with a ratio of 7 or more is near 100 percent taken. Below a ratio of 1, three points are near 100 percent and three are near zero. Between 1 and 5, results are mixed, from about 4 to 100 percent.">
@@ -867,7 +867,7 @@ Figure&nbsp;11.2: The share of seed-term occurrences each seeded topic took, aga
 </div>
 </div>
 <p><a href="#fig-token-scale" class="quarto-xref">Figure&nbsp;<span>11.2</span></a> accounts for the three regimes above. Every seed with a strength about seven or more times its count was taken, so taking it says little about the data. Below a strength equal to the count, the data decide, and taking the seeds is evidence for them. In between, the prior and the data compete, and the ratio does not predict the outcome. Quantum, at four times its count, took less than a quarter of its seeds. These thresholds come from one corpus and 18 fits, so read them as rough guides.</p>
-<p>The prior’s share of each seeded topic tells the rest of the story:</p>
+<p>The prior’s share of each seeded topic tells the rest of the story.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>token_scale <span class="sc">|&gt;</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(subject, strength, prior_share) <span class="sc">|&gt;</span></span>
@@ -921,13 +921,13 @@ Figure&nbsp;11.2: The share of seed-term occurrences each seeded topic took, aga
 <li><strong>Treat a rejected seed as a finding.</strong> A seed the data overrule says something about the corpus. The words may belong to a broader subject, or the subject may be too small to be a topic at this <code>k</code>.</li>
 <li><strong>Seed subjects that are topic-sized.</strong> If a subject accounts for a small fraction of the corpus, a topic is the wrong tool to measure it. Use a dictionary count, or raise <code>k</code> so that topics are finer.</li>
 <li><strong>Seed with more terms.</strong> A seed of three terms describes a vocabulary poorly. Twenty well-chosen terms, at a moderate strength, state a fuller belief for the data to support or reject.</li>
-<li><strong>Diagnose, don’t assume.</strong> Check what share of the seed terms the topic took and whether its top terms extend beyond the seeds, as above. A seeded topic that took none of its seeds is not about its subject, whatever you named it.</li>
+<li><strong>Check each seeded topic.</strong> Look at what share of the seed terms the topic took and whether its top terms extend beyond the seeds, as above. A seeded topic that took none of its seeds is not about its subject, whatever you named it.</li>
 <li><strong>Report the seeds and the strength.</strong> A seeded topic’s content is partly the analyst’s choice. Readers need to know which part.</li>
 </ul>
 </section>
 <section id="estimating-the-scale-of-a-seeded-prior" class="level2" data-number="11.6">
 <h2 data-number="11.6" class="anchored" data-anchor-id="estimating-the-scale-of-a-seeded-prior"><span class="header-section-number">11.6</span> Estimating the scale of a seeded prior</h2>
-<p><code>estimate_eta</code> works with a matrix <code>eta</code>, but it does not learn each topic separately. It multiplies the whole matrix by one number learned from the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>). Every row keeps its shape, and the rows keep their sizes relative to one another: a seeded topic that had ten times the prior weight of an unseeded one still does.</p>
+<p><code>estimate_eta</code> works with a matrix <code>eta</code>, but it does not learn each topic separately. It multiplies the whole matrix by one number learned from the data (<a href="06-choosing-k.html" class="quarto-xref"><span>Chapter 6</span></a>). Every row keeps its shape, and the rows keep their sizes relative to one another. A seeded topic that had ten times the prior weight of an unseeded one still does.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1983</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -957,10 +957,10 @@ Figure&nbsp;11.2: The share of seed-term occurrences each seeded topic took, aga
 <li>The strength is in token units. A strength of 10 on a term is worth ten occurrences of it. Compare the strength with how often each seed term occurs, and the seeds’ total with the size of a typical topic.</li>
 <li>A seed is a prior belief, and the posterior shows whether the data support it. A weak seed lets the data decide. A strong seed decides for them, and the topic becomes a keyword counter.</li>
 <li>Seeds found the most support for subjects with a distinctive vocabulary that are large enough to be topics.</li>
-<li>Check each seeded topic. Did it take its seeds, and did it grow beyond them?</li>
+<li>Check whether each seeded topic took its seeds and whether it grew beyond them.</li>
 <li><code>estimate_eta</code> rescales a matrix prior as a whole, preserving every row’s shape and the rows’ relative weights.</li>
 </ul>
-<p>A matrix <code>eta</code> does not have to be written by hand. <a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a> built one from a whole fitted model; the next chapter does that on purpose, using a large corpus to give a small one better topics.</p>
+<p>A matrix <code>eta</code> does not have to be written by hand. <a href="09-refit.html" class="quarto-xref"><span>Chapter 9</span></a> built one from a whole fitted model. The next chapter does that on purpose, using a large corpus to give a small one better topics.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
