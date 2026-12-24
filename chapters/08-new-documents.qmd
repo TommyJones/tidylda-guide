@@ -1,10 +1,10 @@
 # New documents {#sec-new-documents}
 
 A fitted model can describe documents it was not trained on. New awards
-arrive every year; a model fitted once can place each of them among its
+arrive every year, and a model fitted once can place each of them among its
 topics without refitting. This chapter sets up the situation honestly, with a
-split by time: fit on the awards from 2019 to 2022, then predict the topics of
-the awards from 2023.
+split by time. We fit on the awards from 2019 to 2022, then predict the topics
+of the awards from 2023.
 
 Along the way we meet `predict()`'s two methods, its three output types, what
 happens to words the model has never seen, and how to measure fit on held-out
@@ -35,9 +35,9 @@ c(train = nrow(train), test = nrow(test))
 
 The training matrix goes through chapter 2's whole pipeline, including the
 pruning of rare terms. The pruning decisions must come from the training data
-alone; that is part of what it means for the test set to be unseen. So the
-test matrix gets the same cleaning and tokenizing, but no pruning: it keeps
-every term, and `predict()` will decide what to do with terms the model
+alone, because that is part of what it means for the test set to be unseen.
+So the test matrix gets the same cleaning and tokenizing, but no pruning. It
+keeps every term, and `predict()` will decide what to do with terms the model
 doesn't know.
 
 ```{r}
@@ -54,7 +54,7 @@ dim(dtm_test)
 ```
 
 The model is the one @sec-choosing-k settled on, 50 topics with `alpha`
-and `eta` estimated from the data, fit to the training years only:
+and `eta` estimated from the data, fit to the training years only.
 
 ```{r}
 #| label: fit
@@ -81,8 +81,8 @@ their top terms.
 
 ## Unseen words
 
-The model knows `r scales::comma(ncol(model$beta))` terms. What share of the
-2023 awards' words are among them?
+The model knows `r scales::comma(ncol(model$beta))` terms. We check what share
+of the 2023 awards' words are among them.
 
 ```{r}
 #| label: coverage
@@ -97,12 +97,12 @@ train_kept <- sum(dtm_train) / sum(sbir_term_counts(train)$n)
 c(test_known = test_known, train_kept = train_kept)
 ```
 
-About `r scales::label_percent()(test_known)`. That sounds low, but pruning
-removed the same kinds of rare terms from the training data: the training
-matrix keeps `r scales::label_percent()(train_kept)` of the training awards'
-tokens. Most of what is missing is rare bigrams and one-off terms,
-not new subjects. `predict()` ignores unknown terms. A model cannot use
-evidence it has no parameters for.
+About `r scales::label_percent()(test_known)` of them are. That sounds low,
+but pruning removed the same kinds of rare terms from the training data. The
+training matrix keeps `r scales::label_percent()(train_kept)` of the training
+awards' tokens. Most of what is missing is rare bigrams and one-off terms
+rather than new subjects. `predict()` ignores unknown terms, because a model
+cannot use evidence it has no parameters for.
 
 Ignoring them is a real limitation when the vocabulary of a field changes, as
 it does over decades. @sec-refit shows how `refit()` adds new terms to a
@@ -120,8 +120,9 @@ like fitting. It needs `iterations` and `burnin`.
 **`method = "dot"`** skips sampling. For each word, `lambda` (@sec-reading)
 gives the probability of each topic given the word. The dot method averages
 those over the document's words. It is nearly instant, but it treats every
-word independently: it cannot use the fact that a document leaning toward one
-topic makes that topic more likely for its ambiguous words.
+word independently. In other words, it cannot use the fact that a document
+leaning toward one topic makes that topic more likely for its ambiguous
+words.
 
 ```{r}
 #| label: predict
@@ -146,7 +147,7 @@ and only each document's mixture has to settle.
 The sampler is itself random. Run it twice on the same documents and the
 two sets of mixtures will differ. To see by how much, we predict the 2023
 awards a second time and measure the Hellinger distance (@sec-clustering)
-between the two runs, award by award:
+between the two runs, award by award.
 
 ```{r}
 #| label: rerun
@@ -175,7 +176,7 @@ differ by about this much, because it is a second, shorter run of the same
 inference.
 
 The dot method is not random, but it is a cruder approximation. The two
-methods differ most in how concentrated they make each award's mixture:
+methods differ most in how concentrated they make each award's mixture.
 
 ```{r}
 #| label: concentration
@@ -198,9 +199,9 @@ awards.
 ## Held-out fit
 
 R² (@sec-fitting) can be computed on any documents, given their `theta`.
-On the training data the model reports it with `calc_r2 = TRUE`; for the
+On the training data the model reports it with `calc_r2 = TRUE`. For the
 test set we compute it ourselves. The test matrix's columns must first be put
-in the model's vocabulary order, with zeros for terms that no test award uses:
+in the model's vocabulary order, with zeros for terms that no test award uses.
 
 ```{r}
 #| label: align
@@ -220,9 +221,9 @@ dtm_test_aligned <- cbind(
 )[, vocabulary]
 ```
 
-R² compares each award's word counts with what the model expects: its length
-times `theta` times `beta`. tidylda uses the `mvrsquared` package for this,
-which we call directly:
+R² compares each award's word counts with what the model expects, which is
+its length times `theta` times `beta`. tidylda uses the `mvrsquared` package
+for this, and we call it directly.
 
 ```{r}
 #| label: held-out-r2
@@ -245,8 +246,8 @@ tibble(
 
 The model explains nearly as much of the 2023 awards as of the awards it was
 trained on. A large drop would mean the topics overfit the training years, or
-that the new documents are about something else. With the dot method's
-smeared mixtures, held-out R² is much lower. On this test, the sampler's
+that the new documents are about something else. With the dot method's more
+diffuse mixtures, held-out R² is much lower. On this test, the sampler's
 mixtures explain the words of new awards better than the dot method's do.
 
 Held-out R² is also a fairer way to compare models than training R², because
@@ -260,7 +261,7 @@ complement to the sweep in @sec-choosing-k.
 are available.
 
 `type = "class"` returns each document's most probable topic, for when you
-need one label per document:
+need one label per document.
 
 ```{r}
 #| label: class
@@ -278,12 +279,12 @@ predicted_class <- predict(
 head(predicted_class)
 ```
 
-Use it with care: as @sec-reading showed, most awards mix several topics, and
+Use it with care. As @sec-reading showed, most awards mix several topics, and
 a single label hides that.
 
 `type = "distribution"` returns draws from each document's posterior, in the
 same format as `posterior()`, so that the uncertainty methods of
-@sec-metadata extend to new documents:
+@sec-metadata extend to new documents.
 
 ```{r}
 #| label: distribution
@@ -302,7 +303,7 @@ predict(
 ## Documents with nothing in common
 
 A document with no terms in the model's vocabulary gives `predict()` nothing
-to go on. By default it returns zeros for every topic, with a warning:
+to go on. By default it returns zeros for every topic, with a warning.
 
 ```{r}
 #| label: no-common
@@ -320,10 +321,10 @@ predict(model, new_data = nonsense, method = "dot")
 
 `no_common_tokens = "zero"` does the same with a message instead of a warning,
 and `"uniform"` returns 1/`k` for every topic, silently. Zeros are easier to
-find and filter afterward; check for them before computing averages, since a
+find and filter afterward. Check for them before computing averages, since a
 row of zeros does not sum to one.
 
-## Has 2023 shifted?
+## Changes in 2023
 
 With the 2023 awards placed in the model's topics, we can compare them with
 the training years. A topic whose share is very different in the new year is
@@ -379,7 +380,7 @@ bind_rows(
 
 Most topics move by less than half a point between the training years and
 2023. The largest gains, about a point each, are in the topic of generic
-proposal language and a topic about research, markets, and teams; the laser
+proposal language and a topic about research, markets, and teams. The laser
 and quantum topic loses the most. A rise in the generic-language topic is a
 change in how the 2023 abstracts were written, not necessarily in what they
 were about. This model was fit to 2019 to 2022 only,
@@ -387,8 +388,9 @@ so its topics are not quite the same as those in @sec-metadata, and its
 changes should not be read as the same trends. They are changes in how much
 of the program each topic accounts for. The topics themselves are held fixed
 by `predict()`, and the held-out R² says they still fit 2023 well. Over
-decades they would not: new subjects appear, and the language of old ones
-changes. Part III is about models that change with the corpus.
+decades I would not expect them to, because new subjects appear and the
+language of old ones changes. Part III is about models that change with the
+corpus.
 
 ## Summary
 
@@ -403,6 +405,7 @@ changes. Part III is about models that change with the corpus.
 
 - Build the test matrix with the same cleaning as the training matrix, but
   make vocabulary decisions from the training data only.
-- Prefer the sampler. The dot method smears documents across topics.
+- Prefer the sampler. The dot method spreads each document more thinly
+  across topics, and its held-out R² is lower.
 - `predict()` ignores terms the model has never seen. When new vocabulary
   matters, update the model instead, which is the subject of the next chapter.

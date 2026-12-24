@@ -1,7 +1,7 @@
 # Topics and metadata {#sec-metadata}
 
 A topic model on its own describes a corpus. Many research questions are
-about how that description relates to something else: who wrote the
+about how that description relates to something else, such as who wrote the
 documents, when, and with what consequences. SBIR awards come with an agency,
 a year, a phase, and a dollar amount. This chapter joins `theta` to them.
 
@@ -22,10 +22,10 @@ or set them aside as your own work requires.
 
 ## The model
 
-The model @sec-choosing-k settled on: 50 topics, with `alpha` and `eta`
-estimated from the data, and its labels. Its topic families are found the
-same way as in @sec-clustering, by clustering the topics and cutting the tree
-into six:
+We use the model @sec-choosing-k settled on, with 50 topics and with `alpha`
+and `eta` estimated from the data, along with its labels. Its topic families
+are found the same way as in @sec-clustering, by clustering the topics and
+cutting the tree into six.
 
 ```{r}
 #| label: packages
@@ -88,7 +88,8 @@ topic_families <- tibble(
   left_join(topic_labels, by = "topic")
 ```
 
-And the metadata we will use, with the smallest agencies grouped together:
+Next we prepare the metadata we will use, with the smallest agencies grouped
+together.
 
 ```{r}
 #| label: covariates
@@ -112,8 +113,9 @@ theta
 ## Prevalence by group
 
 The simplest comparison is a topic's average share in each group. Phase I
-awards are small feasibility studies; Phase II awards fund development for
-the companies whose Phase I succeeded. Do they talk about different things?
+awards are small feasibility studies. Phase II awards fund development for
+the companies whose Phase I succeeded. We compare how much each phase's
+awards use each topic.
 
 ```{r}
 #| label: fig-phase
@@ -209,7 +211,8 @@ c(
 ```
 
 Phase, agency, and year explain most of the variation in award size, and
-the topics add only a little. Individual topics can still matter, though.
+the topics add only a little. Even so, some individual topics have clear
+associations with award size.
 
 This regression treats `theta` as data. But `theta` is an estimate, and
 @sec-reading showed that it is uncertain, especially for short abstracts.
@@ -230,7 +233,7 @@ theta_draws
 ```
 
 That is `r scales::comma(nrow(theta_draws))` rows: 100 draws of 50 topics
-for 5,000 awards. Now one regression per draw:
+for 5,000 awards. Then we run one regression per draw.
 
 ```{r}
 #| label: regressions
@@ -346,8 +349,8 @@ size_coefficients |>
 
 Of the 49 topics,
 `r sum(size_coefficients$term %in% topic_terms & (size_coefficients$low > 0 | size_coefficients$high < 0))`
-have intervals that exclude zero. These topics seem to
-matter. For the other
+have intervals that exclude zero. These topics appear to be associated with
+award size. For the other
 `r sum(size_coefficients$term %in% topic_terms & size_coefficients$low <= 0 & size_coefficients$high >= 0)`,
 the evidence is consistent with no association with award size. Brain and
 neurology goes with awards about 6% larger per 10 points, and engineering
@@ -359,7 +362,7 @@ zero.
 
 Air Force missions stands apart, at about 15% smaller per 10 points. That is
 not likely to be about the subject. Within the Department of Defense, the
-branches pay different amounts:
+branches pay different amounts.
 
 ```{r}
 #| label: branches
@@ -379,7 +382,7 @@ topic can stand in for any metadata left out of a model, so I would give a
 topic's coefficient the same skepticism as any other regression coefficient
 and look for what else it might be measuring.
 
-How much did the posterior draws add?
+Next, we compare the combined estimates with the regression on `theta` alone.
 
 ```{r}
 #| label: between-share
@@ -398,16 +401,16 @@ size_coefficients |>
   summarise(slope_through_origin = sum(estimate * point) / sum(point^2))
 ```
 
-Some. The variance between draws is typically about an eighth of the
-total. The averaged
+The posterior draws add some uncertainty. The variance between draws is
+typically about an eighth of the total. The averaged
 coefficients are also about 8% smaller than the ones from the regression on
 `theta` itself. Noise in a predictor, unlike noise in an outcome, pulls its
 coefficient toward zero, and each draw is a noisier version of `theta` than
 `theta` is. Neither estimate is clearly the better one. The draws widen
 the intervals to include the uncertainty in `theta` but shrink the
 coefficients a little, while the regression on `theta` avoids the shrinkage
-but understates the uncertainty. Here the difference does not change any conclusion. With short
-documents or a small sample it could.
+but understates the uncertainty. Here the difference does not change any
+conclusion. With short documents or a small sample, it could.
 
 ::: {.callout-note collapse="true"}
 ## Why the draws shrink the coefficients
@@ -476,10 +479,10 @@ $$
 ::: {.callout-warning}
 ## The proportionality assumption
 
-This estimate rests on one strong assumption: a topic's share of an award's
-*language* equals its share of the award's *dollars*. That is reasonable when
-an abstract spends its words on the work being funded. It fails in several
-ways:
+This estimate rests on one strong assumption. It assumes a topic's share of
+an award's *language* equals its share of the award's *dollars*. That is
+reasonable when an abstract spends its words on the work being funded. It
+fails in several ways.
 
 - **Generic language.** This model has a topic of generic proposal
   language, and the engineering and testing topic is close to it. Their
@@ -497,7 +500,7 @@ I read dollars by topic as a description of what the awarded money is
 *described as being about*, not as an accounting of what it was spent on.
 :::
 
-The point estimate uses `theta`:
+The point estimate uses `theta`.
 
 ```{r}
 #| label: dollars
@@ -507,7 +510,7 @@ dollars <- theta |>
   left_join(topic_labels, by = "topic")
 ```
 
-For intervals, the same sum over each posterior draw:
+For intervals, we compute the same sum over each posterior draw.
 
 ```{r}
 #| label: dollar-draws
@@ -599,7 +602,7 @@ family_draws |>
 ```
 
 Software, data, and engineering takes two dollars in five. That is mostly
-the generic topics again: the family is where clustering put generic
+the generic topics again. The family is where clustering put generic
 proposal language, engineering and testing, and cost and commercialization,
 since awards on every subject use them. I would read its total as partly a
 measure of proposal language, and the other families' totals as somewhat
@@ -607,7 +610,7 @@ too low.
 
 ### By agency and year
 
-Breaking the totals down shows where each family's money comes from:
+Breaking the totals down shows where each family's money comes from.
 
 ```{r}
 #| label: fig-family-agency
@@ -639,7 +642,8 @@ theta |>
   guides(fill = guide_legend(ncol = 2))
 ```
 
-And over time, with posterior intervals on each year's total:
+We can also follow the totals over time, with posterior intervals on each
+year's total.
 
 ```{r}
 #| label: fig-family-year

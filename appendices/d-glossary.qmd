@@ -1,11 +1,12 @@
 # Glossary {#sec-appx-glossary}
 
 **`a`, prior weight.** In `refit()`, how much the base model's data count
-compared with the new data. 1 counts them equally; below 1 discounts them.
+compared with the new data. 1 counts them equally, and values below 1
+discount them.
 `NA` keeps the old prior unchanged. See @sec-refit and @sec-appx-tlda.
 
 **`alpha`.** The Dirichlet prior on each document's topic distribution. A
-scalar gives every topic the same prior; a vector of length `k` gives each
+scalar gives every topic the same prior, and a vector of length `k` gives each
 its own. Smaller sums mean documents concentrate on fewer topics. See
 @sec-choosing-k.
 
@@ -21,8 +22,9 @@ set, tidylda averages the counts from the iterations after it. See
 @sec-fitting.
 
 **Coherence (probabilistic).** For a topic's top words, how much more often
-they appear together in documents than chance. Higher is better; near zero
-means the words do not co-occur. See @sec-appx-lda.
+they appear together in documents than chance. Higher values mean stronger
+statistical dependence among the words, and values near zero mean the words
+do not co-occur. See @sec-appx-lda.
 
 **Document-term matrix (DTM).** Documents in rows, terms in columns, counts
 in cells. tidylda's input.
@@ -71,14 +73,14 @@ distribution over topics, $P(\text{topic} \mid \text{document})$.
 as the prior for the next fit, via `refit()` [@jones2023latent]. See
 @sec-refit and @sec-appx-tlda.
 
-**Term co-occurrence matrix (TCM).** Words in rows and columns; cells count
+**Term co-occurrence matrix (TCM).** Words in rows and columns, where cells count
 how often two words appear near each other. See @sec-embeddings.
 
 **Token.** One occurrence of a term in a document. A document of 100 words
 has 100 tokens, though it may have fewer distinct terms.
 
-**Topic.** A probability distribution over the vocabulary; one row of
-`beta`.
+**Topic.** A probability distribution over the vocabulary, which is one row
+of `beta`.
 
 **Topic family.** A group of related topics, found by clustering topics. See
 @sec-clustering.

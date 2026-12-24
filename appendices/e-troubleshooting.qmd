@@ -74,7 +74,7 @@ is too low, or `NA`. Raise it.
 
 ## Other functions
 
-**`posterior()` fails with an error about `which`.** `which` is required: it
+**`posterior()` fails with an error about `which`.** `which` is required. It
 names the documents (for `theta`) or topics (for `beta`) to draw for.
 
 **`calc_prob_coherence()` complains about vocabulary.** `beta` and the

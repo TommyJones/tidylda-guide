@@ -62,8 +62,8 @@ P(z_{dn} = k \mid \mathbf z_{-dn}, \mathbf w) \;\propto\;
 $$
 
 where $v = w_{dn}$ and the superscript $-dn$ means "not counting this
-token." The first factor favors topics already common in the document; the
-second, topics in which this word is already common.
+token." The first factor favors topics already common in the document. The
+second favors topics in which this word is already common.
 
 ## A sampler in the style of warpLDA
 
@@ -88,7 +88,7 @@ assuming the topic totals $n_k$ are current when each token is resampled.
 tidylda updates those totals once per pass, so that results do not depend on
 the number of threads, which relaxes the assumption in the same way as other
 parallel LDA samplers. The argument has not yet been formally written up or
-independently verified; on simulated corpora, the sampler agrees with an
+independently verified. On simulated corpora, the sampler agrees with an
 exact collapsed Gibbs sampler (issue #85). `mh_steps` sets the
 number of proposals per token per pass.
 
@@ -148,7 +148,7 @@ P(j \text{ in a document}).
 $$
 
 Probabilities are document frequencies in the training data. Positive values
-mean the topic's words appear together more than chance; values near zero
+mean the topic's words appear together more often than chance, and values near zero
 mean they appear together no more than independent words would.
 
 ## Hellinger distance

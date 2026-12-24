@@ -23,7 +23,7 @@ makes a `dgCMatrix` (@sec-text-to-dtm).
 | `posterior(model, newdata)` | `predict(model, new_data)` |
 | `perplexity(model, newdata)` | R² on new data (@sec-new-documents) |
 
-topicmodels calls the word prior `delta`; tidylda calls it `eta`. The
+topicmodels calls the word prior `delta`, and tidylda calls it `eta`. The
 variational method (`method = "VEM"`) has no counterpart in tidylda.
 
 ## From textmineR
@@ -42,16 +42,16 @@ over directly.
 | `predict(model, newdata, method = "gibbs")` | `predict(model, new_data, method = "mh")` |
 | `optimize_alpha = TRUE` | `estimate_alpha` (@sec-choosing-k) |
 
-Note the renaming: textmineR's word prior is `beta` and its topic-word matrix
-is `phi`; in tidylda the prior is `eta` and the matrix is `beta`, following
+Note the renaming. textmineR's word prior is `beta` and its topic-word matrix
+is `phi`. In tidylda the prior is `eta` and the matrix is `beta`, following
 the tidytext convention. textmineR's `CreateDtm()` and `CreateTcm()` have no
-counterparts; use tidytext or quanteda (@sec-text-to-dtm,
+counterparts, so use tidytext or quanteda instead (@sec-text-to-dtm,
 @sec-embeddings).
 
 ## From stm
 
 The structural topic model [@roberts2014stm] puts document covariates
-inside the model. tidylda does not; it estimates topics first and relates
+inside the model. tidylda does not. It estimates topics first and relates
 them to covariates afterward (@sec-metadata).
 
 | stm | tidylda |

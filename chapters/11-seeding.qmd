@@ -2,9 +2,9 @@
 
 An unsupervised model finds whatever topics best describe the corpus, which
 are not always the ones a research question needs. Suppose the question is
-about a handful of policy priorities: how much SBIR work concerns
-hypersonics, quantum technology, PFAS ("forever chemicals"), COVID-19,
-opioids, and additive manufacturing? This chapter starts from a model with
+about a handful of policy priorities. We want to know how much SBIR work
+concerns hypersonics, quantum technology, PFAS ("forever chemicals"),
+COVID-19, opioids, and additive manufacturing. This chapter starts from a model with
 20 topics, in which none of these has a topic of its own. They are small
 subjects, and a model that size divides the corpus at a coarser grain. The
 50-topic model of earlier chapters comes closer for some, with topics for 3D
@@ -50,7 +50,7 @@ sbir <- load_sbir()
 dtm <- sbir_dtm(sbir)
 ```
 
-Each seed is a short list of terms that clearly signal the subject:
+Each seed is a short list of terms that clearly signal the subject.
 
 ```{r}
 #| label: seeds
@@ -66,7 +66,8 @@ seeds <- list(
 )
 ```
 
-How big are these subjects? Count the awards that use any seed term:
+To see how big these subjects are, we count the awards that use any seed
+term.
 
 ```{r}
 #| label: seed-sizes
@@ -79,13 +80,13 @@ seed_awards
 
 Each subject appears in at most a few percent of the 5,000 awards, and often
 only in passing. A topic in a 20-topic model averages 5% of all the words in
-the corpus. That gap will matter.
+the corpus. The results below depend heavily on that gap.
 
 ## Building a matrix `eta`
 
 The prior starts as the usual flat `eta = 0.05` for every topic and word. We
 add six topics to the 20 unseeded ones, and for each seeded topic add
-`strength` pseudo-counts to its seed terms:
+`strength` pseudo-counts to its seed terms.
 
 ```{r}
 #| label: make-eta
@@ -116,9 +117,9 @@ other words, the strength says how confident you are in the belief. The
 seeded topic's prior total, the sum of its row, is its overall weight against
 the data (@sec-choosing-k).
 
-## How strong?
+## Choosing a strength
 
-We fit the model at three strengths:
+We fit the model at three strengths.
 
 ```{r}
 #| label: fit
@@ -144,16 +145,16 @@ for (strength in strengths) {
 
 Two questions tell us how the data responded to each seed.
 
-1. **Did it take its seeds?** Of all the occurrences of its seed terms in the
-   corpus, what share did the sampler assign to the seeded topic? The model's
-   word-topic counts, `counts$Cv`, give this directly. With a weak prior,
+1. **Did it take its seeds?** We measure the share of all the occurrences of
+   its seed terms in the corpus that the sampler assigned to the seeded topic.
+   The model's word-topic counts, `counts$Cv`, give this directly. With a weak prior,
    taking the seeds is evidence that the data support them. With a strong
    prior, the topic takes its seeds whatever the data say, so taking them
    shows less.
-2. **Did it grow beyond them?** Are its top terms related words, or only the
-   seeds? And how much of the awards that use the seed terms does the topic
-   account for? A topic that gathers related words around its seeds has
-   support in the data beyond the prior.
+2. **Did it grow beyond them?** We check whether its top terms are related
+   words or only the seeds, and how much of the awards that use the seed
+   terms the topic accounts for. A topic that gathers related words around
+   its seeds has support in the data beyond the prior.
 
 ```{r}
 #| label: diagnose
@@ -346,7 +347,7 @@ compete, and the ratio does not predict the outcome. Quantum, at four times
 its count, took less than a quarter of its seeds. These thresholds come from
 one corpus and 18 fits, so read them as rough guides.
 
-The prior's share of each seeded topic tells the rest of the story:
+The prior's share of each seeded topic tells the rest of the story.
 
 ```{r}
 #| label: prior-share
@@ -421,7 +422,7 @@ Some guidelines follow.
 - **Seed with more terms.** A seed of three terms describes a vocabulary
   poorly. Twenty well-chosen terms, at a moderate strength, state a fuller
   belief for the data to support or reject.
-- **Diagnose, don't assume.** Check what share of the seed terms the topic
+- **Check each seeded topic.** Look at what share of the seed terms the topic
   took and whether its top terms extend beyond the seeds, as above. A seeded
   topic that took none of its seeds is not about its subject, whatever you
   named it.
@@ -433,7 +434,7 @@ Some guidelines follow.
 `estimate_eta` works with a matrix `eta`, but it does not learn each topic
 separately. It multiplies the whole matrix by one number learned from the
 data (@sec-choosing-k). Every row keeps its shape, and the rows keep their
-sizes relative to one another: a seeded topic that had ten times the prior
+sizes relative to one another. A seeded topic that had ten times the prior
 weight of an unseeded one still does.
 
 ```{r}
@@ -476,11 +477,11 @@ from the diagnostics above.
   them, and the topic becomes a keyword counter.
 - Seeds found the most support for subjects with a distinctive vocabulary
   that are large enough to be topics.
-- Check each seeded topic. Did it take its seeds, and did it grow beyond
-  them?
+- Check whether each seeded topic took its seeds and whether it grew beyond
+  them.
 - `estimate_eta` rescales a matrix prior as a whole, preserving every row's
   shape and the rows' relative weights.
 
 A matrix `eta` does not have to be written by hand. @sec-refit built one from
-a whole fitted model; the next chapter does that on purpose, using a large
+a whole fitted model. The next chapter does that on purpose, using a large
 corpus to give a small one better topics.

@@ -3,9 +3,9 @@
 This guide teaches topic modeling in R with the
 [tidylda](https://github.com/TommyJones/tidylda) package. It is written for
 someone who knows R and the tidyverse, has seen a regression or two, and wants
-to use topic models in real research: to describe what a large body of text is
-about, how that changes over time, and how it relates to everything else we
-know about the documents.
+to use topic models in real research. For example, a topic model can describe
+what a large body of text is about, how that changes over time, and how it
+relates to everything else we know about the documents.
 
 tidylda fits Latent Dirichlet Allocation (LDA) [@blei2003lda] and follows
 tidyverse conventions, so its output drops straight into `dplyr` and
@@ -19,17 +19,17 @@ tidyverse conventions, so its output drops straight into `dplyr` and
   estimated from the data rather than set by hand
   [@minka2000dirichlet].
 - **Uncertainty.** The posterior distributions of a document's topics and a
-  topic's words can be sampled, not just their averages.
+  topic's words can be sampled, in addition to their averages.
 - **Built-in diagnostics.** R-squared for topic models [@jones2019rsquared]
   and probabilistic coherence come with every fit.
 
 ## How this guide is organized
 
-[Chapter -@sec-whole-game] is a complete analysis: raw text in, topics and a
-finding out, in about fifty lines of code. It glosses over almost every
-decision. Each later chapter runs a complete analysis again, on the same data,
-and slows down on one part of it. You can stop after any chapter and have a
-working analysis; each one you read makes it a better one.
+[Chapter -@sec-whole-game] is a complete analysis. It goes from raw text to
+topics and a finding in about fifty lines of code, and it glosses over almost
+every decision. Each later chapter runs a complete analysis again, on the same
+data, and slows down on one part of it. You can stop after any chapter and
+have a working analysis. Each chapter you read improves it.
 
 - **Part I, a first analysis**, is that chapter.
 - **Part II, doing one model well**, deepens each stage of it: preparing
@@ -42,16 +42,16 @@ working analysis; each one you read makes it a better one.
 - **Part IV, research practice**, covers validation and reporting, scaling
   up to a full corpus, and using topic models as word embeddings.
 
-The appendices hold the equations behind LDA, tLDA, and prior estimation; a
-glossary; answers to common problems; and tables translating from
-topicmodels, textmineR, and stm.
+The appendices hold the equations behind LDA, tLDA, and prior estimation.
+They also have a glossary, answers to common problems, and tables for
+translating code from topicmodels, textmineR, and stm.
 
 Every chapter has a matching script in the `scripts/` folder of the
 [guide's repository](https://github.com/TommyJones/tidylda-guide) that runs
 its whole analysis from raw data.
 
-The math stays out of the way. Where an equation helps, it appears in a
-collapsed note you can open or skip:
+Where an equation helps, it appears in a collapsed note that you can open or
+skip, like this one.
 
 ::: {.callout-note collapse="true"}
 ## The math: an example
@@ -67,8 +67,8 @@ Innovation Research (SBIR) and Small Business Technology Transfer (STTR)
 programs, published by [sbir.gov](https://www.sbir.gov/data-resources). Each
 award has a title and an abstract describing the proposed research, and
 metadata: the funding agency, the year, the phase, and the dollar amount.
-That combination — a lot of technical text, forty years of it, with money
-attached — makes it a good corpus for nearly every analysis in this guide.
+Forty years of technical text with dollar amounts attached make it a good
+corpus for nearly every analysis in this guide.
 
 sbir.gov updates the file as new awards are made, so the guide uses a fixed
 snapshot covering 1983 to 2023. `scripts/00-prepare-data.R` shows exactly how
@@ -89,11 +89,12 @@ remotes::install_github("TommyJones/tidylda@59a4d69")
 
 The results in this guide were computed with tidylda 0.1.1.999 at commit
 `59a4d69`. Install that commit to reproduce them exactly. The CRAN release
-is older: it lacks the prior estimation used from @sec-choosing-k on, and its
-sampler has a bias corrected since (issue #85), so its numbers will differ.
+is older. It lacks the prior estimation used from @sec-choosing-k on, and its
+sampler has a bias that has since been corrected (issue #85). As a result,
+its numbers will differ.
 
 Then clone the guide's repository and open it as an RStudio project, so the
-relative paths used throughout (`data/`, `R/helpers.R`) resolve:
+relative paths used throughout (`data/`, `R/helpers.R`) resolve.
 
 ```bash
 git clone https://github.com/TommyJones/tidylda-guide.git

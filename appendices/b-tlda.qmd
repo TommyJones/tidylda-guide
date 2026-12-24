@@ -34,8 +34,10 @@ $$
 It has the shape of the old topic, $\hat{\boldsymbol\beta}_k$, and a total
 of $a$ times the old topic's tokens plus its old prior. Then:
 
-- $a = 1$ treats the base model's data as if it were part of the new data.
-- $a < 1$ discounts the old data: each old token counts for $a$ new ones.
+- $a = 1$ counts each old token as much as each new one. It is not quite a
+  joint fit, because the old documents' topic assignments stay fixed inside
+  the prior.
+- $a < 1$ discounts the old data, so each old token counts for $a$ new ones.
 - $a > 1$ counts old tokens for more than new ones.
 - $a = $ `NA` uses the base model's `eta` unchanged. Only the starting
   point of the sampler carries over, so topics can move freely
@@ -65,7 +67,7 @@ $$
 a fixed-size memory in which the data from $j$ years ago count with weight
 $a^j$. The effective memory is $a/(1-a)$ years of data: 4 years at
 $a = 0.8$, two-thirds of a year at $a = 0.4$, and 9 years at $a = 0.9$.
-For $a \ge 1$ the sum diverges: the prior keeps growing, each new year
+For $a \ge 1$ the sum diverges. The prior keeps growing, each new year
 becomes a smaller fraction of it, and the topics eventually stop moving.
 @sec-time-series shows this at $a = 1.2$.
 
@@ -78,8 +80,8 @@ interpretation in mind.
 
 Words in the new data that the base model never saw have no column in
 $\hat{\mathbf B}$. `refit()` gives them, in every topic, the 10th percentile
-of the new prior's entries: small, so new words do not distort old topics,
-but not zero, so any topic can take them up. Their initial `beta` is set the
+of the new prior's entries. That is small, so new words do not distort old
+topics, but not zero, so any topic can take them up. Their initial `beta` is set the
 same way.
 
 ## New topics
@@ -88,12 +90,12 @@ same way.
 average shape of the existing topics' priors and a total of
 `additional_eta_sum` (default 250). Their entries of $\boldsymbol\alpha$ are
 the median of the old $\boldsymbol\alpha$. With `estimate_eta`, the
-magnitude of the new topics' prior is estimated as in @sec-appx-minka; the
-transferred topics are unaffected.
+magnitude of the new topics' prior is estimated as in @sec-appx-minka, and
+the transferred topics are unaffected.
 
 ## Initialization
 
-`refit()` starts the sampler from the old model rather than at random: each
+`refit()` starts the sampler from the old model rather than at random. Each
 new document's starting topic distribution comes from
 `predict(method = "dot")`, and the old `beta` is the starting word
 distribution for each topic. Starting

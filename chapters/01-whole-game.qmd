@@ -8,11 +8,11 @@
 # guide. Change any of those and the topic numbers will shuffle.
 ```
 
-This chapter is a complete topic model analysis, start to finish. It asks a
-real question of real data — *what kinds of research does each federal agency
-fund through the SBIR program?* — and answers it. Along the way it makes a
-dozen decisions without stopping to explain them. That is deliberate. The rest
-of the guide comes back to each one; for now the point is to see the whole
+This chapter is a complete topic model analysis, from start to finish. It
+asks a real question of real data and answers it. The question is what kinds
+of research each federal agency funds through the SBIR program. Along the way
+the chapter makes a dozen decisions without stopping to explain them. The rest
+of the guide comes back to each one. For now, the point is to see the whole
 shape of the work.
 
 Run it yourself as you read. The chapter's code, in order, is the script
@@ -44,22 +44,23 @@ sbir <- load_sbir()
 glimpse(sbir)
 ```
 
-Each row is one award: a small business, an agency, a phase (Phase I awards
-test feasibility; Phase II awards fund development), a dollar amount, and a
-title and abstract describing the research. The abstracts are what we will
-model.
+Each row is one award. It has a small business, an agency, a phase, a dollar
+amount, and a title and abstract describing the research. Phase I awards test
+feasibility, and Phase II awards fund development. We will model the
+abstracts.
 
 ## From text to a document-term matrix
 
 A topic model factors a matrix of counts, and what the rows and columns count
 is a choice made before modeling. Here, as in most analyses, each row is an
-award and each column a word, which treats each award as a bag of words: how
-many times does *laser* appear in this abstract, how many times *vaccine*?
-Our first job is to build that table, called a **document-term matrix**.
+award and each column a word. This treats each award as a bag of words. All
+the model sees is how many times *laser* appears in an abstract, how many
+times *vaccine* appears, and so on. Our first job is to build that table,
+called a **document-term matrix**.
 
 `unnest_tokens()` splits text into one word per row. We drop common English
 words that carry little meaning (*the*, *of*, *and*), drop anything containing
-a digit, and count each word in each award:
+a digit, and count each word in each award.
 
 ```{r}
 #| label: tokenize
@@ -75,7 +76,7 @@ tidy_docs
 
 Words that appear in only one or two awards cannot tell the model much about
 how words go together, and there are a great many of them. We keep words that
-appear in at least five awards, then reshape the counts into a sparse matrix:
+appear in at least five awards, then reshape the counts into a sparse matrix.
 
 ```{r}
 #| label: dtm
@@ -91,18 +92,18 @@ dim(dtm)
 ```
 
 That is `r format(nrow(dtm), big.mark = ",")` awards by
-`r format(ncol(dtm), big.mark = ",")` words. Almost every cell is zero — a
-given abstract uses a tiny fraction of the vocabulary — which is why we store
+`r format(ncol(dtm), big.mark = ",")` words. Any one abstract uses a tiny
+fraction of the vocabulary, so almost every cell is zero. That is why we store
 it as a sparse matrix.
 
 ## Fitting the model
 
 Latent Dirichlet Allocation (LDA) assumes there is a small number of
-**topics**, each of which is a probability distribution over words: a topic
-about cancer puts high probability on *tumor*, *cancer*, and *patients*. Each
-document, in turn, is a mixture of topics: an award might be 60% about cancer,
-30% about imaging, and 10% about everything else. LDA's job is to find the
-topics and the mixtures that best explain the word counts we observed.
+**topics**, each of which is a probability distribution over words. For
+example, a topic about cancer puts high probability on *tumor*, *cancer*, and
+*patients*. Each document, in turn, is a mixture of topics. An award might be
+60% about cancer, 30% about imaging, and 10% about everything else. LDA finds
+the topics and the mixtures that best explain the word counts we observed.
 
 ::: {.callout-note collapse="true"}
 ## The math: LDA's story of how a document is written
@@ -115,18 +116,18 @@ for each document $d$:
 1. Draw its topic proportions $\boldsymbol\theta_d \sim
    \text{Dirichlet}(\boldsymbol\alpha)$.
 2. For each word position $n$ in the document:
-   a. draw a topic $z_{d,n} \sim \text{Categorical}(\boldsymbol\theta_d)$;
+   a. draw a topic $z_{d,n} \sim \text{Categorical}(\boldsymbol\theta_d)$, then
    b. draw the word $w_{d,n} \sim \text{Categorical}(\boldsymbol\beta_{z_{d,n}})$.
 
-Fitting the model runs that story backwards: given only the words $w$, infer
-the topics $\boldsymbol\beta$ and each document's proportions
+Fitting the model runs that story backwards. Given only the words $w$, it
+infers the topics $\boldsymbol\beta$ and each document's proportions
 $\boldsymbol\theta$. tidylda does this by sampling the topic assignments $z$
 with a Markov chain Monte Carlo algorithm in the style of warpLDA
 [@chen2016warplda], and averaging over the samples. @blei2003lda is the original paper.
 :::
 
-We have to tell the model how many topics to look for. We will ask for 20;
-@sec-choosing-k is about how to choose. We also tell it how long to run the
+We have to tell the model how many topics to look for. We will ask for 20,
+and @sec-choosing-k is about how to choose. We also tell it how long to run the
 sampler (`iterations`) and how many of those iterations to run before
 averaging the results (`burnin`). In our case, we set `iterations = 1000` and
 `burnin = 800`, meaning the resulting estimates will be an average over the
@@ -149,20 +150,25 @@ model <- tidylda(
 model
 ```
 
-Printing the model gives a summary. Each topic has a **prevalence**, the
-percentage of all the words in the corpus that it accounts for; a
-**coherence**, a measure of whether its top words tend to appear in the same
-documents; and its **top terms**. The model's R-squared, like R-squared in a
-regression, is the share of variation in the word counts the model explains.
-A value near `r round(model$r2, 2)` is typical for a topic model of a corpus
-this varied; @sec-fitting explains what it measures and what to compare it to.
+Printing the model gives a summary. Each topic has three statistics.
+
+- **Prevalence** is the percentage of all the words in the corpus that the
+  topic accounts for.
+- **Coherence** measures whether the topic's top words tend to appear in the
+  same documents.
+- **Top terms** are the topic's most probable words.
+
+The model's R-squared, like R-squared in a regression, is the share of
+variation in the word counts that the model explains. A value near
+`r round(model$r2, 2)` is typical for a topic model of a corpus this varied.
+@sec-fitting explains what it measures and what to compare it to.
 
 ## What are the topics?
 
 The model's estimates come out as matrices. `tidy()` turns them into tidy
 tables we can work with directly. The matrix called `beta` holds each topic's
-distribution over words: `beta` for a topic and a word is the probability of
-that word given the topic.
+distribution over words. The value of `beta` for a topic and a word is the
+probability of that word given the topic.
 
 ```{r}
 #| label: beta
@@ -224,13 +230,14 @@ manufacturing (`r topic_of("manufacturing")`), and space
 (`r topic_of("nasa")`). Others are not about research at all. Topic
 `r topic_of("ii")` (*phase*, *ii*) and topic `r topic_of("broader")`
 (*project*, *phase*, *sbir*, *broader*) are made of the language of the
-proposals themselves: the words applicants use to describe their Phase I
-results and Phase II plans, and the "broader impacts" every NSF award must
-address. A topic model finds whatever structure the word counts contain, and
-boilerplate is structure. Whether to keep it, remove it, or model around it is
-one of the decisions @sec-text-to-dtm takes up.
+proposals themselves. They hold the words applicants use to describe their
+Phase I results and Phase II plans, and the "broader impacts" every NSF award
+must address. A topic model finds whatever statistical structure the word
+counts contain, and boilerplate is part of that structure. Whether to keep it,
+remove it, or model around it is one of the decisions @sec-text-to-dtm takes
+up.
 
-To refer to topics in plots, we label each with its three most probable words:
+To refer to topics in plots, we label each with its three most probable words.
 
 ```{r}
 #| label: labels
@@ -244,9 +251,9 @@ topic_labels
 
 ## What are the documents about?
 
-The matrix called `theta` holds each document's mixture of topics: `theta`
-for a document and a topic is the share of that document's words the topic
-accounts for. Each document's `theta` values sum to one.
+The matrix called `theta` holds each document's mixture of topics. The value
+of `theta` for a document and a topic is the share of that document's words
+that the topic accounts for. Each document's `theta` values sum to one.
 
 ```{r}
 #| label: theta
@@ -257,7 +264,7 @@ theta
 ```
 
 Take one award, a Department of Energy project titled "AEM Water Electrolyzer
-for Hydrogen Production from Offshore Wind":
+for Hydrogen Production from Offshore Wind".
 
 ```{r}
 #| label: fig-one-award
@@ -281,19 +288,19 @@ theta |>
   theme_guide()
 ```
 
-The model reads it as about half water, carbon, and gas — a topic of chemical
-processes, production, and waste — about a fifth energy and power, and about
-a tenth the cost and market language applicants use to describe commercial
-potential. That is about what the title suggests. Another 8% is the Phase II
-proposal language from the previous section, and most topics get almost
-nothing: a document draws on a few topics, not all of them.
+The model reads it as about half water, carbon, and gas, a topic of chemical
+processes, production, and waste. About a fifth is energy and power, and
+about a tenth is the cost and market language applicants use to describe
+commercial potential. That is about what the title suggests. Another 8% is
+the Phase II proposal language from the previous section. Most topics get
+almost none of this award, because a document draws on only a few topics.
 
 ## A finding: what does each agency fund?
 
 Because `theta` is an ordinary table keyed by award, we can join it to
 anything else we know about the awards. Averaging each topic's share across an
 agency's awards gives that agency's topic profile. We do this for the five
-agencies with the most awards:
+agencies with the most awards.
 
 ```{r}
 #| label: fig-agency-topics
@@ -356,9 +363,9 @@ potential, and `r scales::percent(nsf_sentence)` of NSF abstracts in our
 sample end with the same sentence: "This award reflects NSF's statutory
 mission and has been deemed worthy of support through evaluation using the
 Foundation's intellectual merit and broader impacts review criteria." The
-finding is real, and it is a good reminder that topics measure language, not
-intent. An analysis that wants research areas has to recognize this topic for
-what it is.
+finding is real. Topics measure language, and this is language NSF requires.
+An analysis that wants research areas has to recognize this topic for what it
+is.
 
 ## What we glossed over
 

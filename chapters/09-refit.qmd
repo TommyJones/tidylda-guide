@@ -5,7 +5,7 @@ not change, and words the model had never seen were ignored. This chapter
 lets the model change.
 
 `refit()` updates a fitted model with new data. It is the core of **tLDA**,
-transfer learning for LDA [@jones2023latent]: the old model's topics become
+transfer learning for LDA [@jones2023latent]. The old model's topics become
 the *prior* for the new one. The new data can then sharpen the topics, shift
 them, add vocabulary to them, and add new topics, while the old model keeps
 the topics recognizably the same. One setting, `prior_weight`, controls how
@@ -14,7 +14,7 @@ much the old model holds the new one in place.
 ## The base model and the new data
 
 As in @sec-new-documents, the base model is fitted to the awards from 2019 to
-2022, and the 2023 awards are new:
+2022, and the 2023 awards are new.
 
 ```{r}
 #| label: packages
@@ -38,7 +38,7 @@ dtm_train <- sbir_dtm(train)
 ```
 
 The base model is the one @sec-choosing-k settled on, 50 topics with
-`alpha` and `eta` estimated from the data:
+`alpha` and `eta` estimated from the data.
 
 ```{r}
 #| label: base
@@ -59,7 +59,7 @@ base_model <- tidylda(
 
 This time the 2023 matrix is pruned too, because its new vocabulary will
 become part of the model. A single year has fewer documents than four, so we
-lower the thresholds to match:
+lower the thresholds to match.
 
 ```{r}
 #| label: new-dtm
@@ -76,7 +76,7 @@ c(
 ## A first update
 
 `refit()` takes the base model, the new documents, and the same sampling
-settings as `tidylda()`:
+settings as `tidylda()`.
 
 ```{r}
 #| label: refit
@@ -96,14 +96,14 @@ updated_model <- refit(
 updated_model
 ```
 
-Three things about the result:
+Three things about the result are worth knowing.
 
 - **`new_data` is only the new documents.** The 2019 to 2022 awards are not
   refitted. They are represented by the prior built from the base model, and
   the updated `theta` covers the 2023 awards only.
 - **The vocabulary is the union.** The updated model has
-  `r scales::comma(ncol(updated_model$beta))` terms: the base model's plus the
-  new ones.
+  `r scales::comma(ncol(updated_model$beta))` terms, which are the base
+  model's terms plus the new ones.
 - **Topics keep their numbers.** Topic 5 of the updated model is the update
   of topic 5 of the base model. There is no matching step, unlike comparing
   models fitted separately (@sec-fitting).
@@ -114,8 +114,8 @@ The prior for each topic is the base model's estimate of that topic, `beta`,
 scaled to a number of pseudo-tokens. `prior_weight` sets the scale. With
 `prior_weight = 1`, each topic's prior is worth as many tokens as the topic
 had in the base model's training data, so an old token and a new token count
-equally. With `prior_weight = 0.1`, the old topic counts a tenth as much;
-with `10`, ten times as much.
+equally. With `prior_weight = 0.1`, the old topic counts a tenth as much, and
+with `10`, it counts ten times as much.
 
 ::: {.callout-note collapse="true"}
 ## The tLDA prior
@@ -129,22 +129,23 @@ $$
 where $a$ is `prior_weight`, $n_k$ is the number of tokens assigned to topic
 $k$ in the base model, $\sum_v \eta_{kv}$ is its prior's total, and
 $\beta_{kv}$ is its estimated word probability. The term in parentheses is
-the topic's posterior pseudo-count: the evidence the base model had for it.
-With $a = 1$, the base model's posterior becomes the new model's prior, and
-LDA's conjugacy makes the update equivalent to fitting old and new data
-together, up to Monte Carlo error. New words get a small flat prior, the 10th
+the topic's posterior pseudo-count, meaning the evidence the base model had
+for it. With $a = 1$, the base model's posterior becomes the new model's
+prior, so old and new tokens carry equal weight. This is still not a joint
+fit, because the old documents' topic assignments stay fixed inside the
+prior. New words get a small flat prior, the 10th
 percentile of the base model's `eta`. @sec-appx-tlda derives this.
 :::
 
-`prior_weight = NA` is different: the updated model gets the base model's
+`prior_weight = NA` is different. The updated model gets the base model's
 original `eta`, not its topics. The base model only *initializes* the
 sampler, which then moves freely. Topics keep their numbers at the start but
 can wander arbitrarily far.
 
 ## Choosing the weight
 
-How much do the topics change, and how well do they fit the new data, as the
-weight varies? We refit at weights from 0.01 to 10, and with `NA`:
+To see how much the topics change, and how well they fit the new data, as the
+weight varies, we refit at weights from 0.01 to 10, and with `NA`.
 
 ```{r}
 #| label: sweep
@@ -168,9 +169,9 @@ for (i in seq_along(weights)) {
 }
 ```
 
-To measure how far each topic moved, compare its `beta` before and after by
-Hellinger distance. The base model has no probability for the new words, so
-we give it zeros there first:
+To measure how far each topic moved, we compare its `beta` before and after
+by Hellinger distance. The base model has no probability for the new words,
+so we give it zeros there first.
 
 ```{r}
 #| label: drift
@@ -231,12 +232,12 @@ r2_plot <- weight_results |>
 drift_plot + r2_plot
 ```
 
-The trade-off is plain. A light prior lets the topics fit the new year
-closely, at the cost of drifting away from what they were. A heavy prior keeps
-the topics nearly fixed, and they fit the new year less well. `NA` drifts the
-most: the base model is only a starting point.
+The chart shows a clear trade-off. A light prior lets the topics fit the new
+year closely, at the cost of drifting away from what they were. A heavy prior
+keeps the topics nearly fixed, and they fit the new year less well. `NA`
+drifts the most, because the base model is only a starting point.
 
-There is no correct weight, only a choice of what the update is for:
+There is no correct weight. The choice depends on what the update is for.
 
 - **To track a stable set of topics through time,** as in @sec-time-series,
   use a weight high enough that each topic stays recognizably itself. In
@@ -245,7 +246,7 @@ There is no correct weight, only a choice of what the update is for:
   SBIR chain analyzed in @jones2023latent compared weights from 0.4 to 1.6
   and settled on 0.8, a slight lean toward each new year.
   Those results predate the sampler correction described in @sec-fitting, so
-  treat 0.8 as a starting point, not a constant.
+  I treat 0.8 as a starting point to check rather than a fixed value.
 - **To adapt a model to a new corpus,** as in @sec-pretrain, a lighter weight
   lets the topics adjust.
 - **`prior_weight = 1`** is a useful reference point, because each old token
@@ -256,7 +257,8 @@ There is no correct weight, only a choice of what the update is for:
 
 ## What the update learned
 
-With `prior_weight = 1`, which topics moved most, and what did they pick up?
+With `prior_weight = 1`, we look at which topics moved most and what they
+picked up.
 
 ```{r}
 #| label: moved
@@ -274,9 +276,9 @@ tibble(
   print(width = Inf)
 ```
 
-Even for the topics that moved most, the top terms barely change. The movement is in the long tail of each topic,
-including the words new in 2023. Which new words did the model absorb, and
-where?
+Even for the topics that moved most, the top terms barely change. The
+movement is in the long tail of each topic, including the words new in 2023.
+Next, we look at which new words the model absorbed, and where.
 
 ```{r}
 #| label: new-words
@@ -304,12 +306,12 @@ new_word_topics |>
 
 Each new word goes to the topic most likely to have produced it, given the
 documents it appears in. The prior for new words is flat and small, so the
-data place them. Most placements make sense: "hsv" joins the vaccine and
+data place them. Most placements make sense. "hsv" joins the vaccine and
 virus topic, "molten salt" a topic about nuclear reactors, "produced water"
 the water and waste topic, and "deorbit" and "isam" (in-space servicing,
 assembly, and manufacturing) the space and propulsion topic. Abbreviations
 such as "fa" and "tn" are placed by the documents that use them, whatever
-they stand for: here "fa" lands in the food and agriculture topic.
+they stand for. Here "fa" lands in the food and agriculture topic.
 
 ## Adding topics
 
@@ -317,7 +319,7 @@ Sometimes the new data contain a subject the old topics do not cover.
 `additional_k` adds empty topics for the new data to fill. Their prior has
 the average shape of the old topics, with a total of `additional_eta_sum`
 pseudo-tokens each, and `estimate_eta` can learn that total from the data
-(@sec-choosing-k):
+(@sec-choosing-k).
 
 ```{r}
 #| label: add-topics
@@ -344,9 +346,9 @@ prior magnitude is what `prior_weight` sets, so estimating it would override
 your choice. `estimate_alpha`, by contrast, re-estimates `alpha` for every
 topic, because a new corpus can mix the topics in different proportions.
 
-Did the two new topics find a subject? @fig-added-topics places every topic
-in the expanded model by its prevalence and its coherence, with the new ones
-labeled by their top terms.
+To see whether the two new topics found a subject, @fig-added-topics places
+every topic in the expanded model by its prevalence and its coherence, with
+the new ones labeled by their top terms.
 
 ```{r}
 #| label: fig-added-topics
@@ -427,4 +429,4 @@ single update, check them as we did here before treating them as findings.
 - Measure drift with Hellinger distance, padding the old `beta` with zeros
   for new words.
 
-One update is a step. The next chapter takes forty of them.
+The next chapter chains forty updates together, one for each year.

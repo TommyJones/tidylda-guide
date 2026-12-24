@@ -4,13 +4,15 @@ LDA does not have to be fitted to documents. Its input is any matrix of
 counts whose rows are "contexts" and whose columns are words. A **term
 co-occurrence matrix** (TCM) counts, for each word, how often every other
 word appears near it. Fit LDA to a TCM and each row of `theta` becomes a
-probability distribution describing the company a word keeps. In other
-words, it is a word embedding whose dimensions are topics you can read.
+probability distribution over the topics of the words that appear near a
+given word. In other words, it is a word embedding whose dimensions are
+topics you can read.
 
 This chapter builds word embeddings from SBIR abstracts. It reads their
 topics, follows a few words with more than one meaning, maps words in two
 dimensions, finds related words, and places whole awards in the same space.
-The idea comes from the textmineR package's embeddings vignette.
+I first did this in the embeddings vignette for textmineR, an earlier
+package of mine.
 
 ## A term co-occurrence matrix
 
@@ -405,8 +407,8 @@ offers is interpretability and kinship with everything else in this book.
 - `refit()` can update embeddings with new text, and `posterior()` can put
   uncertainty on them.
 
-Treat this chapter as a pointer to a different use of the same machinery,
-not a recommendation to replace neural embeddings.
+I offer this chapter as a different use of the same model. I am not
+recommending it as a replacement for neural embeddings.
 
 ## Summary
 

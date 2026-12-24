@@ -12,26 +12,26 @@ decisions. One of the most consequential decisions is how to construct the
 data you feed to the topic model.
 
 The document-term matrix is the only thing a topic model sees. This chapter
-repeats chapter 1's analysis, but builds the matrix deliberately: it looks at
-the corpus first, removes boilerplate at the level where it lives, keeps the
-numbers that carry meaning, adds two-word phrases, and prunes the vocabulary
-with an eye on what is lost. Then it fits the model both ways and compares. It ends with a different way to tokenize altogether:
-the subword vocabularies used by large language models.
+repeats chapter 1's analysis, but builds the matrix deliberately. We look at
+the corpus first, remove boilerplate as whole sentences, keep the numbers
+that carry meaning, add two-word phrases, and prune the vocabulary with an
+eye on what is lost. Then we fit the model to both matrices and compare them.
+The chapter ends with a different way to tokenize altogether, the subword
+vocabularies used by large language models.
 
 There are common practices for preparing text for a topic model, but little
-established theory behind them. The evidence that exists, along with our own
+established theory behind them. The evidence that exists, along with my own
 experience, suggests that reshaping the vocabulary seldom improves how well a
 model fits. Removing stop words, for example, changes the topics little
-[@schofield2017stops]. Most of these steps are taken for practical reasons
-instead:
+[@schofield2017stops]. Instead, most of these steps are taken for practical
+reasons.
 
 - Lowercasing, removing punctuation, and pruning rare words shrink the
   vocabulary, which saves memory and computing time.
 - Removing stop words and adding phrases make the topics easier to read.
 
 Each step below is one of these choices, made for this corpus and these
-questions, not a rule. A different analysis could reasonably choose
-differently.
+questions. A different analysis could reasonably choose differently.
 
 ## The packages and the data
 
@@ -48,8 +48,8 @@ sbir <- load_sbir()
 
 ## Look before you model
 
-Start with the raw words, before removing anything. `unnest_tokens()`
-lowercases the text, strips punctuation, and splits it into words:
+We start with the raw words, before removing anything. `unnest_tokens()`
+lowercases the text, strips punctuation, and splits it into words.
 
 ```{r}
 #| label: raw-words
@@ -63,20 +63,20 @@ summary(doc_lengths$n)
 ```
 
 An award's title and abstract run about `r median(doc_lengths$n)` words, and
-none is shorter than `r min(doc_lengths$n)`. That is plenty. Topic models
-struggle with very short documents, such as social media posts or titles
-alone, because a handful of words is weak evidence about a document's mixture
-of topics.
+none is shorter than `r min(doc_lengths$n)`. That is long enough for a topic
+model. Topic models struggle with very short documents, such as social media
+posts or titles alone, because a handful of words is weak evidence about a
+document's mixture of topics.
 
 How often each word is used follows a pattern found in nearly every body of
-text, called **Zipf's law**: the most common word is used about twice as often
+text, called **Zipf's law**. The most common word is used about twice as often
 as the second, three times as often as the third, and so on. On a log-log plot
 of frequency against rank, that pattern is a straight line with a slope of around −1.
 
 For single words, the law holds only roughly. It holds much better when words
 and phrases are ranked together in one list [@ha2002zipf]. To see both, count
 every two-word sequence, or **bigram**, as well, and rank words and bigrams
-together:
+together.
 
 ```{r}
 #| label: fig-zipf
@@ -142,26 +142,27 @@ zipf |>
 zipf_fits
 ```
 
-Single words bow away from a straight line: above it in the middle ranks,
-then falling steeply in the tail, where rare words are rarer than the law
+Single words bend away from a straight line. They sit above it in the middle
+ranks, then fall steeply in the tail, where rare words are rarer than the law
 predicts. Ranked together with bigrams, the curve stays much closer to a
 straight line all the way down, with an R² of
 `r round(zipf_fits$r_squared[2], 3)` against
 `r round(zipf_fits$r_squared[1], 3)`.
 
-Two consequences matter for topic models. At the top of the curve, a few
-words such as *the*, *of*, and *and* make up a large share of the text and say
-almost nothing about what a document is about. At the bottom, a very long
-tail of words appears once or twice. It is common practice to trim both ends, and
-we will: stop words from the top, rare words from the bottom.
+Zipf's law has two consequences for topic models. At the top of the curve, a
+few words such as *the*, *of*, and *and* make up a large share of the text and
+say almost nothing about what a document is about. At the bottom, a very long
+tail of words appears once or twice. It is common practice to trim both ends,
+and we will. We remove stop words from the top and rare words from the
+bottom.
 
-## Boilerplate lives in phrases
+## Finding boilerplate through phrases
 
-Chapter 1's boilerplate topics came from template language: sentences many
-applicants write the same way, because the agency asks for them. Single words
-hide this, since *broader* or *merit* could appear anywhere. Bigrams expose
-it. Count each bigram once per award, keep those without a stop word, and look
-at the most widespread:
+Chapter 1's boilerplate topics came from template language, meaning sentences
+that many applicants write the same way because the agency asks for them.
+Single words hide this, since *broader* or *merit* could appear anywhere.
+Bigrams make it visible. We count each bigram once per award, keep those
+without a stop word, and look at the most widespread.
 
 ```{r}
 #| label: bigrams-raw
@@ -179,9 +180,9 @@ sbir |>
 Among useful phrases like *machine learning* and *air force* sits a run of
 bigrams that appear in exactly the same number of awards: *award reflects*,
 *nsf's statutory*, *statutory mission*, *deemed worthy*, *review criteria*.
-Identical counts across a run of phrases are the fingerprint of a single
-sentence repeated word for word. Here it is the sentence that ends nearly
-every NSF abstract. Others are opening formulas: "The broader
+When a run of phrases has identical counts, it usually means a single
+sentence is repeated word for word. Here it is the sentence that ends nearly
+every NSF abstract. Others are opening formulas, such as "The broader
 impact/commercial potential of this Small Business Innovation Research (SBIR)
 Phase I project…" for NSF, and "Project Summary/Abstract" for many NIH
 awards.
@@ -189,7 +190,7 @@ awards.
 We remove template sentences as whole sentences, before the text is split
 into words. Removing their words one at a time would also remove *broader*,
 *mission*, and *review* everywhere else they appear. A short list of regular
-expressions does it:
+expressions does it.
 
 ```{r}
 #| label: boilerplate
@@ -218,29 +219,29 @@ sum(str_detect(sbir_text$text, "statutory mission"))
 ```
 
 The last pattern is a distribution statement that ends about a hundred
-Missile Defense Agency abstracts: "Approved for Public Release |
+Missile Defense Agency abstracts, "Approved for Public Release |
 21-MDA-11013 (19 Nov 21)", with a different case number and date each time.
 Its one fixed phrase, *public release*, ranks 55th among bigrams, well below
 the table above. We found it only when a model with more topics gave it a
 topic of its own.
 
-Finding these takes looking, and each corpus has its own. The bigram table is
-the quickest place to look. Reading a few dozen documents from each source is
-the most reliable, and a fitted model's topics can point to what both
-missed.
+Each corpus has its own boilerplate, and finding it takes looking. The bigram
+table is the quickest place to look. Reading a few dozen documents from each
+source is the most reliable. A fitted model's topics can also point to what
+both missed.
 
 ## Stop words: general and corpus-specific
 
 tidytext's `stop_words` combines three standard lists of common English words.
-Removing them shrinks the data a great deal and changes the topics little:
-very common words end up spread thinly across every topic, and removing them
+Removing them shrinks the data a great deal and changes the topics little.
+Very common words end up spread thinly across every topic, and removing them
 after the model is fit has much the same effect as removing them before
 [@schofield2017stops]. Chapter 1 removed them, and so do we.
 
 Standard lists cannot know about a corpus's own filler. In these abstracts,
 the words that describe the *proposal* rather than the *research*, such as
 *phase*, *project*, *develop*, and *technology*, appear in a large share of
-awards:
+awards.
 
 ```{r}
 #| label: fig-doc-freq
@@ -265,9 +266,9 @@ raw_words |>
   theme_guide()
 ```
 
-We add a short list of proposal language to the standard stop words. It is
-written out by hand, on purpose: a rule such as "drop every word in more than
-30% of awards" would also drop *data* and *system*, which carry meaning here.
+We add a short list of proposal language to the standard stop words. I wrote
+it out by hand on purpose. A rule such as "drop every word in more than 30% of
+awards" would also drop *data* and *system*, which carry meaning here.
 
 ```{r}
 #| label: stop-words
@@ -294,8 +295,8 @@ on its own, as chapter 1's did.
 ## Numbers that carry meaning
 
 Chapter 1 dropped every token containing a digit. That threw away the bare
-numbers, which say little about a topic, but also terms like *3d*, *co2*, and *5g*, which
-are some of the most specific in the corpus:
+numbers, which say little about a topic. It also threw away terms like *3d*,
+*co2*, and *5g*, which are some of the most specific in the corpus.
 
 ```{r}
 #| label: alphanumeric
@@ -311,10 +312,10 @@ This time we drop only tokens made entirely of digits and punctuation.
 
 ## Phrases as terms
 
-The bigram table also turned up phrases that mean more than their words:
-*machine learning*, *air force*, *additive manufacturing*, *clinical trials*.
-We can add bigrams to the vocabulary alongside single words. A bigram is kept
-only if neither of its words is a stop word or a bare number:
+The bigram table also turned up phrases that mean more than their words, such
+as *machine learning*, *air force*, *additive manufacturing*, and *clinical
+trials*. We can add bigrams to the vocabulary alongside single words. A bigram
+is kept only if neither of its words is a stop word or a bare number.
 
 ```{r}
 #| label: terms
@@ -347,8 +348,9 @@ once.
 
 ## Pruning the vocabulary
 
-Last, the long tail. How much of the vocabulary, and how much of the text,
-survives different minimum document counts? For single words:
+Last, we prune the long tail. The table shows how much of the vocabulary, and
+how much of the text, survives different minimum document counts for single
+words.
 
 ```{r}
 #| label: pruning
@@ -377,11 +379,11 @@ of its full size while keeping
 `r scales::percent(pruning$share_of_text[pruning$min_docs == 5])` of the
 text. A word used in only one or two documents tells the model almost nothing
 about which words go together, so little is lost. Where to draw the line is
-a judgment call, and five is ours. For bigrams we chose a higher cutoff of 10,
+a judgment call, and I chose five. For bigrams I chose a higher cutoff of 10,
 to keep phrases that appear in only a handful of awards from crowding the
-vocabulary. That is our choice, not a standard practice: one cutoff for every
-term is more common and just as defensible. We keep single words used in at
-least 5 awards and bigrams used in at least 10:
+vocabulary. This is not a standard practice. One cutoff for every term is more
+common and just as defensible. We keep single words used in at least 5 awards
+and bigrams used in at least 10.
 
 ```{r}
 #| label: dtm
@@ -402,7 +404,7 @@ sum(str_detect(colnames(dtm), " "))
 ## Other document-term matrix formats
 
 tidylda prefers a sparse `dgCMatrix` from the Matrix package, which is what
-`cast_sparse()` makes, but it accepts the other common formats too: a
+`cast_sparse()` makes. It also accepts the other common formats, including a
 quanteda `dfm` (`cast_dfm()`), a tm `DocumentTermMatrix` (`cast_dtm()`), a
 slam `simple_triplet_matrix`, or an ordinary R matrix. If your text arrives
 already processed by another package, pass its matrix straight to
@@ -411,8 +413,9 @@ already processed by another package, pass its matrix straight to
 
 ## Fitting it both ways
 
-To see what the deliberate matrix bought, we fit the same model, with the same
-settings and seed, to both matrices. First, chapter 1's matrix, rebuilt:
+To see what the deliberate matrix changed, we fit the same model, with the
+same settings and seed, to both matrices. First, we rebuild chapter 1's
+matrix.
 
 ```{r}
 #| label: dtm-basic
@@ -425,10 +428,10 @@ dtm_basic <- raw_words |>
   cast_sparse(award_id, word, n)
 ```
 
-Then one function that fits a model the way chapter 1 did, but with 50
-topics instead of 20. A corpus as varied as SBIR supports many more topics
-than 20, and @sec-choosing-k shows how we arrived at 50. We apply the
-function to each matrix with the same seed:
+Then we write one function that fits a model the way chapter 1 did, but with
+50 topics instead of 20. A corpus as varied as SBIR supports many more topics
+than 20, and @sec-choosing-k shows how I arrived at 50. We apply the function
+to each matrix with the same seed.
 
 ```{r}
 #| label: fit
@@ -474,7 +477,7 @@ top_words <- function(m, topic, n = 4) {
 }
 ```
 
-The new model's topics:
+These are the new model's topics.
 
 ```{r}
 #| label: fig-top-terms
@@ -508,14 +511,15 @@ The proposal-language topics are gone. With 50 topics, chapter 1's matrix
 produces three of them, including a topic led by `r top_words(model_basic, topic_of(model_basic, "ii"))` and
 another led by `r top_words(model_basic, topic_of(model_basic, "broader"))`.
 In the new model, the nearest thing to either is a topic led by
-`r top_words(model, topic_of(model, "market"))`: the language applicants use to
-describe their market, which is a real part of what these awards are about.
+`r top_words(model, topic_of(model, "market"))`. It holds the language
+applicants use to describe their market, which is a real part of what these
+awards are about.
 *Air force* now appears as a term in its own right, in topic
 `r topic_of(model, "air force")`.
 
-Has anything been lost? A topic model has no single score that settles it,
-and @sec-fitting looks at diagnostics in detail. But two summaries the model
-reports make a reasonable check here:
+We also want to know whether anything has been lost. A topic model has no
+single score that settles this, and @sec-fitting looks at diagnostics in
+detail. However, two summaries the model reports make a reasonable check.
 
 ```{r}
 #| label: compare
@@ -533,11 +537,12 @@ tibble(
 R² is a little lower for the new model, and coherence a little higher. The
 comparison is rough, because
 each is computed against the model's own matrix, and the two matrices contain
-different terms. The drop in R-squared, the share of the word counts the model
-explains, is the expected one: the boilerplate we removed was the easiest text
-in the corpus to explain, the same sentence in hundreds of documents, and the
-old model got credit for it. Explaining boilerplate well is not what we want
-from the model. Coherence rises, and no topic is spent on proposal language.
+different terms. We expected R-squared, the share of the word counts the model
+explains, to drop. The boilerplate we removed was the easiest text in the
+corpus to explain, because it is the same sentence in hundreds of documents,
+and the old model got credit for explaining it. For this analysis, we do not
+want the model to spend its topics on boilerplate. Coherence rises, and no
+topic is spent on proposal language.
 
 ## The finding, again
 
@@ -604,9 +609,9 @@ since its beginnings. Large language models do something different. Their
 tokenizers split text into **subwords** from a fixed vocabulary learned in
 advance, most often by **byte-pair encoding** (BPE): common words are single
 tokens, and rarer words are built from pieces. This is a real change from the
-tokenization topic models grew up with, and it is worth knowing how it
-behaves. The [tok](https://cran.r-project.org/package=tok) package brings
-these tokenizers to R. Here is GPT-2's:
+tokenization used through most of topic modeling's history, and it is worth
+knowing how it behaves. The [tok](https://cran.r-project.org/package=tok)
+package brings these tokenizers to R. Here is GPT-2's tokenizer.
 
 ```{r}
 #| label: tok
@@ -641,7 +646,7 @@ written with this vocabulary, so nothing is ever out of vocabulary.
 
 The whole corpus tokenizes in about a second. Because the vocabulary is fixed,
 we can build the document-term matrix with one column for every token GPT-2
-knows, whether or not it appears in these abstracts:
+knows, whether or not it appears in these abstracts.
 
 ```{r}
 #| label: bpe-dtm
@@ -668,7 +673,7 @@ dim(bpe_dtm)
 The abstracts use `r format(sum(Matrix::colSums(bpe_dtm) > 0), big.mark = ",")`
 of GPT-2's `r format(gpt2$get_vocab_size(), big.mark = ",")` tokens. Their
 frequencies still follow Zipf's law, but the tail is shorter than for words,
-because rare words have been broken into common pieces:
+because rare words have been broken into common pieces.
 
 ```{r}
 #| label: fig-zipf-bpe
@@ -696,11 +701,11 @@ bind_rows(
   theme(legend.position = "top")
 ```
 
-What changes if a topic model is fit to subword tokens?
+Fitting a topic model to subword tokens changes several things.
 
 - **The vocabulary is fixed.** Every matrix built with the same tokenizer has
-  the same columns, in the same order, whatever the corpus or year. That
-  matters most when models are chained or compared across time, where a
+  the same columns, in the same order, whatever the corpus or year. This is
+  most useful when models are chained or compared across time, where a
   word-based vocabulary grows with every new batch of documents.
   @sec-time-series comes back to this.
 - **Nothing is out of vocabulary.** New terms such as product names,
@@ -717,8 +722,8 @@ What changes if a topic model is fit to subword tokens?
   still there to be dealt with, and the vocabulary was learned from web text,
   not from research abstracts.
 
-None of these make subwords better or worse in general. They make them
-different, with trade-offs that depend on the analysis.
+None of these make subwords better or worse in general. Whether the
+trade-offs are worth it depends on the analysis.
 
 ## Packaging the pipeline
 
@@ -727,7 +732,7 @@ code in each, the guide's repository packages them as one function,
 `sbir_dtm()`, in
 [`R/sbir-dtm.R`](https://github.com/TommyJones/tidylda-guide/blob/main/R/sbir-dtm.R).
 It runs exactly the steps above, with the two document-count thresholds as
-arguments, and gives exactly the same matrix:
+arguments, and gives exactly the same matrix.
 
 ```{r}
 #| label: sbir-dtm
@@ -736,50 +741,53 @@ source("R/sbir-dtm.R")
 identical(sbir_dtm(sbir), dtm)
 ```
 
-From here on, a complete analysis begins with three lines: load the awards,
-build the matrix, fit the model.
+From here on, a complete analysis begins with three lines. They load the
+awards, build the matrix, and fit the model.
 
 ## Beyond documents: contexts
 
 So far each row of the matrix has been an award. Nothing in the model requires
 that. A topic model takes a matrix of counts, and its rows can be any unit in
 which words are counted together. Following @jones2023latent, we can call a
-row a **context** rather than a document to be more general. Some ways to
-define a context:
+row a **context** rather than a document to be more general. There are many
+ways to define a context.
 
-- **Whole documents**, as in this chapter: an award's title and abstract.
+- **Whole documents**, as in this chapter, where a context is an award's
+  title and abstract.
 - **Parts of documents**, such as sections, paragraphs, or sentences. Smaller
   contexts tend to hold fewer topics each.
 - **Collections of documents**, such as all of a company's awards, or all of
   one agency's awards in a year. Larger contexts tend to mix more topics.
 - **Words**, through a **term co-occurrence matrix** (TCM). Each row is a
-  word, and each column counts how often another word appears with it: within
-  a few positions on either side (a skip-gram window), only before or only
-  after it, or in the same document. @sec-embeddings fits a topic model to a
-  TCM.
+  word, and each column counts how often another word appears with it. That
+  can mean within a few positions on either side (a skip-gram window), only
+  before or only after it, or in the same document. @sec-embeddings fits a
+  topic model to a TCM.
 
-Within a context, the bag-of-words assumption still holds: the model ignores
-word order. But the way contexts are built can encode proximity and order. A
+Within a context, the bag-of-words assumption still holds, and the model
+ignores word order. However, the way contexts are built can encode proximity
+and order. A
 skip-gram window counts only words that appear near each other, and counting
 only the words that follow a target word keeps direction.
 
 The mathematics is the same in every case. tidylda fits the same model to any
 of these matrices. What changes is what the results mean. Each row of `theta`
-describes a context's mix of topics: what an award is about, what a sentence
-is about, or, for a TCM, the company a word keeps. In that last case each row
+describes a context's mix of topics. That may be what an award is about, what
+a sentence is about, or, for a TCM, which words a word tends to appear with.
+In that last case each row
 of `theta` is a word embedding. Neural word embeddings can be viewed as
 factoring a similar matrix [@levy2014neural], and topic models fit to a TCM
 give embeddings whose dimensions can be read and tend to separate a word's
 different senses [@panigrahi2019word2sense]. The topics themselves can change
 too, since topics learned from sentences and topics learned from whole
 documents reflect different patterns of words occurring together. Like the
-other steps in this chapter, the choice of context is a choice, and it should
-follow from a project's goals.
+other steps in this chapter, the definition of a context is a choice, and it
+should follow from a project's goals.
 
 ## Summary
 
-The matrix this chapter built differs from chapter 1's in four ways, each
-aimed at something chapter 1's topics revealed:
+The matrix this chapter built differs from chapter 1's in four ways. Each is
+aimed at something chapter 1's topics revealed.
 
 | Step | Chapter 1 | This chapter |
 |---|---|---|
@@ -796,4 +804,5 @@ all about research. Other choices at
 each step would give a different matrix, and possibly an equally useful
 model. Whether a vocabulary can be prepared to fit better, rather than just
 to be cheaper or easier to read, is largely an open question. Whatever you
-choose, record it and report it (@sec-validation). The next chapter takes this model and learns to read it closely.
+choose, record it and report it (@sec-validation). The next chapter takes this
+model and reads it closely.

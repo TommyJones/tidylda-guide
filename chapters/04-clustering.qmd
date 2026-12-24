@@ -7,8 +7,8 @@
 # correct if the topics are renumbered.
 ```
 
-Fifty topics and five thousand documents are too many to hold in your head
-one at a time. This chapter groups them. Clustering documents finds the kinds
+Fifty topics and five thousand documents are too many to keep track of one at
+a time, so this chapter groups them. Clustering documents finds the kinds
 of awards the SBIR program makes, each defined by a typical mix of topics.
 Clustering topics finds families of related topics, which give a coarser view
 of the corpus and, in @sec-metadata, a way to add up spending across related
@@ -22,7 +22,8 @@ the least spread.
 
 ## The model
 
-The same three steps as chapter 3, plus the topic labels written there:
+We use the same three steps as chapter 3, plus the topic labels written
+there.
 
 ```{r}
 #| label: packages
@@ -63,10 +64,10 @@ topic_labels <- label_topics(model)
 
 Everything in this chapter is computed from one model's `theta` and `beta`. A
 model with a different number of topics, or different priors, gives different
-distances and so different clusters. We have not yet justified this guide's
-choice of 50 topics or tidylda's default priors. @sec-choosing-k shows where
-50 comes from and looks at the priors. Read the clusters here as a demonstration of the method, not as
-findings about the SBIR program.
+distances and so different clusters. I have not yet justified my choice of 50
+topics or of tidylda's default priors. @sec-choosing-k shows where 50 comes
+from and looks at the priors. Read the clusters here as a demonstration of
+the method, not as findings about the SBIR program.
 :::
 
 ## Hellinger distance
@@ -75,18 +76,20 @@ Hellinger distance compares two probability distributions $p$ and $q$ over
 the same outcomes. Take the square root of every probability, then measure
 the ordinary straight-line distance between the two vectors of square roots,
 scaled to run from 0, for identical distributions, to 1, for distributions
-with nothing in common:
+with nothing in common. Formally,
 
 $$
 H(p, q) = \frac{1}{\sqrt 2}
 \sqrt{\sum_i \left(\sqrt{p_i} - \sqrt{q_i}\right)^2}
 $$
 
-The square roots matter. They shrink the differences between large
-probabilities and stretch the differences between small ones, so that a topic
-going from 0.1% to 1% of a document counts for more than a topic going from
-50% to 51%. That matches how we read topic mixtures: the appearance of a topic
-is news, a small change in a dominant one is not.
+where $p_i$ and $q_i$ are the probabilities of outcome $i$. The square roots
+shrink the differences between large probabilities and stretch the
+differences between small ones. As a result, a topic going from 0.1% to 1% of
+a document counts for more than a topic going from 50% to 51%. This makes
+intuitive sense for topic mixtures. A topic that appears in a document where
+it was nearly absent is a bigger change than a small shift in a topic that
+already dominates.
 
 In R, Hellinger distance is `dist()` applied to the square roots, divided by
 $\sqrt 2$.
@@ -96,7 +99,7 @@ $\sqrt 2$.
 
 Ward's method merges the pair of clusters that least increases the total
 within-cluster sum of squares. That criterion is defined for Euclidean
-distances: it assumes the points live in a space where squared distances add
+distances. It assumes the points are in a space where squared distances add
 up the way they do on a map. Applied to an arbitrary dissimilarity, such as
 one minus a correlation, Ward's method still runs, but its merges no longer
 mean what they claim to [@murtagh2014ward].
@@ -113,7 +116,7 @@ them.
 
 Each award's row of `theta` is a distribution over the 50 topics. The
 Hellinger distance between two rows says how different the two awards' topic
-mixtures are. Clustering all 5,000 awards takes a second or two:
+mixtures are. Clustering all 5,000 awards takes a second or two.
 
 ```{r}
 #| label: doc-clusters
@@ -125,7 +128,7 @@ document_tree <- hclust(document_distance, method = "ward.D2")
 `hclust()` builds the whole hierarchy, from 5,000 clusters of one award each
 down to a single cluster of all of them. The dendrogram draws it. Each award
 is a leaf at the bottom, and the height at which two branches join is the cost
-of merging them:
+of merging them.
 
 ```{r}
 #| label: fig-doc-dendrogram
@@ -149,12 +152,12 @@ Where to cut the tree is a choice. One guide is the **silhouette width**
 [@rousseeuw1987silhouettes]. For each award, take its average distance to the
 other awards in its own cluster, $a$, and its average distance to the awards
 in the nearest other cluster, $b$. Its silhouette width is
-$(b - a) / \max(a, b)$: near 1 if the award sits well inside its cluster, near
-0 if it sits between two clusters, and negative if it is closer to another
+$(b - a) / \max(a, b)$. It is near 1 if the award is well inside its cluster,
+near 0 if it is between two clusters, and negative if it is closer to another
 cluster than to its own. The average over all awards measures how well
-separated the clusters are. The cluster package computes it for each cut.
-We try 2 to 80 clusters, a range wide enough to see where the widths stop
-rising:
+separated the clusters are. The cluster package computes it for each cut. We
+try 2 to 80 clusters, a range wide enough to see where the widths stop
+rising.
 
 ```{r}
 #| label: doc-silhouette
@@ -183,17 +186,17 @@ doc_silhouette |>
   theme_guide()
 ```
 
-The average is a guide, not a verdict. A few well-separated clusters and a
-few poorly separated ones can average out to a middling width, so it is best
-read for where the curve is high, not for its exact value.
+The average width is a guide to where to cut. A few well-separated clusters
+and a few poorly separated ones can average out to a middling width. So it is
+best read for where the curve is high rather than for its exact value.
 
 Two clusters score fairly well. That cut splits about 1,700 awards, mostly
 from Health and Human Services, from everything else, which is too coarse to
 tell us much. The widths then rise with the number of clusters, level off
 between about 34 and 51, and fall after that. Had we stopped at 30 clusters,
-we would have missed the plateau. We take the highest peak: the number of
-clusters whose width is higher than both its neighbors' and highest among
-such peaks.
+we would have missed the plateau. We take the highest peak, meaning the
+number of clusters whose width is higher than both its neighbors' and highest
+among such peaks.
 
 ```{r}
 #| label: doc-cut
@@ -215,7 +218,7 @@ count(document_clusters, cluster)
 The highest peak is at `r n_doc_clusters` clusters, so we cut the tree into
 `r n_doc_clusters`.
 
-What makes each cluster? Its average topic mixture:
+Each cluster's average topic mixture shows what defines it.
 
 ```{r}
 #| label: fig-cluster-profiles
@@ -259,10 +262,11 @@ cluster_profiles |>
 
 Each cluster is led by one topic, and most topics lead a cluster. The
 exceptions are informative. Engineering and testing, and markets and costs,
-lead none: they are a little of nearly every award rather than most of any.
+lead none. They are a little of nearly every award rather than most of any.
 The secondary topics are the combinations of research that awards actually
 make, such as cancer with drugs and clinical trials, or cybersecurity with
-Air Force missions. And which agencies fund each kind of award?
+Air Force missions. We can also look at which agencies fund each kind of
+award.
 
 ```{r}
 #| label: fig-cluster-agencies
@@ -317,7 +321,7 @@ document_clusters |>
 ```
 
 Document clusters are a different view of chapter 1's question. Chapter 1
-asked what each agency funds, starting from agencies; clustering starts from
+asked what each agency funds, starting from agencies. Clustering starts from
 the awards and lets the kinds of awards emerge, then asks who funds them.
 
 ## Clustering topics
@@ -329,8 +333,8 @@ Topics can be similar in two different ways.
   their rows of `beta` measures this.
 - **They appear in the same documents.** Two topics that tend to show up
   together in the same awards *co-occur*, whatever their words. To measure
-  this, turn each topic into a distribution over documents: of all the words
-  the topic accounts for, what share falls in each document? The Hellinger
+  this, we turn each topic into a distribution over documents, giving the
+  share of all the topic's words that falls in each document. The Hellinger
   distance between two topics' distributions over documents measures how
   differently they are spread across the corpus.
 
@@ -348,9 +352,9 @@ topic_over_docs <- topic_over_docs / rowSums(topic_over_docs)
 document_distance_topics <- as.matrix(dist(sqrt(topic_over_docs))) / sqrt(2)
 ```
 
-The two measures agree broadly, and it is the places they disagree that are
+The two measures agree broadly, and the places where they disagree are
 informative. A weighted combination lets us use both. To keep Ward's method
-valid, we combine them as squares:
+valid, we combine them as squares.
 
 $$
 D = \sqrt{w \, H_\text{words}^2 + (1 - w) \, H_\text{documents}^2}
@@ -361,14 +365,14 @@ $$
 
 A weighted sum of two Euclidean distances is not, in general, a Euclidean
 distance, so Ward's method on it would lose its meaning. A weighted sum of
-*squared* Euclidean distances is: $D$ above is exactly the Euclidean distance
+*squared* Euclidean distances is. In fact, $D$ above is exactly the Euclidean distance
 between topics represented by one long vector, their square-root word
 probabilities scaled by $\sqrt{w/2}$ followed by their square-root document
 probabilities scaled by $\sqrt{(1-w)/2}$.
 :::
 
-With $w = 1$ the clustering uses only words; with $w = 0$, only
-co-occurrence:
+With $w = 1$ the clustering uses only words, and with $w = 0$ it uses only
+co-occurrence.
 
 ```{r}
 #| label: topic-trees
@@ -419,18 +423,19 @@ plot_tree(cluster_topics(1), "By words") +
   plot_tree(cluster_topics(0), "By co-occurrence")
 ```
 
-Both trees agree on the big picture: the biomedical topics belong together,
+Both trees agree on the big picture. The biomedical topics belong together,
 and so do mental health, caregiving, and training. They disagree in
 instructive places. By its words, wearable and assistive devices belongs
-with undersea systems: both lean on generic hardware words such as *system*,
-*design*, and *device*. By where it appears, it belongs with patient care
-and surgery, because awards for prosthetics and wearable devices describe
-patients and injuries, even though Defense makes most of them. Likewise, simulation and modeling shares its words with navigation
-and engineering but appears alongside machine learning and AI. Neither view is wrong.
-The words view groups topics by *what they are about*, the co-occurrence view
-by *how the work is actually combined*.
+with undersea systems, because both lean on generic hardware words such as
+*system*, *design*, and *device*. By where it appears, it belongs with
+patient care and surgery, because awards for prosthetics and wearable devices
+describe patients and injuries, even though Defense makes most of them.
+Likewise, simulation and modeling shares its words with navigation and
+engineering but appears alongside machine learning and AI. Neither view is
+wrong. The words view groups topics by *what they are about*, and the
+co-occurrence view groups them by *how the work is actually combined*.
 
-For a single grouping we weight the two equally, $w = 0.5$:
+For a single grouping we weight the two equally, with $w = 0.5$.
 
 ```{r}
 #| label: fig-topic-tree
@@ -450,7 +455,7 @@ plot_tree(topic_tree, "Words and co-occurrence, weighted equally")
 ```
 
 As with documents, we choose where to cut by silhouette width, from 2 to 25
-families:
+families.
 
 ```{r}
 #| label: topic-silhouette
@@ -493,8 +498,9 @@ n_families <- topic_peaks$families[which.max(topic_peaks$width)]
 n_families
 ```
 
-So we cut the tree into `r n_families` families. As with topics, the family names are written by hand and keyed to a term from
-one member topic, in `R/sbir-labels.R`:
+So we cut the tree into `r n_families` families. As with topics, I wrote the
+family names by hand and keyed each to a term from one member topic, in
+`R/sbir-labels.R`.
 
 ```{r}
 #| label: families
@@ -515,7 +521,7 @@ topic_families |>
 
 Each family's share of an award is the sum of its topics' shares. With six
 families instead of fifty topics, the agency comparison from chapter 1
-becomes much easier to read:
+becomes much easier to read.
 
 ```{r}
 #| label: fig-family-agencies

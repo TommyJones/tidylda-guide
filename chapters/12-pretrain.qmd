@@ -1,15 +1,15 @@
 # Pretrain on a large corpus, fine-tune on a small one {#sec-pretrain}
 
 Topic models need data. A corpus of a hundred documents can support a model,
-but its topics are fragile: fit it twice with different seeds and you get two
+but its topics are fragile. Fit it twice with different seeds and you get two
 noticeably different sets of topics (@sec-fitting). Research corpora are often
-that small. One agency's awards in one year, one program's reports, one
-company's patents.
+that small, such as one agency's awards in one year, one program's reports,
+or one company's patents.
 
-Transfer learning offers a way around this. Fit a model on a large, related
-corpus first, then update it on the small one with `refit()`
-(@sec-refit). The large corpus supplies the general vocabulary and structure;
-the small one adapts it. This is the same idea as pretraining and fine-tuning
+Transfer learning offers a way around this. We fit a model on a large,
+related corpus first, then update it on the small one with `refit()`
+(@sec-refit). The large corpus supplies the general vocabulary and structure,
+and the small one adapts it. This is the same idea as pretraining and fine-tuning
 a language model, applied to LDA.
 
 This chapter compares the two approaches on a small corpus of 100 Department
@@ -69,7 +69,7 @@ dtm_held_out <- energy |>
 ## Pretraining
 
 The pretrained model is an ordinary 20-topic model of the other agencies'
-awards:
+awards.
 
 ```{r}
 #| label: pretrain
@@ -88,16 +88,16 @@ pretrained <- tidylda(
 ## Seven ways to model the small corpus
 
 We compare seven models of the 100 Energy awards, each fitted twice with
-different seeds so we can measure stability:
+different seeds so we can measure stability.
 
-1. **From scratch:** `tidylda()` on the 100 awards, 20 topics.
-2. **Fine-tuned at five prior weights:** `refit()` of the pretrained model
+1. **From scratch.** `tidylda()` on the 100 awards, with 20 topics.
+2. **Fine-tuned at five prior weights.** `refit()` of the pretrained model
    with `prior_weight` of 1, 0.8, 0.6, 0.1, and 0.03. At 1, each pretrained
    topic's prior is worth as many tokens as the topic had in the pretraining
    corpus (@sec-refit). Lower weights let the 100 awards count for more. The
    two lightest weights look extreme, and the comparison below shows why I
    include them.
-3. **Fine-tuned with new topics:** `prior_weight = 0.1` and
+3. **Fine-tuned with new topics.** `prior_weight = 0.1` and
    `additional_k = 10`, giving the small corpus room for subjects the
    pretraining corpus lacks.
 
@@ -145,9 +145,10 @@ for (i in seq_len(nrow(small_models))) {
 
 ## Comparing them
 
-Three measures, all on the 405 held-out Energy awards except the last.
+We compare the models on three measures. All but the last are computed on
+the 405 held-out Energy awards.
 
-**Held-out R².** The models have different vocabularies: the model from
+**Held-out R².** The models have different vocabularies. The model from
 scratch knows only the small corpus's terms, while the fine-tuned models know
 those plus the pretraining corpus's. R² over a larger vocabulary is not
 comparable to R² over a smaller one, so we compute it over the small corpus's
@@ -203,7 +204,7 @@ held_out_coherence <- function(model) {
 }
 ```
 
-**Instability:** how far each topic in one seed's model is from its closest
+**Instability** is how far each topic in one seed's model is from its closest
 match in the other seed's (@sec-choosing-k). The vocabularies of the two fits
 are the same, so `hellinger_between()` applies directly.
 
@@ -262,8 +263,8 @@ The comparison is not one-sided.
 
 - **Fit.** The model from scratch fits the held-out awards better than the
   fine-tuned models with 20 topics. All of its topics are about Energy
-  awards, while many of the pretrained topics, drugs or Air Force missions,
-  have nothing to describe in them. Adding ten topics during fine-tuning
+  awards, while many of the pretrained topics, such as drugs or Air Force
+  missions, have nothing to describe in them. Adding ten topics during fine-tuning
   closes the gap.
 - **Coherence** is similar across approaches, a little higher for the
   fine-tuned models at weights of 0.1 and above.
@@ -300,17 +301,17 @@ does not turn them into Energy topics. Adding topics does that. However,
 this is one small corpus and two seeds per model, so I would not take the
 exact ordering of 0.1 and 0.03 as general.
 
-## Why stability matters
+## The value of stability
 
 On a small corpus, a model from scratch is one draw from a wide range of
 possible topic sets. A finding that rests on one particular topic may not
 survive a refit. The fine-tuned topics are anchored by the pretraining corpus,
-so findings built on them are reproducible.
+so findings built on them are far more likely to survive one.
 
-Fine-tuned topics have a second advantage: they keep their identities. Topic
-7 of the fine-tuned model is the Energy version of topic 7 of the pretrained
-model, so the small corpus can be compared directly with the large one. Which
-topics did the Energy awards change the most?
+Fine-tuned topics have a second advantage, which is that they keep their
+identities. Topic 7 of the fine-tuned model is the Energy version of topic 7
+of the pretrained model, so the small corpus can be compared directly with the
+large one. We look at which topics the Energy awards changed the most.
 
 ```{r}
 #| label: energy-drift
@@ -340,7 +341,7 @@ tibble(
 ```
 
 The topics Energy awards use most have shifted toward how Energy awards
-describe those subjects: "quantum" enters the power and energy topic, "gas"
+describe those subjects. "Quantum" enters the power and energy topic, "gas"
 the water and carbon topic, and "fuel" the heat and thermal topic. Each is
 still recognizably the topic it was, which is what makes the comparison
 possible.

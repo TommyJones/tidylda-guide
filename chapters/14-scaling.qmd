@@ -2,9 +2,10 @@
 
 Every chapter so far has used a 5,000-award sample, so that each model fits
 in seconds. Real studies use whole corpora. This chapter fits every award
-from 2013 to 2023 and does the analysis in full. It measures what more threads and more topics cost, runs
-a sweep over `k` on the whole corpus with a power-law prior on `eta`, and
-finishes chapter 7's estimate of dollars by topic for the whole program.
+from 2013 to 2023 and does the analysis in full. It measures what more
+threads and more topics cost, runs a sweep over `k` on the whole corpus with
+a power-law prior on `eta`, and finishes chapter 7's estimate of dollars by
+topic for the whole program.
 
 A sweep over `k` on this many awards takes hours, so everything heavy in this
 chapter runs once in two scripts, `scripts/scaling-prepare.R` and
@@ -22,7 +23,7 @@ source("R/helpers.R")
 ```
 
 The matrix is built exactly as in chapter 2, from the full snapshot of awards
-that `load_sbir(sample = FALSE)` downloads:
+that `load_sbir(sample = FALSE)` downloads.
 
 ```{r}
 #| label: data
@@ -50,8 +51,8 @@ rebuilding it.
 
 ## Threads
 
-How does fitting time change with the number of threads? The script times
-100 iterations of a 50-topic model at 1 to 16 threads:
+To see how fitting time changes with the number of threads, the script times
+100 iterations of a 50-topic model at 1 to 16 threads.
 
 ```{r}
 #| label: thread-timing
@@ -124,8 +125,8 @@ the outputs, and threads cannot speed that part up.
 Results are identical at any number of threads (@sec-fitting), so thread
 count is purely a matter of time. Two rules of thumb follow.
 
-- **One big model:** use most of the machine's cores.
-- **Many models,** as in a sweep over `k` or seeds: run several at once,
+- **One big model.** Use most of the machine's cores.
+- **Many models,** as in a sweep over `k` or seeds. Run several at once,
   each with a few threads. Separate models parallelize well, and a fit never
   takes more threads than it was given, which is why `threads` defaults to 1.
 
@@ -177,7 +178,7 @@ started with `taskset -c` on its own four cores.
 ## Topics, time, and memory
 
 The script also times 100 iterations at 8 threads for `k` from 25 to 500,
-and records the size of each model:
+and records the size of each model.
 
 ```{r}
 #| label: k-timing
@@ -558,8 +559,8 @@ I chose fewer mainly for stability, which falls steadily as topics are
 added. Each added topic also raises R² a little less than the one before.
 At `r working_k` topics, about
 `r scales::percent(sweep_metrics$matched[sweep_metrics$k == working_k], accuracy = 1)`
-of topics reappear with the other seed. That matters because the next
-section reports totals for individual topics, and a total is easier to
+of topics reappear with the other seed. Stability is important here because
+the next section reports totals for individual topics, and a total is easier to
 trust for a topic that a different seed would also find. A study that needs
 finer topics could reasonably use several hundred.
 
@@ -625,9 +626,9 @@ design and testing, data and analysis, and systems and control. As in
 under the assumption that language is proportional to money, and generic
 language takes its share.
 
-How much would these totals change with another seed? Each topic in the
-first seed's model has a closest match in the second seed's model, and the
-sweep saved both models' dollars. @fig-dollars-seeds compares them.
+These totals could change with another seed. Each topic in the first seed's
+model has a closest match in the second seed's model, and the sweep saved
+both models' dollars. @fig-dollars-seeds compares them.
 
 ```{r}
 #| label: fig-dollars-seeds
@@ -686,9 +687,9 @@ between seeds may still land in the same family.
 
 ## How tidylda compares
 
-tidylda is fast by the standards of LDA software. In a benchmark of twelve
-implementations in R, Python, and Java, run by tidylda's author on identical
-data and settings, it was the fastest, both single-threaded and
+tidylda is fast by the standards of LDA software. I ran a benchmark of
+twelve implementations in R, Python, and Java on identical data and
+settings. tidylda was the fastest, both single-threaded and
 multithreaded, and the only one whose results did not change with the
 number of threads. Quality, measured by coherence and R², was about the same
 across most implementations
