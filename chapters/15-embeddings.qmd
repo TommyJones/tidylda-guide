@@ -4,12 +4,13 @@ LDA does not have to be fitted to documents. Its input is any matrix of
 counts whose rows are "contexts" and whose columns are words. A **term
 co-occurrence matrix** (TCM) counts, for each word, how often every other
 word appears near it. Fit LDA to a TCM and each row of `theta` becomes a
-probability distribution describing the company a word keeps: a word
-embedding, with dimensions that are topics you can read.
+probability distribution describing the company a word keeps. In other
+words, it is a word embedding whose dimensions are topics you can read.
 
-This short chapter builds word embeddings from SBIR abstracts, uses them to
-find related words, and projects whole awards into the same space. The idea
-comes from the textmineR package's embeddings vignette.
+This chapter builds word embeddings from SBIR abstracts. It reads their
+topics, follows a few words with more than one meaning, maps words in two
+dimensions, finds related words, and places whole awards in the same space.
+The idea comes from the textmineR package's embeddings vignette.
 
 ## A term co-occurrence matrix
 
@@ -18,6 +19,7 @@ comes from the textmineR package's embeddings vignette.
 library(tidyverse)
 library(tidytext)
 library(tidylda)
+library(patchwork)
 
 source("R/helpers.R")
 source("R/sbir-dtm.R")
@@ -25,7 +27,7 @@ source("R/sbir-dtm.R")
 
 We use the single words in chapter 2's vocabulary, and count two words as
 co-occurring when they are within five positions of each other in an
-abstract:
+abstract.
 
 ```{r}
 #| label: tokens
@@ -69,12 +71,13 @@ tcm <- cast_sparse(co_occurrences, word, word_context, n)
 dim(tcm)
 ```
 
-Each row is a word; each column, a word that appears near it. The matrix is
-symmetric.
+Each row is a word, and each column is a word that appears near it. The
+matrix is symmetric.
 
 ## Fitting
 
-To tidylda, the TCM is just another sparse matrix of counts. With 50 topics:
+To tidylda, the TCM is just another sparse matrix of counts. We fit 50
+topics.
 
 ```{r}
 #| label: fit
@@ -90,26 +93,114 @@ embedding_model <- tidylda(
 )
 ```
 
-Now `theta` has one row per *word*: its embedding. `beta` has one row per
-topic, a distribution over context words, read the same way as always:
+Now `theta` has one row per *word*, which is its embedding. `beta` has one
+row per topic, a distribution over context words, and we read it the same
+way as always. @fig-embedding-topics shows six of the topics.
 
 ```{r}
-#| label: topics
-embedding_model$summary |>
-  arrange(desc(coherence)) |>
-  head(8)
+#| label: topic-names
+# Name each topic by its three most probable context words
+topic_names <- tidy(embedding_model, matrix = "beta") |>
+  group_by(topic) |>
+  slice_max(beta, n = 3, with_ties = FALSE) |>
+  summarise(name = paste(token, collapse = ", "))
+```
+
+```{r}
+#| label: fig-embedding-topics
+#| fig-height: 5
+#| fig-cap: "The eight most probable context words in six topics of the model fit to the term co-occurrence matrix."
+#| fig-alt: >
+#|   Six horizontal bar charts, one per topic, each showing its eight most
+#|   probable context words. One topic is about batteries, led by ion,
+#|   battery, and lithium. One is about machine learning, led by learning,
+#|   machine, and ai. One is about drugs and therapy, one about lasers and
+#|   optics, one about water and toxic chemicals such as PFAS, and one about
+#|   unmanned aircraft and vehicles.
+example_topics <- c(23, 22, 26, 20, 34, 43)
+
+tidy(embedding_model, matrix = "beta") |>
+  filter(topic %in% example_topics) |>
+  group_by(topic) |>
+  slice_max(beta, n = 8, with_ties = FALSE) |>
+  ungroup() |>
+  mutate(
+    topic = factor(topic, levels = example_topics, labels = paste("Topic", example_topics)),
+    token = reorder_within(token, beta, topic)
+  ) |>
+  ggplot(aes(beta, token)) +
+  geom_col(fill = okabe_ito[5]) +
+  facet_wrap(~ topic, scales = "free_y", ncol = 3) +
+  scale_y_reordered() +
+  labs(x = "Probability of the context word in the topic", y = NULL) +
+  theme_guide()
 ```
 
 These topics are groups of words that appear near one another, so they tend
-to be narrower than document topics: a phrase's worth of vocabulary rather
-than a research area's.
+to be narrower than document topics. A topic is often a phrase's worth of
+vocabulary, such as "lithium ion battery", rather than a whole research
+area. Some topics collect the language of proposals instead of a subject,
+such as one led by "proposal", "requirements", and "meet". These are the
+same boilerplate words that document topics pick up.
+
+## One word, several meanings
+
+A word's embedding is a mixture of topics, so a word that is used in more
+than one way can belong to several topics at once. @fig-senses shows four
+words whose embeddings split across topics with different meanings.
+
+```{r}
+#| label: fig-senses
+#| fig-height: 5
+#| fig-cap: "The four largest topics in the embeddings of four words. Each topic is named by its three most probable context words."
+#| fig-alt: >
+#|   Four horizontal bar charts, one per word, each showing the word's four
+#|   largest topics. Cell is mostly in a molecular biology topic, with smaller
+#|   shares in topics about cancer models, the immune system, and batteries.
+#|   Model is split among simulation, cancer and human models, testing, and
+#|   machine learning. Resistance is split between material strength and
+#|   drug treatment. Agent is split among drug treatment, software systems,
+#|   and machine learning.
+sense_words <- c("cell", "model", "resistance", "agent")
+
+embedding_model$theta[sense_words, ] |>
+  as_tibble(rownames = "word") |>
+  pivot_longer(-word, names_to = "topic", values_to = "theta") |>
+  mutate(topic = as.numeric(topic)) |>
+  group_by(word) |>
+  slice_max(theta, n = 4, with_ties = FALSE) |>
+  ungroup() |>
+  left_join(topic_names, by = "topic") |>
+  mutate(
+    word = factor(word, levels = sense_words),
+    name = reorder_within(name, theta, word)
+  ) |>
+  ggplot(aes(theta, name)) +
+  geom_col(fill = okabe_ito[5]) +
+  facet_wrap(~ word, scales = "free_y", ncol = 2) +
+  scale_y_reordered() +
+  labs(x = "Share of the word's embedding", y = NULL) +
+  theme_guide()
+```
+
+"Cell" is mostly a word of molecular biology, but part of it sits in the
+battery topic, where cells hold charge. "Model" has at least three senses in
+SBIR abstracts. It means a simulation, an animal or tissue model of disease,
+and a machine learning model. "Resistance" is a property of materials and a
+problem with drugs. "Agent" is a therapeutic agent and a piece of software.
+
+Embeddings from a single vector per word, such as word2vec's, blend these
+senses into one point. Here they stay separate, and each share can be read.
+The embedding cannot tell which sense a particular use of the word has.
+For that, `augment()` assigns each token in a document to a topic
+(@sec-reading), and the same works with a model fit to a TCM.
 
 ## Nearest words
 
 Embeddings are probability distributions, so Hellinger distance
 (@sec-clustering) measures how alike two words' contexts are. Rare words have
 noisy embeddings, built from a handful of contexts, so we look for neighbors
-among words that appear at least 50 times:
+among words that appear at least 50 times.
 
 ```{r}
 #| label: neighbors
@@ -121,22 +212,113 @@ embeddings <- embedding_model$theta[frequent, ]
 
 nearest_words <- function(word, n = 8) {
   distance <- hellinger_between(embeddings[word, , drop = FALSE], embeddings)[1, ]
-  names(sort(distance))[2:(n + 1)]
+
+  tibble(query = word, neighbor = names(distance), distance = distance) |>
+    filter(neighbor != word) |>
+    slice_min(distance, n = n, with_ties = FALSE)
 }
 
-tibble(word = c("battery", "vaccine", "drone", "cancer", "satellite", "quantum")) |>
-  mutate(neighbors = map_chr(word, \(w) paste(nearest_words(w), collapse = ", ")))
+query_words <- c("battery", "vaccine", "drone", "cancer", "satellite", "quantum")
+
+neighbors <- map_dfr(query_words, nearest_words)
 ```
 
-Neighbors are words used in the same contexts. Often they are near-synonyms
-or parts of the same phrase; sometimes they are words that play the same role
-in different subjects.
+```{r}
+#| label: fig-neighbors
+#| fig-height: 5
+#| fig-cap: "The eight nearest neighbors of six words, by Hellinger distance between their embeddings. Shorter bars are closer."
+#| fig-alt: >
+#|   Six horizontal bar charts of Hellinger distance, one per query word.
+#|   Battery's neighbors are batteries, lithium, li, charging, cathode,
+#|   density, voltage, and capacity. Vaccine's are vaccines, mab, influenza,
+#|   peptide, strains, antibodies, virus, and sars. Drone's are ground, uav,
+#|   uas, platforms, ship, uavs, autonomous, and airborne. Cancer's are
+#|   specific cancers and stages of disease. Satellite's are satellites,
+#|   tracking, navigation, observation, radar, onboard, communications, and
+#|   weather. Quantum's neighbors are farther away, near 0.5, and mixed,
+#|   including broadband, wavelength, and computing.
+neighbors |>
+  mutate(
+    query = factor(query, levels = query_words),
+    neighbor = reorder_within(neighbor, -distance, query)
+  ) |>
+  ggplot(aes(distance, neighbor)) +
+  geom_col(fill = okabe_ito[5]) +
+  facet_wrap(~ query, scales = "free_y", ncol = 3) +
+  scale_y_reordered() +
+  labs(x = "Hellinger distance", y = NULL) +
+  theme_guide()
+```
+
+Neighbors are words used in the same contexts. Often they are
+near-synonyms, abbreviations, or parts of the same phrase, such as "uav"
+and "uas" for "drone", or "cathode" and "charging" for "battery". Sometimes
+they are words that play the same role in a different subject, such as the
+specific cancers near "cancer".
+
+"Quantum" is the exception. Its neighbors are farther away and a mixed set.
+Its embedding is spread across topics about optics, radio frequencies, and
+general applications, because SBIR abstracts use the word for sensing,
+communication, computing, and materials. A word with a spread embedding has
+no close neighbors, and that itself says something about how the word is
+used.
+
+## A map of words
+
+Hellinger distance between two embeddings is the Euclidean distance between
+their square roots (@sec-clustering). So principal components of the square
+roots give a map in which nearby words have similar embeddings. @fig-word-map
+places the ten words most strongly in each of the six topics from
+@fig-embedding-topics.
+
+```{r}
+#| label: fig-word-map
+#| fig-height: 6
+#| fig-cap: "The first two principal components of the square-root embeddings of 60 words, the ten most strongly in each of six topics. Colors mark the topic each word was chosen from."
+#| fig-alt: >
+#|   A scatter plot of 60 labeled words in six colors. The words form clear
+#|   groups by topic. Battery words such as lithium, electrolyte, and anode
+#|   sit together, as do machine learning words such as neural and deep, drug
+#|   words such as therapeutic and therapy, optics words such as laser and
+#|   infrared, water and chemical words such as pfas and contaminants, and
+#|   vehicle words such as aircraft and unmanned. Some groups overlap near
+#|   the center.
+map_words <- embedding_model$theta[frequent, example_topics] |>
+  as_tibble(rownames = "word") |>
+  pivot_longer(-word, names_to = "topic", values_to = "theta") |>
+  group_by(topic) |>
+  slice_max(theta, n = 10, with_ties = FALSE) |>
+  ungroup() |>
+  distinct(word, .keep_all = TRUE)
+
+components <- prcomp(sqrt(embedding_model$theta[map_words$word, ]))
+
+map_words |>
+  mutate(
+    pc1 = components$x[word, 1],
+    pc2 = components$x[word, 2],
+    topic = factor(topic, levels = example_topics, labels = paste("Topic", example_topics))
+  ) |>
+  ggplot(aes(pc1, pc2, color = topic, label = word)) +
+  geom_point(size = 1) +
+  ggrepel::geom_text_repel(size = 3, seed = 1, max.overlaps = Inf, show.legend = FALSE) +
+  scale_color_manual(values = okabe_ito[c(1, 2, 3, 5, 6, 7)]) +
+  labs(x = "First principal component", y = "Second principal component", color = NULL) +
+  theme_guide()
+```
+
+The six groups separate cleanly. Battery words such as "cathode" and
+"electrolyte" sit together at the top, and vaccine and virus words sit
+together at the lower right. Words that sit between groups have embeddings
+shared between topics. "Seawater", for example, sits between the water
+words and the battery words. The map is a projection, so distances in it
+are approximate. The Hellinger distances in @fig-neighbors are exact.
 
 ## Documents in the same space
 
 A model fitted to a TCM can place documents too. `predict()` treats each
 award's word counts as a mixture of the TCM topics, exactly as for new
-documents in @sec-new-documents:
+documents in @sec-new-documents.
 
 ```{r}
 #| label: documents
@@ -153,12 +335,44 @@ document_embeddings <- predict(
 )
 ```
 
-Which awards are most like the electrolyzer award from chapter 1?
+As an example, take the electrolyzer award from @sec-whole-game.
+@fig-award-embedding shows its embedding.
+
+```{r}
+#| label: fig-award-embedding
+#| fig-height: 3.5
+#| fig-cap: "The eight largest topics in the embedding of the electrolyzer award from chapter 1. Each topic is named by its three most probable context words."
+#| fig-alt: >
+#|   A horizontal bar chart of the eight largest topics in the award's
+#|   embedding. The largest is carbon, gas, and CO2, at about 0.29, followed
+#|   by energy, power, and storage at 0.22, and ion, battery, and lithium at
+#|   0.17. Water and chemicals, generic improvement language, markets,
+#|   simulation, and research each have less than 0.08.
+example <- "sbir013208"
+
+document_embeddings[example, ] |>
+  enframe(name = "topic", value = "theta") |>
+  mutate(topic = as.numeric(topic)) |>
+  slice_max(theta, n = 8) |>
+  left_join(topic_names, by = "topic") |>
+  ggplot(aes(theta, fct_reorder(name, theta))) +
+  geom_col(fill = okabe_ito[5]) +
+  labs(x = "Share of the award's embedding", y = NULL) +
+  theme_guide()
+```
+
+The award is about making hydrogen from water with electricity from offshore
+wind. The model has no topic about hydrogen alone. "Hydrogen" sits mostly in
+the topic of carbon, gases, and fuels, so that is where most of the award's
+embedding goes. The rest goes to energy and storage, and to the
+electrochemistry of batteries, where "membrane", "electrode", and
+"electrolyte" belong.
+
+The awards nearest to it, by Hellinger distance between embeddings, are
+these.
 
 ```{r}
 #| label: similar-awards
-example <- "sbir013208"
-
 distance <- hellinger_between(
   document_embeddings[example, , drop = FALSE],
   document_embeddings
@@ -170,14 +384,20 @@ tibble(award_id = names(distance), distance = distance) |>
   left_join(select(sbir, award_id, award_title, agency), by = "award_id")
 ```
 
-This is a simple document similarity search, built from word contexts rather
-than whole-document topic mixtures.
+The nearest award is another water electrolyzer, one that runs on impure
+water. The next three capture carbon dioxide from the air or convert it,
+and the fifth is about protonic ceramic cells. What they share with the
+electrolyzer award is the vocabulary of electrochemistry, gases, and
+energy. This is a document similarity search built from the contexts of
+words rather than from whole-document topics. It finds awards that use
+language the same way, which is close to, but not the same as, awards on
+the same subject.
 
 ## When to use this
 
 Neural embeddings, from word2vec to large language models, usually capture
 word similarity better than a topic model of a TCM. What the TCM approach
-offers is interpretability and kinship with everything else in this book:
+offers is interpretability and kinship with everything else in this book.
 
 - Every dimension is a topic you can read and label.
 - Embeddings are probability distributions, so the tools for `theta`, such as
@@ -192,6 +412,9 @@ not a recommendation to replace neural embeddings.
 
 - A term co-occurrence matrix has words as rows and nearby words as columns.
   tidylda fits it like any other count matrix.
-- `theta` rows are word embeddings with interpretable dimensions; `beta` rows
-  are groups of words that occur together.
-- `predict()` projects documents into the same space, for similarity search.
+- Rows of `theta` are word embeddings with dimensions you can read. Rows of
+  `beta` are groups of words that occur together.
+- A word with several meanings splits its embedding across several topics.
+- Hellinger distance between embeddings finds related words, and principal
+  components of their square roots map them in two dimensions.
+- `predict()` places documents in the same space, for similarity search.

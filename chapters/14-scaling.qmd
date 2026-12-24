@@ -1,108 +1,153 @@
 # Scaling up {#sec-scaling}
 
 Every chapter so far has used a 5,000-award sample, so that each model fits
-in seconds. Real studies use whole corpora. This chapter fits all 33,107
-awards from 2019 to 2023 and finishes chapter 7's estimate of dollars by
-topic for the whole program. Along the way it measures what more threads,
-more topics, and more documents cost in time and memory.
+in seconds. Real studies use whole corpora. This chapter fits every award
+from 2013 to 2023 and does the analysis in full. It measures what more threads and more topics cost, runs
+a sweep over `k` on the whole corpus with a power-law prior on `eta`, and
+finishes chapter 7's estimate of dollars by topic for the whole program.
+
+A sweep over `k` on this many awards takes hours, so everything heavy in this
+chapter runs once in two scripts, `scripts/scaling-prepare.R` and
+`scripts/scaling-sweep.R`. The chapter shows their code and loads their saved
+results, so rendering it is quick.
 
 ## The full corpus
 
 ```{r}
 #| label: packages
 library(tidyverse)
-library(tidytext)
 library(tidylda)
 
 source("R/helpers.R")
-source("R/sbir-dtm.R")
 ```
 
-`load_sbir(sample = FALSE)` downloads the full snapshot, about 65 MB, the
-first time it runs:
+The matrix is built exactly as in chapter 2, from the full snapshot of awards
+that `load_sbir(sample = FALSE)` downloads:
 
 ```{r}
 #| label: data
+#| eval: false
 sbir <- load_sbir(sample = FALSE) |>
-  filter(award_year >= 2019)
+  filter(award_year >= 2013)
 
-build_time <- system.time(dtm <- sbir_dtm(sbir))
-
-dim(dtm)
-
-sum(dtm)
+dtm <- sbir_dtm(sbir)
 ```
 
-Chapter 2's pipeline took `r round(build_time[["elapsed"]] / 60, 1)` minutes
-on this corpus, on my machine. Tokenizing is usually a small part of the total, but on very
-large corpora it is worth saving the matrix with `saveRDS()` rather than
+```{r}
+#| label: load-timing
+timing <- load_result("scaling-timing.rds")
+
+corpus <- timing$corpus
+```
+
+The matrix has `r scales::comma(corpus$awards)` awards,
+`r scales::comma(corpus$terms)` terms, and
+`r round(corpus$tokens / 1e6, 1)` million tokens, about thirteen times the
+sample. Building it took
+`r round(corpus$build_seconds / 60, 1)` minutes on my machine. On corpora
+this size it is worth saving the matrix with `saveRDS()` rather than
 rebuilding it.
 
 ## Threads
 
-How does fitting time change with the number of threads? We time 100
-iterations at 1 to 16 threads:
+How does fitting time change with the number of threads? The script times
+100 iterations of a 50-topic model at 1 to 16 threads:
 
 ```{r}
 #| label: thread-timing
+#| eval: false
+time_fit <- function(k, threads) {
+  seconds <- system.time(
+    model <- tidylda(
+      dtm, k = k, iterations = 100, alpha = 1, eta = eta,
+      threads = threads, verbose = FALSE
+    )
+  )[["elapsed"]]
+
+  tibble(
+    k = k,
+    threads = threads,
+    seconds = seconds,
+    size_mb = as.numeric(object.size(model)) / 1e6
+  )
+}
+
 set.seed(1)
 
-thread_timing <- tibble(threads = c(1, 2, 4, 8, 16)) |>
-  mutate(
-    seconds = map_dbl(threads, \(n) {
-      system.time(
-        tidylda(dtm, k = 20, iterations = 100, threads = n, verbose = FALSE)
-      )[["elapsed"]]
-    })
-  )
+thread_timing <- map_dfr(c(1, 2, 4, 8, 16), \(n) time_fit(k = 50, threads = n))
 ```
 
 ```{r}
 #| label: fig-threads
 #| fig-height: 3.5
-#| fig-cap: "Seconds for 100 iterations on 33,107 awards, by number of threads. The dashed line is perfect scaling from one thread."
+#| fig-cap: "Left: seconds for 100 iterations of a 50-topic model on all awards from 2013 to 2023, by number of threads. Right: speedup over one thread. Dashed lines are perfect scaling."
 #| fig-alt: >
-#|   A line chart of seconds against threads, on log scales. Time falls as
-#|   threads increase, but more slowly than the dashed line of perfect
-#|   scaling. Details are in the text.
-thread_timing |>
+#|   Two line charts against threads from 1 to 16 on a log scale. On the left,
+#|   seconds fall from about 100 at one thread to 68 at two, 54 at four, 42
+#|   at eight, and 37 at sixteen, well above the dashed line of perfect
+#|   scaling. On the right, speedup rises to about 1.5 at two threads, 1.9 at
+#|   four, 2.4 at eight, and 2.7 at sixteen, far below the dashed diagonal.
+library(patchwork)
+
+thread_timing <- timing$threads |>
+  mutate(speedup = seconds[1] / seconds)
+
+seconds_plot <- thread_timing |>
   ggplot(aes(threads, seconds)) +
-  geom_line(
-    aes(y = seconds[1] / threads),
-    linetype = "dashed",
-    color = "gray50"
-  ) +
+  geom_line(aes(y = seconds[1] / threads), linetype = "dashed", color = "gray50") +
   geom_line(color = okabe_ito[5]) +
   geom_point(color = okabe_ito[5]) +
   scale_x_log10(breaks = thread_timing$threads) +
   scale_y_log10() +
-  labs(x = "Threads", y = "Seconds") +
+  labs(x = "Threads", y = "Seconds per 100 iterations") +
   theme_guide()
-```
 
-```{r}
-#| label: speedup
-thread_timing |>
-  mutate(speedup = seconds[1] / seconds)
+speedup_plot <- thread_timing |>
+  ggplot(aes(threads, speedup)) +
+  geom_line(aes(y = threads), linetype = "dashed", color = "gray50") +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  scale_x_log10(breaks = thread_timing$threads) +
+  scale_y_log10(breaks = thread_timing$threads) +
+  labs(x = "Threads", y = "Speedup over one thread") +
+  theme_guide()
+
+seconds_plot + speedup_plot
 ```
 
 More threads help, with diminishing returns. On my machine, 16 threads are
-about three times as fast as one, not sixteen. Part of each fit is serial, such as
-preparing the data, building count matrices, and computing the outputs, and
-threads cannot speed that part up.
+about `r round(last(thread_timing$speedup), 1)` times as fast as one, not
+sixteen, and most of the gain comes from the first four. Part of each fit is
+serial, such as preparing the data, building count matrices, and computing
+the outputs, and threads cannot speed that part up.
 
 Results are identical at any number of threads (@sec-fitting), so thread
-count is purely a matter of time. Two rules of thumb:
+count is purely a matter of time. Two rules of thumb follow.
 
 - **One big model:** use most of the machine's cores.
-- **Many models,** as in a sweep over `k` or seeds: run them in parallel
-  with `threads = 1` each. Separate models parallelize perfectly, and a fit
-  never takes cores it was not given, which is why `threads` defaults to 1.
+- **Many models,** as in a sweep over `k` or seeds: run several at once,
+  each with a few threads. Separate models parallelize well, and a fit never
+  takes more threads than it was given, which is why `threads` defaults to 1.
+
+There is a catch on Linux. tidylda's threads come from the RcppThread
+package, which pins its first thread to the first core the process may use,
+its second thread to the second core, and so on. Each model alone does this
+correctly. But two R processes that both start four threads both pin them to
+cores 0 to 3, and they share those four cores while the rest of the machine
+sits idle. I ran into this here. My first attempt at the sweep below ran
+six models at once with four threads each, and after an hour all 24 threads
+were sharing 4 of my 24 cores.
+
+The fix is to give each process its own cores before it fits. From the
+shell, `taskset` does this. Inside R, each worker can call `taskset` on
+itself, and the threads it starts afterward stay on its cores. On macOS and
+Windows the threads are not pinned, so the `taskset` line is unnecessary and
+does not work there.
 
 ```{r}
 #| label: parallel-models
 #| eval: false
-# Fit a sweep over k with one model per core, using the parallel package.
+# Fit a sweep over k with several models at once, using the parallel package.
 # With this generator, set.seed() gives each worker its own reproducible
 # random number stream.
 library(parallel)
@@ -110,129 +155,552 @@ library(parallel)
 RNGkind("L'Ecuyer-CMRG")
 set.seed(1983)
 
-models <- mclapply(c(10, 20, 30, 40), \(k) {
-  tidylda(dtm, k = k, iterations = 1000, burnin = 800, threads = 1, verbose = FALSE)
-}, mc.cores = 4)
+k_values <- c(25, 50, 75, 100)
+threads <- 4
+
+models <- mclapply(seq_along(k_values), \(i) {
+  # Linux only: move this worker to its own block of cores, so the workers'
+  # threads do not all land on cores 0 to 3.
+  cores <- (i - 1) * threads + seq_len(threads) - 1
+  system(sprintf("taskset -cp %s %d", paste(cores, collapse = ","), Sys.getpid()))
+
+  tidylda(
+    dtm, k = k_values[i], iterations = 1000, burnin = 800,
+    threads = threads, verbose = FALSE
+  )
+}, mc.cores = length(k_values))
 ```
 
-## Topics and memory
+The sweep in this chapter ran as six separate `Rscript` processes, each
+started with `taskset -c` on its own four cores.
+
+## Topics, time, and memory
+
+The script also times 100 iterations at 8 threads for `k` from 25 to 500,
+and records the size of each model:
 
 ```{r}
 #| label: k-timing
+#| eval: false
 set.seed(1)
 
-k_timing <- tibble(k = c(20, 100, 200)) |>
-  mutate(
-    timed = map(k, \(k) {
-      seconds <- system.time(
-        model <- tidylda(dtm, k = k, iterations = 100, threads = 8, verbose = FALSE)
-      )[["elapsed"]]
-      list(seconds = seconds, size_mb = as.numeric(object.size(model)) / 1e6)
-    }),
-    seconds = map_dbl(timed, "seconds"),
-    size_mb = map_dbl(timed, "size_mb")
-  ) |>
-  select(-timed)
-
-k_timing
+k_timing <- map_dfr(c(25, 50, 100, 200, 300, 500), \(k) time_fit(k = k, threads = 8))
 ```
 
-Time grows slowly with `k`: ten times the topics takes well under ten times
-as long. The sampler's cost per iteration grows with the number of tokens,
-not with the number of topics, which is the main reason tidylda uses a
-sampler in the style of warpLDA (@sec-fitting). Memory grows faster. A model
-holds several matrices the size of `beta`, `k` by the vocabulary size, plus
-`theta`, documents by `k`. At 200 topics and 50,000 terms, each `beta`-sized
-matrix is 80 MB. Plan memory for the largest `k` you will try, times the
+```{r}
+#| label: fig-k-timing
+#| fig-height: 3.5
+#| fig-cap: "Seconds for 100 iterations (left) and the size of the fitted model in memory (right), by number of topics, on all awards from 2013 to 2023 with 8 threads."
+#| fig-alt: >
+#|   Two line charts against the number of topics, from 25 to 500. On the
+#|   left, seconds per 100 iterations rise from about 36 at 25 topics to 136
+#|   at 500, a fourfold increase for twenty times the topics. On the right,
+#|   model size rises in a straight line from about 85 MB at 25 topics to
+#|   1,170 MB at 500.
+time_plot <- timing$k |>
+  ggplot(aes(k, seconds)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  expand_limits(y = 0) +
+  labs(x = "Topics (k)", y = "Seconds per 100 iterations") +
+  theme_guide()
+
+size_plot <- timing$k |>
+  ggplot(aes(k, size_mb)) +
+  geom_line(color = okabe_ito[5]) +
+  geom_point(color = okabe_ito[5]) +
+  expand_limits(y = 0) +
+  scale_y_continuous(labels = scales::label_comma(suffix = " MB")) +
+  labs(x = "Topics (k)", y = "Model size") +
+  theme_guide()
+
+time_plot + size_plot
+```
+
+Time grows slowly with `k`. Twenty times the topics takes about
+`r round(last(timing$k$seconds) / first(timing$k$seconds))` times as long. The
+sampler's cost per iteration grows with the number of tokens, not with the
+number of topics, which is the main reason tidylda uses a sampler in the
+style of warpLDA (@sec-fitting). What does grow with `k` is the work done
+outside the sampler and, above all, memory. A model holds several matrices
+the size of `beta`, `k` by the vocabulary size, plus `theta`, documents by
+`k`, and its size grows in proportion to `k`. At 500 topics this model takes
+more than a gigabyte. Plan memory for the largest `k` you will try, times the
 number of models you hold at once.
+
+## Priors for the whole corpus
+
+The sweep starts from the priors that @sec-choosing-k argued for. `eta`
+takes the shape of the corpus's word frequencies, a power law, because
+Zipf's law should hold within each topic as it does in the corpus
+[@jones2023latent]. `alpha` starts flat at 1 for every topic, which says
+nothing about which topics are common. tidylda then estimates both while it
+fits. It estimates every value of `alpha`, so common topics can get more
+weight than rare ones. For `eta` it estimates only the magnitude, the total
+number of pseudo-counts per topic, and keeps the power-law shape.
+
+```{r}
+#| label: sweep-fit
+#| eval: false
+frequency <- Matrix::colSums(dtm)
+
+# The same total as a flat eta of 0.05, spread in proportion to frequency
+eta <- 0.05 * ncol(dtm) * frequency / sum(frequency)
+
+fit_k <- function(k, seed, threads) {
+  set.seed(seed)
+
+  tidylda(
+    data = dtm,
+    k = k,
+    iterations = 2000,
+    burnin = 1600,
+    alpha = 1,
+    eta = eta,
+    estimate_alpha = 10,
+    estimate_eta = 10,
+    calc_r2 = TRUE,
+    threads = threads,
+    verbose = FALSE
+  )
+}
+```
+
+Each fit runs 2,000 iterations and averages the last 400, as in
+@sec-choosing-k. The sweep fits `k` from 25 to 1,000 with two seeds each, 26
+models in all. On my machine a single fit took from about half an hour at 25
+topics to nearly two hours at 1,000, and the whole sweep took about five
+hours, running four to six models at a time.
+
+```{r}
+#| label: load-sweep
+sweep <- load_result("scaling-sweep.rds")
+```
+
+```{r}
+#| label: fig-sweep-priors
+#| fig-height: 3.5
+#| fig-cap: "The estimated sum of alpha (left) and magnitude of eta, its sum over the vocabulary (right), against the number of topics. Both axes are on a log scale. Each point averages two seeds."
+#| fig-alt: >
+#|   Two line charts against the number of topics, from 25 to 1,000, both on
+#|   log scales. The estimated sum of alpha rises steadily, from about 1.0 at
+#|   25 topics to about 4.6 at 1,000. The magnitude of eta falls in a nearly
+#|   straight line, from about 5,400 to about 250.
+sweep_priors <- sweep$runs |>
+  group_by(k) |>
+  summarise(alpha_sum = mean(alpha_sum), eta_magnitude = mean(eta_magnitude))
+
+k_breaks <- c(25, 50, 100, 250, 500, 1000)
+
+prior_plot <- function(y, label) {
+  sweep_priors |>
+    ggplot(aes(k, {{ y }})) +
+    geom_line(color = okabe_ito[5]) +
+    geom_point(color = okabe_ito[5], size = 1) +
+    scale_x_log10(breaks = k_breaks) +
+    scale_y_log10(labels = scales::label_comma()) +
+    labs(x = "Number of topics", y = label) +
+    theme_guide()
+}
+
+prior_plot(alpha_sum, "Sum of alpha") +
+  prior_plot(eta_magnitude, "Magnitude of eta")
+```
+
+Both estimates move steadily with `k`, as they did on the sample in
+@sec-choosing-k. The sum of `alpha` grows, more slowly than `k`. The
+magnitude of `eta` falls almost in proportion to `k`. Multiplied by `k`, the
+total pseudo-counts that `eta` adds across all topics grow only from about
+`r scales::comma(min(sweep_priors$eta_magnitude * sweep_priors$k), accuracy = 1000)`
+to about
+`r scales::comma(max(sweep_priors$eta_magnitude * sweep_priors$k), accuracy = 1000)`
+while `k` grows fortyfold. Even the largest is
+`r scales::percent(max(sweep_priors$eta_magnitude * sweep_priors$k) / corpus$tokens, accuracy = 0.1)`
+of the corpus's `r round(corpus$tokens / 1e6, 1)` million tokens. In other
+words, the estimate holds the prior's total weight on the topics nearly
+steady and spreads it more thinly as topics are added. Keep this in mind
+for the puzzle below.
+
+## Choosing `k`
+
+@sec-choosing-k looked at four measures to choose `k` on the sample: R²,
+mean coherence, the number of topics with coherence above 0.05, and
+stability across seeds. Here they are on the whole corpus. Stability is
+measured as the share of topics whose closest match in the other seed's
+model, by Hellinger distance, is closer than 0.5.
+
+```{r}
+#| label: sweep-metrics
+sweep_metrics <- sweep$topics |>
+  group_by(k, seed) |>
+  summarise(
+    above = sum(coherence > 0.05),
+    coherence = mean(coherence),
+    instability = mean(match_distance),
+    matched = mean(match_distance < 0.5),
+    .groups = "drop"
+  ) |>
+  left_join(sweep$runs, by = c("k", "seed")) |>
+  group_by(k) |>
+  summarise(across(c(r2, coherence, above, instability, matched), mean))
+```
+
+```{r}
+#| label: fig-sweep
+#| fig-height: 6
+#| fig-cap: "Four measures against the number of topics, on a log scale. Each point averages two seeds. In the top right panel, the dashed line is the number of topics fit."
+#| fig-alt: >
+#|   Four line charts against the number of topics, from 25 to 1,000 on a log
+#|   scale. R² rises steadily, from about 0.07 to 0.24. The number of topics
+#|   with coherence above 0.05 follows the dashed line of all topics closely
+#|   up to about 400, then falls a little below it, reaching about 800 at
+#|   1,000. Mean coherence is nearly flat, between 0.136 and 0.147, up to 400
+#|   topics, then falls to 0.125 at 1,000. The share of topics matched across
+#|   seeds falls steadily, from 98% at 25 topics to 30% at 1,000.
+metric_plot <- function(y, label, color = okabe_ito[5], y_scale = scale_y_continuous()) {
+  sweep_metrics |>
+    ggplot(aes(k, {{ y }})) +
+    geom_line(color = color) +
+    geom_point(color = color, size = 1) +
+    scale_x_log10(breaks = k_breaks) +
+    y_scale +
+    labs(x = "Number of topics", y = label) +
+    theme_guide()
+}
+
+r2_plot <- metric_plot(r2, "R²")
+
+above_plot <- metric_plot(above, "Topics above 0.05", y_scale = scale_y_log10(breaks = k_breaks)) +
+  geom_abline(linetype = "dashed", color = "gray60")
+
+coherence_plot <- metric_plot(coherence, "Mean coherence") +
+  expand_limits(y = 0)
+
+matched_plot <- metric_plot(
+  matched, "Topics matched across seeds", okabe_ito[6],
+  y_scale = scale_y_continuous(labels = scales::label_percent())
+) +
+  expand_limits(y = 0)
+
+(r2_plot + above_plot) / (coherence_plot + matched_plot)
+```
+
+R² rises across the whole range, as it did on the sample. The other three
+measures change character at around 400 topics.
+
+- **Up to about 400 topics,** coherence is close to flat. Mean coherence
+  stays near 0.14, and the share of topics at or below
+  0.05 stays near one in ten. On the sample, by contrast, mean coherence
+  peaked between about 20 and 75 topics and the share below the bar grew
+  steadily.
+- **Beyond about 400 topics,** coherence starts to fall. The share below
+  the bar grows to about one in eight at 500 topics, one in six at 750,
+  and one in five at 1,000, and mean coherence falls to
+  `r round(last(sweep_metrics$coherence), 3)`.
+- **Stability** falls across the whole range, with no break. The share of
+  topics that reappear with another seed goes from
+  `r scales::percent(first(sweep_metrics$matched))` at 25 topics to
+  `r scales::percent(last(sweep_metrics$matched))` at 1,000.
+
+@fig-coherence-distribution shows the whole distribution of coherence
+behind the means. In my experience, when `k` is larger than a corpus
+supports, the extra topics come out with coherence near zero and pile up at
+the bottom of the distribution.
+
+```{r}
+#| label: fig-coherence-distribution
+#| fig-height: 4
+#| fig-cap: "The coherence of every topic, by number of topics, pooling both seeds. Boxes span the middle half of topics, and the dashed line is the bar of 0.05."
+#| fig-alt: >
+#|   Boxplots of topic coherence for each number of topics, from 25 to 1,000.
+#|   Up to 400 topics the boxes are nearly identical, with medians between
+#|   0.12 and 0.14 and the middle half of topics between about 0.08 and
+#|   0.18. From 500 topics on, the median falls to 0.11 at 1,000 topics and
+#|   the bottom of the box sinks toward the dashed line at 0.05, reaching
+#|   about 0.06. Outliers above 0.4 also become more numerous at 500 topics
+#|   and beyond.
+sweep$topics |>
+  ggplot(aes(factor(k), coherence)) +
+  geom_hline(yintercept = 0.05, linetype = "dashed", color = "gray50") +
+  geom_boxplot(fill = okabe_ito[2], outlier.size = 0.4, outlier.alpha = 0.5) +
+  labs(x = "Number of topics", y = "Coherence") +
+  theme_guide()
+```
+
+Up to 400 topics, that does not happen. The distribution barely moves,
+and each model has a small tail below 0.05 that grows in proportion to `k`.
+From 500 topics on, the lower part of the distribution starts to sink
+toward the bar. At 1,000 topics a quarter of the topics score below about
+0.06. This is the pattern I usually see. It appears here gradually and late,
+and much later than on the sample.
+
+At the same time, more topics become very coherent, above 0.4. In the
+first seed's 1,000-topic model, some of these are single diseases, such as
+sickle cell disease and Duchenne muscular dystrophy. Others are not
+subjects at all. One is the name of a company that appears in many abstracts,
+Charles River Analytics, and another is Johns Hopkins University. Two
+separate topics hold the same "public health relevance" statement that
+NIH applications include. A very coherent topic is not necessarily a
+better one. Words that always travel together, such as a name or a
+required statement, score highly whatever they mean.
+
+Stability and coherence are still related. @fig-stability-coherence splits
+the topics by coherence.
+
+```{r}
+#| label: fig-stability-coherence
+#| fig-height: 3.5
+#| fig-cap: "The share of topics with a match closer than 0.5 in the other seed's model, by number of topics and coherence. Each point averages two seeds."
+#| fig-alt: >
+#|   Four lines on one plot, the share of topics matched across seeds
+#|   against the number of topics, one line per band of coherence. All four
+#|   fall as the number of topics grows. From 125 topics up, the bands are
+#|   in order of coherence. Topics above 0.2 are the most stable, at about
+#|   56% or more from 400 topics on. Topics at 0.05 or less
+#|   are the least stable from 75 topics up, falling to about 6% at 1,000.
+#|   The two middle bands lie between them.
+sweep$topics |>
+  mutate(
+    coherence = cut(
+      coherence, c(-Inf, 0.05, 0.1, 0.2, Inf),
+      labels = c("0.05 or less", "0.05 to 0.1", "0.1 to 0.2", "Above 0.2")
+    )
+  ) |>
+  group_by(k, coherence) |>
+  summarise(matched = mean(match_distance < 0.5), .groups = "drop") |>
+  ggplot(aes(k, matched, color = coherence)) +
+  geom_line() +
+  geom_point(size = 1) +
+  scale_x_log10(breaks = k_breaks) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  scale_color_manual(values = okabe_ito[c(6, 1, 2, 5)]) +
+  labs(x = "Number of topics", y = "Topics matched across seeds", color = "Coherence") +
+  theme_guide()
+```
+
+From about 75 topics up, topics with coherence above 0.1 are more likely to
+reappear with another seed than topics below it. From 125 topics up, the
+four bands are in order, so the more coherent a topic is, the more likely
+it is to reappear. Below 75 topics, each model has only a few topics at or
+below 0.05, too few to compare. As on the sample, the data pin down
+the coherent topics more firmly than the rest. The most coherent topics
+stay fairly stable even at 1,000 topics, while the topics at or below 0.05
+almost never reappear.
+
+### A puzzle
+
+These results are not what I expected. In simulations I have run, where
+the true number of topics is known, coherence has always pointed to it. On
+real corpora, it has always given strong guidance, sometimes only after
+searching a long range of `k`. On the sample in @sec-choosing-k, mean
+coherence peaked and then fell. On the whole corpus, it stays flat for a
+long range of `k` and then declines only gradually, with no peak. The
+signs I usually look for do appear past about 400 topics, but slowly. I do
+not know why yet. Here are my current hypotheses.
+
+- **The corpus is much larger.** The sample has 5,000 awards from five
+  years. The whole corpus has
+  `r scales::comma(corpus$awards)` from eleven years. A larger corpus can
+  support more topics, and coherence turning down at around 400 topics
+  rather than 75 fits that. Yet a larger corpus would not obviously make
+  the curve flat. Splitting a real topic into two may give two topics that
+  are each still coherent. The falling stability fits this reading. With
+  many topics, the data may not pin down where to split a topic, so
+  different seeds split it in different places.
+- **The estimated priors compensate for `k`.** As we saw above, the
+  estimated `eta` keeps its total weight nearly steady, and `alpha` grows
+  with `k`. It may be that, with both priors estimated, each model adjusts
+  itself so that its topics stay about as coherent as the topics of every
+  other model, flattening the curve. I have not run a coherence sweep with
+  estimated priors in simulations. However, the sweep on the sample also
+  estimated both priors, and coherence did turn down there.
+- **The shape of `eta` changed.** The sample's sweep used a flat `eta`. This
+  sweep uses a power-law `eta`, which gives frequent words more prior weight
+  than rare ones. That could change which words lead each topic, and so
+  their coherence.
+
+There is also a mathematical argument that I cannot yet square with these
+results. The number of topics should be identifiable from the rank of the
+variance-covariance matrix of the document-term matrix, independent of the
+priors. A related derivation from the same matrix links the magnitudes of
+the priors. In an earlier study of mine, `k` and the priors moved together.
+My next research is on exactly these results, whether `k` and the priors can
+be estimated from the document-term matrix itself. Either way, that work
+should shed light on this sweep.
+
+::: {.callout-note}
+## What to do when the measures disagree
+
+A sweep over `k` does not always give a clear answer. When it does not,
+report what you found, including the measures that did not settle the
+question. Then choose a working `k` for a stated reason, and check whether
+your conclusions change with nearby values. Do not pick the measure that
+gives the answer you hoped for.
+:::
+
+### A working choice
+
+```{r}
+#| label: working-k
+working_k <- 100
+```
+
+The analysis that follows needs some `k`, so I use
+`r working_k` topics. This is a working choice, not the answer to the
+puzzle. By coherence, the corpus appears to support up to about 400 topics.
+I chose fewer mainly for stability, which falls steadily as topics are
+added. Each added topic also raises R² a little less than the one before.
+At `r working_k` topics, about
+`r scales::percent(sweep_metrics$matched[sweep_metrics$k == working_k], accuracy = 1)`
+of topics reappear with the other seed. That matters because the next
+section reports totals for individual topics, and a total is easier to
+trust for a topic that a different seed would also find. A study that needs
+finer topics could reasonably use several hundred.
 
 ## Dollars by topic, program-wide
 
-Now the full fit, on 8 threads:
+@sec-metadata estimated dollars by topic on the sample, assuming that each
+topic's share of an award's language is its share of the award's money. The
+sweep script made the same calculation for every model, summing `theta`
+times the award amount over all awards. Here it is for the first seed's
+`r working_k`-topic model.
 
 ```{r}
-#| label: fit
-set.seed(1983)
-
-fit_time <- system.time(
-  model <- tidylda(
-    data = dtm,
-    k = 20,
-    iterations = 1000,
-    burnin = 800,
-    calc_r2 = TRUE,
-    threads = 8,
-    verbose = FALSE
-  )
-)
-
-fit_time[["elapsed"]]
-
-model
+#| label: dollars
+#| eval: false
+# In scripts/scaling-sweep.R, for each model. amounts holds each award's
+# dollars, in the same order as the rows of dtm.
+dollars <- colSums(model$theta * amounts, na.rm = TRUE)
 ```
 
-A thousand iterations over five and a half million tokens took about
-`r round(fit_time[["elapsed"]] / 60)` minutes on my machine. The topics look much like the
-sample's. The same calculation as in @sec-metadata gives dollars by topic for
-every award from 2019 to 2023:
+```{r}
+#| label: program-dollars
+program_dollars <- sweep$topics |>
+  filter(k == working_k, seed == 1) |>
+  mutate(
+    name = map_chr(str_split(top_terms, ", "), \(t) paste(t[1:3], collapse = ", ")),
+    share = dollars / sum(dollars)
+  ) |>
+  arrange(desc(dollars))
+```
 
 ```{r}
 #| label: fig-dollars
-#| fig-height: 6
-#| fig-cap: "Estimated dollars by topic, all SBIR and STTR awards from 2019 to 2023. Topics are named by their top three terms."
+#| fig-height: 6.5
+#| fig-cap: "Estimated dollars by topic for the 25 largest of 100 topics, all SBIR and STTR awards from 2013 to 2023. Topics are named by their top three terms."
 #| fig-alt: >
-#|   A horizontal bar chart of 20 topics, sorted by estimated dollars, which
-#|   range from about 0.55 to 1.6 billion dollars. The largest topics are
-#|   described in the text.
-topic_names <- model$summary |>
-  mutate(name = map_chr(str_split(top_terms, ", "), \(t) paste(t[1:3], collapse = ", "))) |>
-  select(topic, name)
-
-program_dollars <- tidy(model, matrix = "theta") |>
-  rename(award_id = document) |>
-  left_join(select(sbir, award_id, award_amount), by = "award_id") |>
-  group_by(topic) |>
-  summarise(dollars = sum(theta * award_amount)) |>
-  left_join(topic_names, by = "topic")
-
+#|   Horizontal bars for the 25 topics with the most estimated dollars, from
+#|   about 1.1 billion dollars down to about 0.45 billion. The largest are
+#|   drug treatment studies, design and testing, data and analysis, the Air
+#|   Force, and modeling and simulation. Several of the largest topics are
+#|   generic engineering or proposal language rather than a field of
+#|   research.
 program_dollars |>
+  slice_max(dollars, n = 25) |>
   ggplot(aes(dollars, fct_reorder(name, dollars))) +
   geom_col(fill = okabe_ito[5]) +
   scale_x_continuous(labels = scales::label_dollar(scale = 1e-9, suffix = "B")) +
-  labs(x = "Estimated dollars, 2019-2023", y = NULL) +
+  labs(x = "Estimated dollars, 2013-2023", y = NULL) +
+  theme_guide()
+```
+
+The awards total
+`r scales::label_dollar(scale = 1e-9, suffix = " billion", accuracy = 0.1)(sum(program_dollars$dollars))`.
+Spending is spread widely across topics. The largest topic takes
+`r scales::percent(program_dollars$share[1], accuracy = 0.1)` of the
+dollars, the largest ten take
+`r scales::percent(sum(program_dollars$share[1:10]), accuracy = 1)`, and the
+largest 25 take
+`r scales::percent(sum(program_dollars$share[1:25]), accuracy = 1)`. Drug
+development, the Air Force, radio frequency and antennas, and clinical care
+are near the top. So are topics of general engineering language, such as
+design and testing, data and analysis, and systems and control. As in
+@sec-metadata, these are dollars *described as being about* each topic,
+under the assumption that language is proportional to money, and generic
+language takes its share.
+
+How much would these totals change with another seed? Each topic in the
+first seed's model has a closest match in the second seed's model, and the
+sweep saved both models' dollars. @fig-dollars-seeds compares them.
+
+```{r}
+#| label: fig-dollars-seeds
+#| fig-height: 4.5
+#| fig-cap: "Estimated dollars for each topic in the first seed's 100-topic model against its closest match in the second seed's model. Both axes are on a log scale, and the dashed line is equality. Topics with a match closer than 0.5 are in blue."
+#| fig-alt: >
+#|   A scatter plot of 100 topics, the first seed's estimated dollars against
+#|   the second seed's, on log scales from under 0.1 to about 1.2 billion dollars.
+#|   The points follow the dashed line of equality, with considerable
+#|   scatter. Topics with a close match, in blue, lie nearer the line than
+#|   topics without one, in orange, but many blue points still differ by 20%
+#|   or more between seeds.
+seed_dollars <- sweep$topics |>
+  filter(k == working_k, seed == 1) |>
+  left_join(
+    sweep$topics |>
+      filter(k == working_k, seed == 2) |>
+      select(match_topic = topic, dollars_seed_2 = dollars),
+    by = "match_topic"
+  ) |>
+  mutate(
+    matched = if_else(match_distance < 0.5, "Close match", "No close match"),
+    difference = abs(dollars_seed_2 / dollars - 1)
+  )
+
+seed_dollars |>
+  ggplot(aes(dollars, dollars_seed_2, color = matched)) +
+  geom_abline(linetype = "dashed", color = "gray50") +
+  geom_point() +
+  scale_x_log10(labels = scales::label_dollar(scale = 1e-9, suffix = "B")) +
+  scale_y_log10(labels = scales::label_dollar(scale = 1e-9, suffix = "B")) +
+  scale_color_manual(values = okabe_ito[c(5, 1)]) +
+  labs(x = "Estimated dollars, first seed", y = "Estimated dollars, second seed", color = NULL) +
   theme_guide()
 ```
 
 ```{r}
-#| label: top-dollars
-program_dollars |>
-  mutate(share = dollars / sum(dollars)) |>
-  arrange(desc(dollars)) |>
-  head(5)
+#| label: seed-differences
+seed_difference <- seed_dollars |>
+  group_by(matched) |>
+  summarise(topics = n(), median_difference = median(difference))
 ```
 
-The topic about Air Force missions accounts for the most money, followed by
-machine learning and data, space systems, and drug research. The
-total is
-`r scales::label_dollar(scale = 1e-9, suffix = " billion", accuracy = 0.1)(sum(program_dollars$dollars))`,
-every dollar of the five years, divided among the topics. The caveats of
-@sec-metadata apply unchanged: these are dollars *described as being about*
-each topic, under the assumption that language is proportional to money.
+For topics with a close match, the median difference between the two
+seeds' totals is
+`r scales::percent(seed_difference$median_difference[1], accuracy = 1)`.
+For the rest, it is
+`r scales::percent(seed_difference$median_difference[2], accuracy = 1)`.
+That is a source of uncertainty that the `posterior()` intervals of
+@sec-metadata do not capture, because they describe one model, not the
+choice among the models that different seeds would give. A total for a
+single topic is best reported as a rough figure, checked against a second
+seed. Totals over larger groups of topics, such as the families of
+@sec-clustering, may vary less, since a topic that splits differently
+between seeds may still land in the same family.
 
 ## How tidylda compares
 
 tidylda is fast by the standards of LDA software. In a benchmark of twelve
 implementations in R, Python, and Java, run by tidylda's author on identical
-data and settings, it was the fastest, both single-threaded and multithreaded, and the only one whose
-results did not change with the number of threads. Quality, measured by
-coherence and R², was about the same across most implementations
+data and settings, it was the fastest, both single-threaded and
+multithreaded, and the only one whose results did not change with the
+number of threads. Quality, measured by coherence and R², was about the same
+across most implementations
 ([lda-benchmarks](https://github.com/TommyJones/lda-benchmarks)).
 
 ## Summary
 
-- `threads` speeds up a single fit, with diminishing returns. For many
-  models, parallelize across models with `threads = 1` each.
-- Time grows with the number of tokens and only slowly with `k`. Memory
-  grows with `k` times the vocabulary size.
-- On a 33,000-document corpus, a full 1,000-iteration fit takes minutes on a
-  workstation.
+- `threads` speeds up a single fit, with diminishing returns. On my machine,
+  most of the gain came from the first four threads.
+- For many models, run several at once with a few threads each. On Linux,
+  give each process its own cores with `taskset`, or their threads will
+  share the first few cores.
+- Time per iteration grows slowly with `k`. Memory grows in proportion to
+  `k`, past a gigabyte per model at 500 topics on this corpus.
+- On all `r scales::comma(corpus$awards)` awards from 2013 to 2023, with both
+  priors estimated, coherence was nearly flat up to about 400 topics and
+  declined slowly after that, with no peak. R² kept rising and stability
+  across seeds kept falling. Why the curve is so flat is an open puzzle, and
+  a working choice of `k` should be reported as one.
+- Dollars by topic scale to the whole program unchanged. The assumption that
+  language is proportional to money still applies.

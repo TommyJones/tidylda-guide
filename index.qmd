@@ -103,10 +103,14 @@ Most chapters use a 5,000-award sample of 2019-2023 awards, which comes with
 the repository. Two chapters need more and download it the first time they
 run:
 
-- @sec-time-series and @sec-scaling use the full 1983-2023 snapshot, from the
+- @sec-time-series uses the full 1983-2023 snapshot, and @sec-scaling its
+  awards from 2013 to 2023. Both come from the
   repository's
   [`data` release](https://github.com/TommyJones/tidylda-guide/releases/tag/data).
 - @sec-time-series loads a chain of yearly models that take about 45 minutes
   to fit, from the
   [`results` release](https://github.com/TommyJones/tidylda-guide/releases/tag/results).
   `scripts/fit-time-series.R` refits them.
+- @sec-scaling loads timings and a sweep over `k` on the full 2013-2023
+  corpus from the same release. The sweep takes several hours, and
+  `scripts/scaling-prepare.R` and `scripts/scaling-sweep.R` rerun it.

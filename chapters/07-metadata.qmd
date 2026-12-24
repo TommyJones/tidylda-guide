@@ -555,8 +555,8 @@ dollars |>
 The 5,000 sampled awards total
 `r scales::label_dollar(scale = 1e-9, suffix = " billion", accuracy = 0.01)(sum(sbir$award_amount))`.
 They are about one in seven of all SBIR and STTR awards from 2019 to 2023, so
-the program-wide totals are roughly seven times these. @sec-scaling fits the
-full corpus.
+the program-wide totals are roughly seven times these. @sec-scaling estimates
+dollars by topic for every award from 2013 to 2023.
 
 The three largest topics are the ones the warning above is about. Generic
 proposal language alone takes about a tenth of the dollars, and with

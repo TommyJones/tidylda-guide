@@ -25,8 +25,8 @@ splitting the same subject in different ways.
 ## Fitting
 
 **Fitting is slow.** Set `threads` to the number of cores. For many models,
-run them in parallel with `threads = 1` each (@sec-scaling). Results do not
-depend on `threads`.
+run several at once with a few threads each, and on Linux give each its own
+cores (@sec-scaling). Results do not depend on `threads`.
 
 **Results differ from an earlier version of tidylda.** Version 0.1.0 replaced
 the Gibbs sampler with one in the style of warpLDA, and the development

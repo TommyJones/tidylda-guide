@@ -309,8 +309,9 @@ could have any shape [@jones2023latent]. This makes intuitive sense. Zipf's
 law should hold within every topic, so each topic's words follow a power law
 like the corpus's. A collection of documents, on the other hand, could mix
 its topics in any proportions. tidylda estimates every value of
-`alpha`, and only the magnitude of `eta`, keeping the shape you give it. This
-book uses a flat `eta`, the same value for every word.
+`alpha`, and only the magnitude of `eta`, keeping the shape you give it. Most
+of this book uses a flat `eta`, the same value for every word. @sec-scaling
+gives `eta` the shape of the word frequencies.
 
 ### The priors change with `k`
 
